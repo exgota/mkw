@@ -15,7 +15,7 @@
 
 A matching C/C++ decompilation of *Mario Kart Wii* (`RMCP01`, PAL), forked from [doldecomp/mkw](https://github.com/doldecomp/mkw).
 
-`main.dol` is 100% matched and linked from source. `StaticR.rel` is 99.94% matched, with [4 functions left](docs/THE_LAST_4.md). Both executables rebuild byte for byte using a [reconstructed CodeWarrior build 127](BUILD.md). AI coding agents wrote much of the code alongside human review; every match passes the same byte-for-byte check.
+`main.dol` is 100% matched and linked from source. `StaticR.rel` is 99.94% matched, with [4 functions left](docs/THE_LAST_4.md). Both executables rebuild byte for byte using a [reconstructed CodeWarrior build 127](BUILD.md).
 
 This repository contains no game assets, binaries, or PC port. You need a legally obtained PAL disc image to build.
 
