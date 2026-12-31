@@ -75,15 +75,17 @@ struct _FILE {
 #define SEEK_END 2
 #define SEEK_SET 0
 
+#ifdef __MWERKS__
 typedef char* va_list;
+#else
+typedef __builtin_va_list va_list;
+#endif
 
 int sprintf(char* str, const char* format, ...);
 int snprintf(char* s, size_t n, const char* format, ...);
-#ifdef __CWCC__
 int vsnprintf(char* s, size_t n, const char* format, va_list arg);
 int vprintf(const char* format, va_list arg);
 int vsprintf(char* s, const char* format, va_list arg);
-#endif
 
 int sscanf(const char* str, const char* format, ...);
 

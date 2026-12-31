@@ -25,76 +25,83 @@ struct __locale {
 
 extern struct __locale _current_locale;
 
-inline int isalnum(int c) {
+#ifndef __MWERKS__
+#define _MSL_CTYPE_INLINE static inline
+#else
+#define _MSL_CTYPE_INLINE inline
+#endif
+
+_MSL_CTYPE_INLINE int isalnum(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x9);
 }
-inline int isalpha(int c) {
+_MSL_CTYPE_INLINE int isalpha(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x1);
 }
-inline int isblank(int c) {
+_MSL_CTYPE_INLINE int isblank(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x2);
 }
-inline int iscntrl(int c) {
+_MSL_CTYPE_INLINE int iscntrl(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x4);
 }
-inline int isdigit(int c) {
+_MSL_CTYPE_INLINE int isdigit(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x8);
 }
-inline int isgraph(int c) {
+_MSL_CTYPE_INLINE int isgraph(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x10);
 }
-inline int islower(int c) {
+_MSL_CTYPE_INLINE int islower(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x20);
 }
-inline int isprint(int c) {
+_MSL_CTYPE_INLINE int isprint(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x40);
 }
-inline int ispunct(int c) {
+_MSL_CTYPE_INLINE int ispunct(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x80);
 }
-inline int isspace(int c) {
+_MSL_CTYPE_INLINE int isspace(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x0100);
 }
-inline int isupper(int c) {
+_MSL_CTYPE_INLINE int isupper(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x0200);
 }
-inline int isxdigit(int c) {
+_MSL_CTYPE_INLINE int isxdigit(int c) {
   return ((c < 0) || (c >= 256))
              ? 0
              : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x0400);
 }
-inline int tolower(int c) {
+_MSL_CTYPE_INLINE int tolower(int c) {
   return ((c < 0) || (c >= 256))
              ? c
              : (int)(_current_locale.ctype_cmpt_ptr->lower_map_ptr[c]);
 }
-inline int toupper(int c) {
+_MSL_CTYPE_INLINE int toupper(int c) {
   return ((c < 0) || (c >= 256))
              ? c
              : (int)(_current_locale.ctype_cmpt_ptr->upper_map_ptr[c]);
 }
+#undef _MSL_CTYPE_INLINE
 
 #ifdef __cplusplus
 } // extern "C"

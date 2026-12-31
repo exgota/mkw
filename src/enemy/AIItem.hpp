@@ -6,7 +6,11 @@
 namespace Enemy {
 
     struct AIItemBase: public Util::StateSequencer<AIItemBase> {
+        AIItemBase(const AIInfo&);
         virtual ~AIItemBase();
+        virtual void init();
+        virtual void update();
+        virtual void onGoal();
 
         Util::State<AIItemBase> mStateIdle;
         Util::State<AIItemBase> mStateStock;
@@ -37,6 +41,7 @@ namespace Enemy {
     };
 
     struct AIItemRace: public AIItemBase {
+        AIItemRace(const AIInfo&);
         ~AIItemRace();
 
         u32 mDelayTimeBeforeUsingItem;

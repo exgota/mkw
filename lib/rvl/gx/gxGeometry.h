@@ -10,6 +10,7 @@
 extern "C" {
 #endif
 
+void GXSetCullMode(int);
 void GXBegin(int, int formatIndex, int);
 #define GXEnd() (void)0
 

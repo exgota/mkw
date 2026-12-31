@@ -2,6 +2,8 @@
 
 #include <rk_types.h>
 
+extern "C" void Panic(const char* file, int line, const char* format, ...);
+
 namespace nw4r {
 namespace ut {
 
@@ -32,6 +34,12 @@ void* List_GetPrev(const List*, const void*);
 void* List_GetNth(const List* pList, unsigned short);
 inline void* List_GetFirst(const List* pList) {
   return List_GetNext(pList, nullptr);
+}
+inline u16 List_GetSize(const List* list) {
+  if (list == nullptr) {
+    Panic("list.h", 0xcf, "NW4R:Pointer must not be NULL (list)");
+  }
+  return list->count;
 }
 // Seems to be not included as a symbol. Only inlined.
 // void List_Prepend(List* pList, void* pObj);

@@ -1,6 +1,20 @@
-#include "prof.h"
+// Source: ogws (CC0-1.0) - src/revolution/AX/AXProf.c
+#include <revolution/AX.h>
 
-u32 __AXProfileInitialized = 0;
-u32 __AXCurrentProfile = 0;
-u32 __AXMaxProfiles = 0;
-u32 __AXProfile = 0;
+static BOOL __AXProfileInitialized = FALSE;
+static AXPROFILE* __AXProfile;
+static u32 __AXMaxProfiles;
+static u32 __AXCurrentProfile;
+
+AXPROFILE* __AXGetCurrentProfile(void) {
+    if (__AXProfileInitialized) {
+        AXPROFILE* prof = &__AXProfile[__AXCurrentProfile];
+
+        __AXCurrentProfile++;
+        __AXCurrentProfile %= __AXMaxProfiles;
+
+        return prof;
+    }
+
+    return NULL;
+}

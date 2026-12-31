@@ -60,7 +60,6 @@ typedef enum {
   SAKEFieldType_BOOLEAN,
   SAKEFieldType_DATE_AND_TIME,
   SAKEFieldType_BINARY_DATA,
-  SAKEFieldType_INT64,
   SAKEFieldType_NUM_FIELD_TYPES
 } SAKEFieldType;
 

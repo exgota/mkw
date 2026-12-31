@@ -13,6 +13,8 @@ namespace EGG {
 class UnitHeap : public Heap, private MEMiUntHeapHead {
   inline UnitHeap(MEMHeapHandle heapHandle) : Heap(heapHandle) {}
   ~UnitHeap() override;
+
+public:
   // Always inline in mkw
   static inline UnitHeap* create(void* block, u32 size, u32 unit_size,
                                  s32 align, u16 flag);

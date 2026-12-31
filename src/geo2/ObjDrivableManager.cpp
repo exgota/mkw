@@ -39,8 +39,8 @@ void ObjDrivableManager::initObjs() {
   for (u16 i = 0; i < this->objCount; i++) {
     if (this->objs[i] != nullptr) {
       this->objs[i]->loadRoute();
-      this->objs[i]->setup();
-      this->objs[i]->update();
+      this->objs[i]->onStart();
+      this->objs[i]->updateModel();
     }
   }
 }
@@ -56,13 +56,13 @@ void ObjDrivableManager::debugDraw() {
 void ObjDrivableManager::update() {
   for (u16 i = 0; i < this->needUpdateCount; i++) {
     if (this->needUpdate[i] != nullptr) {
-      this->needUpdate[i]->calc();
+      this->needUpdate[i]->update();
     }
   }
 
   for (u16 i = 0; i < this->needUpdateCount; i++) {
     if (this->needUpdate[i] != nullptr) {
-      this->needUpdate[i]->update();
+      this->needUpdate[i]->updateModel();
     }
   }
 }
@@ -74,12 +74,12 @@ s32 ObjDrivableManager::push(ObjDrivable* obj) {
     }
   }
 
-  if ((obj->getKindFlags() & GEOOBJ_KIND_UPDATE) != 0) {
+  if ((obj->getPropertiesBitfield() & Object::PROPERTY_UPDATE) != 0) {
     this->needUpdate[this->needUpdateCount++] = obj;
 
   }
 
-  if ((obj->getKindFlags() & GEOOBJ_KIND_DEBUG_DRAW) != 0) {
+  if ((obj->getPropertiesBitfield() & Object::PROPERTY_DEBUG_DRAW) != 0) {
     this->drawDebug[this->drawDebugCount++] = obj;
   }
 
@@ -210,7 +210,7 @@ bool ObjDrivableManager::checkSpherePartial(const EGG::Vector3f& pos, const EGG:
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != nullptr) {
-        hasCol = drivable->checkSpherePartial(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSpherePartial(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 
@@ -228,7 +228,7 @@ bool ObjDrivableManager::checkSpherePartialPush(const EGG::Vector3f& pos, const 
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != nullptr) {
-        hasCol = drivable->checkSpherePartialPush(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSpherePartialPush(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 
@@ -249,7 +249,7 @@ bool ObjDrivableManager::checkSphereFull(const EGG::Vector3f& pos, const EGG::Ve
         obj = drivableColInfo->getDrivable();
         if (obj) {
           hasCol = true;
-          if (obj->checkSphereFull(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) == 0) {
+          if (obj->checkSphereFull(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) == 0) {
             hasCol = false;
           }
         }
@@ -260,7 +260,7 @@ bool ObjDrivableManager::checkSphereFull(const EGG::Vector3f& pos, const EGG::Ve
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != obj) {
-        hasCol = drivable->checkSphereFull(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSphereFull(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 
@@ -281,7 +281,7 @@ bool ObjDrivableManager::checkSphereFullPush(const EGG::Vector3f& pos, const EGG
         obj = drivableColInfo->getDrivable();
         if (obj) {
           hasCol = true;
-          if (obj->checkSphereFullPush(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) == 0) {
+          if (obj->checkSphereFullPush(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) == 0) {
             hasCol = false;
           }
         }
@@ -292,7 +292,7 @@ bool ObjDrivableManager::checkSphereFullPush(const EGG::Vector3f& pos, const EGG
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != obj) {
-        hasCol = drivable->checkSphereFullPush(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSphereFullPush(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 
@@ -406,7 +406,7 @@ bool ObjDrivableManager::checkSphereCachedPartial(const EGG::Vector3f& pos, cons
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != nullptr) {
-        hasCol = drivable->checkSphereCachedPartial(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSphereCachedPartial(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 
@@ -424,7 +424,7 @@ bool ObjDrivableManager::checkSphereCachedPartialPush(const EGG::Vector3f& pos, 
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != nullptr) {
-        hasCol = drivable->checkSphereCachedPartialPush(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSphereCachedPartialPush(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 
@@ -445,7 +445,7 @@ bool ObjDrivableManager::checkSphereCachedFull(const EGG::Vector3f& pos, const E
         obj = drivableColInfo->getDrivable();
         if (obj) {
           hasCol = true;
-          if (obj->checkSphereCachedFull(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) == 0) {
+          if (obj->checkSphereCachedFull(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) == 0) {
             hasCol = false;
           }
         }
@@ -456,7 +456,7 @@ bool ObjDrivableManager::checkSphereCachedFull(const EGG::Vector3f& pos, const E
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != obj) {
-        hasCol = drivable->checkSphereCachedFull(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSphereCachedFull(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 
@@ -477,7 +477,7 @@ bool ObjDrivableManager::checkSphereCachedFullPush(const EGG::Vector3f& pos, con
         obj = drivableColInfo->getDrivable();
         if (obj) {
           hasCol = true;
-          if (obj->checkSphereCachedFullPush(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) == 0) {
+          if (obj->checkSphereCachedFullPush(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) == 0) {
             hasCol = false;
           }
         }
@@ -488,7 +488,7 @@ bool ObjDrivableManager::checkSphereCachedFullPush(const EGG::Vector3f& pos, con
     ObjDrivable* drivable;
     while ((drivable = BoxColManager::spInstance->nextDrivable()) != nullptr) {
       if (drivable != obj) {
-        hasCol = drivable->checkSphereCachedFullPush(pos, prevPos, typeMask, colInfo, typeMaskOut, radius, start) || hasCol;
+        hasCol = drivable->checkSphereCachedFullPush(pos, prevPos, radius, typeMask, colInfo, typeMaskOut, start) || hasCol;
       }
     }
 

@@ -1,7 +1,5 @@
-/*!
- * @file
- * @brief The Stream class.
- */
+// Source:
+// https://github.com/doldecomp/ogws/blob/master/include/egg/core/eggStream.h
 
 #pragma once
 #include <rk_types.h>
@@ -9,25 +7,84 @@
 
 namespace EGG {
 
-struct Stream {
-  virtual ~Stream();
-};
-
-//! @brief The Stream class allows for reading binary / text streams from RAM.
-//!
-class RamStream : Stream {
+class Stream {
 public:
-  //! @brief The type of stream to be used when reading/writing.
-  //!
-  enum StreamFlags {
-    STREAM_BINARY = 0, //!< assumed name
-    STREAM_TEXT = 1
+  enum {
+    TEXT_BUFFER_SIZE = 0x400,
   };
 
-  RamStream(u8* data, u32 size);
-  virtual ~RamStream();
+  enum StreamFlags {
+    STREAM_BINARY = 0,
+    STREAM_TEXT = 1,
+  };
 
-  void safeRead(void* data, u32 size);
+  Stream();
+  virtual ~Stream();
+
+  virtual void read(void* data, u32 size) = 0;
+  virtual void write(void* data, u32 size) = 0;
+  virtual bool eof() const = 0;
+  virtual void beginMemoryMap(char*) = 0;
+  virtual void endMemoryMap(char*) = 0;
+  virtual u32 peek_u32() = 0;
+
+  bool isTextMode() const { return (m_flag & STREAM_TEXT) != 0; }
+
+  u8 read_u8();
+  void write_u8(u8);
+  s8 read_s8();
+  void write_s8(s8);
+  u16 read_u16();
+  void write_u16(u16);
+  s16 read_s16();
+  void write_s16(s16);
+  u32 read_u32();
+  void write_u32(u32);
+  s32 read_s32();
+  void write_s32(s32);
+  u64 read_u64();
+  void write_u64(u64);
+  f32 read_float();
+  void write_float(f32);
+  void readString(char* data, int size);
+  void writeString(char* data);
+
+  void saferead(void* data, u32 size);
+  void safewrite(void* data, u32 size);
+
+  u8 _readByte() {
+    u8 data;
+    saferead(&data, sizeof(u8));
+    return data;
+  }
+
+  void copyToTextBuffer();
+  char* getNextToken();
+
+  bool isSpace(char);
+  bool isCRLF(char c) { return c == '\r' || c == '\n'; }
+  bool isUpperSJIS(char);
+  char skipSpace();
+  void skipUntilCRLF();
+  void printf(const char* fmt, ...);
+
+  static char sTextBuffer[TEXT_BUFFER_SIZE];
+
+protected:
+  bool mIsTokenReady; // 0x04
+  u32 mPosition;      // 0x08
+  u16 m_flag;         // 0x0c
+  char* mTextBuffer;  // 0x10
+  s32 mTextBufferSize;// 0x14
+  u32 mGroupIndent;   // 0x18
+  bool mAllowComments;// 0x1c
+};
+
+class RamStream : public Stream {
+public:
+  RamStream(u8* data, u32 size);
+  virtual ~RamStream() {}
+
   virtual void read(void* data, u32 size);
   virtual void write(void* data, u32 size);
   virtual bool eof() const;
@@ -35,34 +92,9 @@ public:
   virtual void endMemoryMap(char*);
   virtual u32 peek_u32();
 
-  void copyToTextBuffer();
-  char* getNextToken();
-
-  void readString(char* data, int size);
-  u32 read_u32();
-  inline u8 _readByte() {
-    char data;
-    read((u32*)&data, sizeof(char));
-    m_position += sizeof(char);
-    return data;
-  }
-
-  bool skipSpace();
-  bool isSpace(u8);
-  bool isUpperSJIS(u8);
-
-  static char sTextBuffer[0x400];
-
 private:
-  // 0 - vtbl
-  bool _04;           // _04
-  u32 m_position;     // _08
-  u16 m_flag;         // _0c
-  char* m_textBuffer; // _10
-  s32 _14;            // _14, buffer size?
-  u32 _18;            // _18
-  u8 _1c;             // _1c
-  u8* m_binaryData;   // _20
-  u32 m_dataSize;     // _24
+  u8* mBuffer;     // 0x20
+  u32 mBufferSize; // 0x24
 };
+
 } // namespace EGG

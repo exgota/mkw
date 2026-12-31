@@ -14,15 +14,18 @@ namespace EGG {
 class Quatf {
 public:
   Quatf() {};
+#ifdef QUAT_DTOR_INLINE
+  inline ~Quatf() {}
+#endif
   Quatf(float w, float x, float y, float z) : w(w), x(x), y(y), z(z) {}
   void set(float w, float x, float y, float z);
   void setRPY(const Vector3f& euler);
   void setRPY(float r, float p, float y);
   void setAxisRotation(const Vector3f& axis, float angle);
-  float axisSquareNorm() const { return x*x + y*y + z*z; }; // maybe Vector3f subobj
-  float squareNorm() const;
+  float axisSquareNorm() const { return ((const Vector3f*)&x)->dot(*(const Vector3f*)&x); }
+  float squareNorm();
   void normalise();
-  void inverse(Quatf& out) const;
+  void inverse(Quatf& out);
   void rotateVector(const Vector3f& v, Vector3f& out) const;
   void rotateVectorInv(const Vector3f& v, Vector3f& out) const;
   // yep, that's what the declaration seems to be, completely bizarre
@@ -30,8 +33,22 @@ public:
   void slerpTo(const Quatf& r4, float, Quatf& r5) const;
   void makeVectorRotation(const Vector3f& v0, const Vector3f& v1);
 
+  Quatf conjugate() {
+    Quatf q;
+    q.x = -x;
+    q.y = -y;
+    q.z = -z;
+    q.w = w;
+    return q;
+  }
+
   Quatf conjugate() const {
-    return Quatf(w, -x, -y, -z);
+    Quatf q;
+    q.x = -x;
+    q.y = -y;
+    q.z = -z;
+    q.w = w;
+    return q;
   }
 
   inline void setIdentity() {

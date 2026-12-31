@@ -3,6 +3,10 @@
 #include "KartWheel.hpp"
 
 namespace Kart {
+static inline f32 getEffectiveRadiusValue(f32 v) {
+  return v;
+}
+
 f32 rateForward = 0.1f;
 f32 wheelColForceFactor = 10.0f;
 f32 wheelHitboxHeight = 100.0f;
@@ -65,11 +69,13 @@ void KartWheelPhysics::setColState(f32 dt, f32 travel, const EGG::Vector3f& colF
 // https://decomp.me/scratch/VAgkF
 void KartWheelPhysics::calcCollision(const EGG::Vector3f& downDir, const EGG::Vector3f& suspTop) {
   KartDynamics* kartDyn = kartDynamics();
+  Hitbox& wheelHitbox = getHitbox()->getHitbox(0);
   HitboxGroup* hitboxGroup = getHitbox();
-  Hitbox& wheelHitbox = hitboxGroup->getHitbox(0);
+  targetEffectiveRadius = bspWheel->wheelRadius;
+  f32 effRad;
   if (!kartState()->on(KART_FLAG_SKIP_WHEEL_CALC) && !kartState()->on(KART_FLAG_COL_INVISIBILITY) && !kartState()->on(KART_FLAG_STH_KILLER)) {
-    f32 radius = bspWheel->wheelRadius;
-    f32 effRadius = effectiveRadius;
+    f32 radius = bspWheel->colSphereRadius;
+    f32 effRadius = getEffectiveRadiusValue(effectiveRadius);
     f32 totalScale = kartMove()->totalScale();
     const EGG::Vector3f& scale = getScale();
     f32 dist = effRadius * scale.y - radius * totalScale;
@@ -80,42 +86,65 @@ void KartWheelPhysics::calcCollision(const EGG::Vector3f& downDir, const EGG::Ve
 
     EGG::Vector3f bodyForward;
     getBodyForward(bodyForward);
-    f32 forwardDist = forwardFactor * radius * kartMove()->getLeanRot() * kartMove()->totalScale();
-    center += forwardDist * bodyForward;
+    f32 scale2 = kartMove()->totalScale();
+    f32 lean = kartMove()->getLeanRot();
+    f32 forwardBase = forwardFactor * (radius * lean);
+    f32 forwardDist = forwardBase * scale2;
+    center.x += forwardDist * bodyForward.x;
+    center.y += forwardDist * bodyForward.y;
+    center.z += forwardDist * bodyForward.z;
 
     if (!kartState()->on(KART_FLAG_HALFPIPE_MIDAIR) && !kartState()->on(KART_FLAG_IN_CANNON)) {
-      hitboxGroup->setHitboxScale(kartMove()->totalScale());
+      this->hitboxGroup->setHitboxScale(kartMove()->totalScale());
       if (kartState()->on(KART_FLAG_STH_61)) {
         wheelHitbox.lastPos = getPos();
       }
 
-      kartCollide()->calcWheelCollision(getPlayerIdx(), wheelIdx, kartDyn, getHitbox(), colVel, center, radius);
+      kartCollide()->calcWheelCollision(getPlayerIdx(), wheelIdx, kartDyn, this->hitboxGroup, colVel, center, radius);
 
       if ((hitboxGroup->getKartCollisionInfo().flags & (COL_FLAG_FLOOR | COL_FLAG_WALL | COL_FLAG_WALL_3)) != 0) {
-	wheelPos += hitboxGroup->getKartCollisionInfo().tangentOff;
-	u32 sinkDepth = hitboxGroup->getKartCollisionInfo().sinkDepth;
-	u32 sinkDepthAmount = sinkDepthFactor * sinkDepth;
-	targetEffectiveRadius = bspWheel->wheelRadius - sinkDepthAmount;
-	kartBody()->requireSinkDepth(sinkDepthAmount);
+        wheelPos += hitboxGroup->getKartCollisionInfo().tangentOff;
+        s32 sinkDepth = static_cast<s32>(hitboxGroup->getKartCollisionInfo().sinkDepth);
+        if (sinkDepth >= 0) {
+          f32 factor;
+          f32 wheelRadius;
+          factor = sinkDepthFactor;
+          f32 sinkDepthAmount = factor * static_cast<f32>(sinkDepth);
+          wheelRadius = bspWheel->wheelRadius;
+          targetEffectiveRadius = wheelRadius - sinkDepthAmount;
+          kartBody()->requireSinkDepth(sinkDepthAmount);
+        }
       }
 
     } else {
-      hitboxGroup->getKartCollisionInfo().reset();
+      this->hitboxGroup->getKartCollisionInfo().reset();
     }
 
-    hitboxGroup->getHitbox(0).lastPos = center;
+    this->hitboxGroup->getHitbox(0).lastPos = center;
   }
 
-  f32 scaledRadius = effectiveRadius * kartMove()->totalScale();
+  f32 totalScale = kartMove()->totalScale();
+  effRad = effectiveRadius;
+  f32 scaledRadius = effRad * totalScale;
+  wheelEdgePos.x = wheelPos.x + scaledRadius * downDir.x;
+  wheelEdgePos.y = wheelPos.y + scaledRadius * downDir.y;
+  wheelEdgePos.z = wheelPos.z + scaledRadius * downDir.z;
+  effectiveRadius = effRad + (targetEffectiveRadius - effRad) * 0.1f;
   this->suspTop = suspTop;
-  wheelEdgePos = wheelPos + scaledRadius * downDir;
-  f32 travel = EGG::Vector3f::dot(downDir, wheelPos - suspTop);
-  updateEffectiveRadius();
+  EGG::Vector3f diff;
+  diff.x = wheelPos.x - suspTop.x;
+  diff.y = wheelPos.y - suspTop.y;
+  diff.z = wheelPos.z - suspTop.z;
+  f32 travel = downDir.dot(diff);
   this->susTravel = travel;
 
   if (travel < 0.0f) {
     isAtSuspLimit = 1.0f;
-    kartPhysicsEngine()->registerSuspLimits(travel * downDir);
+    EGG::Vector3f overtravel;
+    overtravel.x = travel * downDir.x;
+    overtravel.y = travel * downDir.y;
+    overtravel.z = travel * downDir.z;
+    kartPhysicsEngine()->registerSuspLimits(overtravel);
     kartState()->set(KART_FLAG_AT_SUSP_LIMIT);
   } else {
     isAtSuspLimit = 0.0f;
@@ -285,7 +314,7 @@ void KartSusPhysics::calcCollision(const EGG::Vector3f& gravity, const EGG::Matr
   EGG::Vector3f suspTopWorld = mtx.multVector(scaledRelPos);
   EGG::Vector3f wheelPos;
   EGG::Vector3f rotEuler(DEG2RAD(this->bspWheel->xRot), 0.0f, 0.0f);
-  EGG::Matrix34f_aligned8 rotMtx;
+  EGG::Matrix34f rotMtx;
   rotMtx.makeR(rotEuler);
   bottom = rotMtx.multVector33(bottom);
   this->downDir = mtx.multVector33(bottom);
@@ -315,45 +344,51 @@ EGG::Vector3f EGG::Matrix34f::multVector33(const EGG::Vector3f& v) const {
 }
 
 namespace Kart {
+static inline const EGG::Vector3f& getFloorNrm(const KartCollisionInfo& colInfo) {
+  return colInfo.floorNrm;
+}
+
 // https://decomp.me/scratch/H62Zm
 void KartSusPhysics::calc(const EGG::Vector3f& forward, const EGG::Vector3f& movement) {
   EGG::Vector3f prevWhlOff = this->wheelPhysics->prevWheelOffset;
   this->wheelPhysics->calc(this->downDir, movement);
 
-  HitboxGroup* hitboxGroup = wheelPhysics->hitboxGroup;
-  if ((hitboxGroup->getKartCollisionInfo().flags & COL_FLAG_FLOOR) != 0) {
+  const KartCollisionInfo& colInfo = wheelPhysics->hitboxGroup->getKartCollisionInfo();
+  if ((colInfo.flags & COL_FLAG_FLOOR) != 0) {
     EGG::Vector3f travelVector = wheelPhysics->wheelPos - suspTop;
     f32 travel = EGG::Vector3f::dot(downDir, travelVector);
-    if (travel < 0.0f) travel = 0.0f;
+    if (0.0f > travel) travel = 0.0f;
 
+    f32 suspCompression = this->maxTravelScaled - travel;
     EGG::Vector3f wheelMovement = prevWhlOff - travelVector;
-    f32 suspMax = this->maxTravelScaled;
     f32 travelSpeed = EGG::Vector3f::dot(downDir, wheelMovement);
-    if (_36 > 0 && kartPhysics()->speed.dot(hitboxGroup->getKartCollisionInfo().floorNrm) < -15.0f) {
-      f32 targetSuspSpeed = 0.0f;
-      if (maxTravelScaled > 0.0f) {
-        f32 travelPerc = travel / maxTravelScaled;
-	if (travelPerc > 0.0f) {
-          targetSuspSpeed = travelPerc <= 1.0f ? travelPerc : 1.0f;
-	}
-	travelSpeed *= unk_suspSpeedRate + (1.0f - unk_suspSpeedRate) * targetSuspSpeed;
+    if (_36 > 0 && kartPhysics()->speed.dot(getFloorNrm(colInfo)) < -15.0f) {
+      if (this->maxTravelScaled > 0.0f) {
+        f32 rate;
+        f32 travelPerc = travel / this->maxTravelScaled;
+        if (0.0f > travelPerc) {
+          travelPerc = 0.0f;
+        } else if (1.0f < travelPerc) {
+          travelPerc = 1.0f;
+        }
+        rate = unk_suspSpeedRate;
+        travelSpeed *= rate + (1.0f - rate) * travelPerc;
       }
-
     }
     _36--;
     if (_36 < 0) _36 = 0;
 
-    EGG::Vector3f rawSuspForce;
-    rawSuspForce.z = -bspWheel->springStiffness * (suspMax - travel) + bspWheel->dampingFactor * travelSpeed;
-    rawSuspForce.x = downDir.x * rawSuspForce.z;
-    rawSuspForce.y = downDir.y * rawSuspForce.z;
-    rawSuspForce.z = downDir.z * rawSuspForce.z;
+    f32 forceMag = -(bspWheel->springStiffness * suspCompression + bspWheel->dampingFactor * travelSpeed);
+    EGG::Vector3f rawSuspForce = downDir;
+    rawSuspForce.x *= forceMag;
+    rawSuspForce.y *= forceMag;
+    rawSuspForce.z *= forceMag;
 
     bool isRespawning = inRespawn();
     if (isRespawning) {
-      if (rawSuspForce.y < -respawnSuspLimit) {
+      if (-respawnSuspLimit > rawSuspForce.y) {
         rawSuspForce.y = -respawnSuspLimit;
-      } else if (rawSuspForce.y > respawnSuspLimit) {
+      } else if (respawnSuspLimit < rawSuspForce.y) {
         rawSuspForce.y = respawnSuspLimit;
       }
     }
@@ -361,10 +396,11 @@ void KartSusPhysics::calc(const EGG::Vector3f& forward, const EGG::Vector3f& mov
     EGG::Vector3f suspForce = rawSuspForce;
     EGG::Vector3f suspForcePlanar = rawSuspForce;
     suspForcePlanar.y = 0.0f;
-    RKGeom::projUnit(suspForcePlanar, suspForcePlanar, hitboxGroup->getKartCollisionInfo().floorNrm);
+    RKGeom::projUnit(suspForcePlanar, suspForcePlanar, colInfo.floorNrm);
     suspForce.y += suspForcePlanar.y;
-    if (suspForce.y > kartStats()->maxVerticalAcc) {
-      suspForce.y = kartStats()->maxVerticalAcc;
+    f32 maxVertAcc = kartStats()->maxVerticalAcc;
+    if (maxVertAcc < suspForce.y) {
+      suspForce.y = maxVertAcc;
     }
     if (kartDynamics()->externalVel.y > disableSuspForceVerticalXV) {
       suspForce.y = 0.0f;
@@ -377,6 +413,6 @@ void KartSusPhysics::calc(const EGG::Vector3f& forward, const EGG::Vector3f& mov
       wheelPhysics->unk80599dc0(forward);
     }
   }
-  hasFloorCol = (hitboxGroup->getKartCollisionInfo().flags & COL_FLAG_FLOOR) != 0;
+  hasFloorCol = (colInfo.flags & COL_FLAG_FLOOR) != 0;
 }
 }

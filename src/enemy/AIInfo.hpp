@@ -8,6 +8,13 @@ namespace Enemy {
     struct AI;
 
     struct AIInfo {
+        AIInfo();
+        ~AIInfo() {}
+        void reset();
+        void setAction(u16);
+        void resetAction(u16);
+        void setStickX(f32);
+
         AI* mpAI;
         System::KPadRaceInputState* mpInput;
         AIPathHandler* mpPathHandler;

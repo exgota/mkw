@@ -1,187 +1,326 @@
+// Source:
+// https://github.com/doldecomp/ogws/blob/master/src/egg/core/eggStream.cpp
+
+#pragma dont_reuse_strings on
 #include <egg/util/eggStream.hpp>
 #include <stdio.h>
 
-#include <decomp.h>
-
-#pragma dont_reuse_strings off
-
-// This needs fixing.
-// See https://github.com/vabold/EGG/
-#if 0
-
 namespace EGG {
 
-// char Stream::sTextBuffer[0x400];
+char Stream::sTextBuffer[TEXT_BUFFER_SIZE];
 
-Dummy::~Dummy() {}
+Stream::Stream() : mIsTokenReady(false), m_flag(0) {
+  mPosition = 0;
+  mGroupIndent = 0;
+  mTextBufferSize = sizeof(sTextBuffer);
+  mTextBuffer = sTextBuffer;
+  mAllowComments = false;
+}
 
-extern const char* bruh;
-const char* bruh = "%d";
+Stream::~Stream() {}
+
+u8 Stream::read_u8() {
+  if (isTextMode()) {
+    int number;
+    sscanf(getNextToken(), "%d", &number);
+    return static_cast<u8>(number);
+  }
+  u8 value;
+  saferead(&value, sizeof(u8));
+  return value;
+}
+
+void Stream::write_u8(u8 value) {
+  if (isTextMode()) {
+    printf("%d ", value);
+  } else {
+    safewrite(&value, sizeof(u8));
+  }
+}
+
+s8 Stream::read_s8() {
+  if (isTextMode()) {
+    int number;
+    sscanf(getNextToken(), "%d", &number);
+    return static_cast<s8>(number);
+  }
+  s8 value;
+  saferead(&value, sizeof(s8));
+  return value;
+}
+
+void Stream::write_s8(s8 value) {
+  if (isTextMode()) {
+    printf("%d ", value);
+  } else {
+    safewrite(&value, sizeof(s8));
+  }
+}
+
+u16 Stream::read_u16() {
+  if (isTextMode()) {
+    int number;
+    sscanf(getNextToken(), "%d", &number);
+    return static_cast<u16>(number);
+  }
+  u16 value;
+  saferead(&value, sizeof(u16));
+  return value;
+}
+
+void Stream::write_u16(u16 value) {
+  if (isTextMode()) {
+    printf("%d ", value);
+  } else {
+    safewrite(&value, sizeof(u16));
+  }
+}
+
+s16 Stream::read_s16() {
+  if (isTextMode()) {
+    int number;
+    sscanf(getNextToken(), "%d", &number);
+    return static_cast<s16>(number);
+  }
+  s16 value;
+  saferead(&value, sizeof(s16));
+  return value;
+}
+
+void Stream::write_s16(s16 value) {
+  if (isTextMode()) {
+    printf("%d ", value);
+  } else {
+    safewrite(&value, sizeof(s16));
+  }
+}
 
 u32 Stream::read_u32() {
-  if (m_flag & STREAM_TEXT) {
-    u32 readValue;
-    sscanf(getNextToken(), "%d", &readValue);
-    return readValue;
+  u32 value;
+  if (isTextMode()) {
+    u32 number;
+    sscanf(getNextToken(), "%d", &number);
+    return number;
   }
+  saferead(&value, sizeof(u32));
+  return value;
+}
 
-  u32 readValue;
-  safeRead(&readValue, sizeof(u32));
-  return readValue;
+void Stream::write_u32(u32 value) {
+  if (isTextMode()) {
+    printf("%d ", value);
+  } else {
+    safewrite(&value, sizeof(u32));
+  }
+}
+
+s32 Stream::read_s32() {
+  if (isTextMode()) {
+    s32 number;
+    sscanf(getNextToken(), "%x", &number);
+    return number;
+  }
+  s32 value;
+  saferead(&value, sizeof(s32));
+  return value;
+}
+
+void Stream::write_s32(s32 value) {
+  if (isTextMode()) {
+    printf("%x ", value);
+  } else {
+    safewrite(&value, sizeof(s32));
+  }
+}
+
+u64 Stream::read_u64() {
+  if (isTextMode()) {
+    int n;
+    sscanf(getNextToken(), "%d", &n);
+    printf("%d ", n);
+    u64 number;
+    sscanf(getNextToken(), "%llu", &number);
+    return number;
+  }
+  u64 value;
+  saferead(&value, sizeof(u64));
+  return value;
+}
+
+void Stream::write_u64(u64 value) {
+  if (isTextMode()) {
+    printf("%llu ", value);
+    int a;
+    sscanf(getNextToken(), "%x", &a);
+    printf("%04x ", a);
+    sscanf(getNextToken(), "%x", &a);
+    printf("%08x ", a);
+  } else {
+    safewrite(&value, sizeof(u64));
+  }
+}
+
+f32 Stream::read_float() {
+  if (isTextMode()) {
+    f32 number;
+    sscanf(getNextToken(), "%f ", &number);
+    return number;
+  }
+  f32 value;
+  saferead(&value, sizeof(f32));
+  return value;
+}
+
+void Stream::write_float(f32 value) {
+  if (isTextMode()) {
+    printf("%f ", value);
+  } else {
+    safewrite(&value, sizeof(f32));
+  }
 }
 
 void Stream::readString(char* data, int size) {
-  if (m_flag & STREAM_TEXT) {
+  if (isTextMode()) {
     snprintf(data, size, "%s", getNextToken());
     return;
   }
-
-  safeRead(data, size);
+  saferead(data, size);
 }
 
-void Stream::safeRead(void* data, u32 size) {
-  // (PROBABLY) from an assert that got stripped on release build
-  eof();
+void Stream::writeString(char* data) {
+  printf("%s", data);
+  printf("%d ", 0);
+  printf("# %s\r\n", data);
+  printf("{\r\n");
+  printf("%d ", 0);
+  printf("}\r\n");
+  printf("%d", 0);
+  printf("%d", 0);
+}
 
+void Stream::saferead(void* data, u32 size) {
+  eof();
   read(data, size);
-  m_position += size;
+  mPosition += size;
+}
+
+void Stream::safewrite(void* data, u32 size) {
+  write(data, size);
+  mPosition += size;
+  eof();
+}
+
+void Stream::skipUntilCRLF() {
+  while (!eof()) {
+    char ch = _readByte();
+    if (isUpperSJIS(ch)) {
+      _readByte();
+    } else if (ch == '\r' || ch == '\n') {
+      return;
+    }
+  }
 }
 
 void Stream::copyToTextBuffer() {
-  m_textBuffer[0] = skipSpace();
+  *mTextBuffer = skipSpace();
 
-  s32 r29 = 1; // size
-  do {
-    if (eof())
-      return;
-
-    if (r29 >= _14)
-      return;
-
-    eof();
-
-    char read = _readByte();
-    if (isSpace(read)) {
-      m_textBuffer[0] = '\0';
-
-      if (_1c || read != '#')
-        return;
-
-      while (true) {
-        if (eof())
-          return;
-
-        eof();
-        char read2 = _readByte();
-        if (isUpperSJIS(read2))
-          _readByte();
-        else if (read2 == '\r' || read2 == '\n')
-          return;
+  char ch;
+  int i = 1;
+  while (!eof() && i < mTextBufferSize) {
+    ch = _readByte();
+    if (isSpace(ch)) {
+      mTextBuffer[i] = '\0';
+      if (!mAllowComments && ch == '#') {
+        skipUntilCRLF();
       }
+      return;
     } else {
-      if (!(m_textBuffer[r29++]))
+      mTextBuffer[i++] = ch;
+      if (ch == '\0') {
         return;
+      }
     }
-  } while (true);
+  }
 }
 
 char* Stream::getNextToken() {
-  if (m_flag & STREAM_TEXT)
+  if (!isTextMode()) {
     return nullptr;
+  }
+  if (mIsTokenReady) {
+    mIsTokenReady = false;
+    return mTextBuffer;
+  }
+  copyToTextBuffer();
+  return mTextBuffer;
+}
 
-  if (_04) {
-    _04 = false;
-    return m_textBuffer;
-  } else {
-    copyToTextBuffer();
-    return m_textBuffer;
+bool Stream::isSpace(char c) {
+  return c == '\t' || c == '\n' || c == '\r' || c == ' ' ||
+         (!mAllowComments && c == '#') || c == '!';
+}
+
+bool Stream::isUpperSJIS(char c) {
+  u8 byte = static_cast<u8>(c);
+  bool ret = false;
+  if ((0x81 <= byte && byte <= 0x9F) || (0xE0 <= byte && byte <= 0xFC)) {
+    ret = true;
+  }
+  return ret;
+}
+
+char Stream::skipSpace() {
+  if (isTextMode()) {
+    bool skip = false;
+    while (!eof()) {
+      char ch = _readByte();
+      if (skip) {
+        if (isUpperSJIS(ch)) {
+          ch = _readByte();
+        } else if (isCRLF(ch)) {
+          skip = false;
+        }
+      } else if ((!mAllowComments && ch == '#') || ch == '!') {
+        skip = true;
+      } else if (!isSpace(ch)) {
+        return ch;
+      }
+    }
+  }
+  return '\0';
+}
+
+RamStream::RamStream(u8* data, u32 size) : mBuffer(data), mBufferSize(size) {}
+
+void RamStream::read(void* data, u32 size) {
+  u8* dst = static_cast<u8*>(data);
+  for (int i = 0; i < size; i++) {
+    dst[i] = mBuffer[mPosition + i];
   }
 }
 
-unsigned char Add0xF7(u8 in) { return in + 0xF7; }
-
-bool Stream::isSpace(u8 toCheck) {
-  // TODO: Fix start of the function to be 1:1
-  bool r7 = true;
-  bool r8 = true;
-  bool r9 = false;
-
-  u32 r6 = Add0xF7(toCheck);
-  if (toCheck + 0xf7 <= 0x17) {
-    if (0x800013 & (1 << r6))
-      r9 = true;
+u32 RamStream::peek_u32() {
+  u32 val;
+  u8* p = reinterpret_cast<u8*>(&val);
+  for (int i = 0; i < 4; i++) {
+    p[i] = mBuffer[mPosition + i];
   }
+  return val;
+}
 
-  if (r9) {
-    bool r4Unk = false;
-    if (_1c == 0 && (u32)toCheck == '#')
-      r4Unk = true;
-
-    if (!r4Unk)
-      r8 = false;
+void RamStream::write(void* data, u32 size) {
+  u8* src = static_cast<u8*>(data);
+  for (int i = 0; i < size; i++) {
+    mBuffer[mPosition + i] = src[i];
   }
-
-  if (!r8 && (u32)toCheck != 0x21)
-    r7 = false;
-
-  return r7;
 }
 
-bool Stream::isUpperSJIS(u8 toCheck) {
-  if (toCheck >= 0x81 && toCheck < 0x9F)
-    return true;
-
-  if (toCheck < 0xe0 || toCheck > 0xfc)
-    return false;
-  return true;
+bool RamStream::eof() const {
+  return mPosition > mBufferSize;
 }
 
-bool Stream::skipSpace() {
-  if (m_flag & STREAM_TEXT)
-    return false;
+void RamStream::beginMemoryMap(char*) {}
 
-  if (eof())
-    return false;
-}
+void RamStream::endMemoryMap(char*) {}
 
-Stream::Stream(u8* data, u32 size)
-    : _04(false), m_flag(STREAM_BINARY), m_position(0), _18(0), _14(0x400),
-      m_textBuffer(sTextBuffer), _1c(0) {
-  m_binaryData = data;
-  m_dataSize = size;
-}
-
-void Stream::read(void* r4, u32 r5) {
-  u32 r7 = 0;
-  if (r5 <= 0)
-    return;
-
-  do {
-
-  } while (r5 / 8 && r5 & 7);
-
-  do {
-    m_binaryData[r7++] = ((char*)r4)[m_position];
-    r4 = (char*)r4 + 1;
-  } while (r5--);
-}
-
-u32 Stream::peek_u32() {
-  u8 data[4] = {m_binaryData[m_position], m_binaryData[m_position + 1],
-                m_binaryData[m_position + 2], m_binaryData[m_position + 3]};
-
-  return *reinterpret_cast<u32*>(data);
-}
-
-void Stream::write(void* data, u32 size) {}
-}
-
-namespace EGG {
-  
-  bool RamStream::eof() const { return m_position > m_dataSize; }
-  void RamStream::beginMemoryMap(char*) {}
-  void RamStream::endMemoryMap(char*) {}
-  
 } // namespace EGG
-
-#endif

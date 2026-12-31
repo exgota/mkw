@@ -73,6 +73,33 @@ typedef struct WPADInfo {
   u8 firmware;
 } WPADInfo;
 
+typedef void (*WPADCallback)(s32 chan, s32 result);
+typedef void (*WPADSyncDeviceCallback)(s32 result);
+
+enum {
+  WPAD_MOTOR_STOP,
+  WPAD_MOTOR_RUMBLE,
+};
+
+enum {
+  WPAD_DEV_CORE = 0,
+  WPAD_DEV_FREESTYLE = 1,
+  WPAD_DEV_CLASSIC = 2,
+  WPAD_DEV_FUTURE = 251,
+  WPAD_DEV_NOT_SUPPORTED = 252,
+  WPAD_DEV_NOT_FOUND = 253,
+  WPAD_DEV_UNKNOWN = 255,
+};
+
+s32 WPADProbe(s32 chan, u32* type);
+s32 WPADGetInfoAsync(s32 chan, WPADInfo* info, WPADCallback callback);
+void WPADControlMotor(s32 chan, u32 command);
+BOOL WPADIsDpdEnabled(s32 chan);
+void WPADGetAddress(s32 chan, u8* address);
+BOOL WPADStartSyncSimple(void);
+BOOL WPADStopSimpleSync(void);
+WPADSyncDeviceCallback WPADSetSyncDeviceCallback(WPADSyncDeviceCallback callback);
+
 #ifdef __cplusplus
 }
 #endif

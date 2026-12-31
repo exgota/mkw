@@ -1,0 +1,4 @@
+#ifndef BTE_LOCAL_CSTDIO_H
+#define BTE_LOCAL_CSTDIO_H
+#include <stdio.h>
+#endif

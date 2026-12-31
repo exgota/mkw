@@ -1,3 +1,4 @@
+#define GHOSTFILE_OUT_OF_LINE_TIME_CTOR
 #include "GhostFile.hpp"
 
 #include <rvl/mem/heapi.h>
@@ -5,8 +6,17 @@
 #include <rvl/os/os.h>
 #include <egg/core/eggCompress.hpp>
 #include <egg/core/eggDecomp.hpp>
+#include <system/KPadDirector.hpp>
+#include <system/MiiManager.hpp>
+#include <system/RaceConfig.hpp>
+#include <system/RaceManager.hpp>
+#include <system/SaveDataManager.hpp>
 
 #include <decomp.h>
+
+extern "C" {
+void SaveManager_getLocation(void* saveMgr, u32* outLocation);
+}
 
 namespace System {
 
@@ -168,10 +178,18 @@ void GhostFile::writeHeader(RawGhostFile& raw) const {
   raw.mii = mMii;
 
   raw.lapCount = mLapCount;
-  for (u8 i = 0; i < raw.lapCount; i++) {
-    raw.lapTimes[i].minutes = mLapTimes[i].getClampedMinutes();
-    raw.lapTimes[i].seconds = mLapTimes[i].getClampedSeconds();
-    raw.lapTimes[i].milliseconds = mLapTimes[i].getClampedMilliseconds();
+  u8 i = 0;
+  if (raw.lapCount != 0) {
+    for (; i < raw.lapCount; i++) {
+      u32 packed = (mLapTimes[i].getClampedMinutes() & 0x7f) << 17;
+      packed |= (mLapTimes[i].getClampedSeconds() & 0x7f) << 10;
+      packed |= mLapTimes[i].getClampedMilliseconds() & 0x3ff;
+      u8* dst = reinterpret_cast<u8*>(&raw.lapTimes[i]);
+      const u8* src = reinterpret_cast<const u8*>(&packed);
+      dst[0] = src[1];
+      dst[1] = src[2];
+      dst[2] = src[3];
+    }
   }
   raw.raceMinutes = mRaceTime.getClampedMinutes();
   raw.raceSeconds = mRaceTime.getClampedSeconds();
@@ -217,11 +235,93 @@ bool GhostFile::writeUncompressed(RawGhostFile& raw) const {
   return ret;
 }
 
-void GhostFile::init(u8 playerId) {
-  mLapCount = getLapCount();
-  Time raceTime = Time();
-  raceTime.set(0, 0, 0, false);
+static inline KPad* getKPadPlayer(u8 idx) {
+  return &KPadDirector::spInstance->mPlayers[idx];
 }
+
+static inline bool getMiiCreateId(const Mii& mii, RFLCreateID* out) {
+  if (mii.mIsLoaded) {
+    const u8* s = mii.mInfo.createID.data;
+    u8 a0 = s[0], a1 = s[1];
+    out->data[1] = a1;
+    out->data[0] = a0;
+    u8 a2 = s[2], a3 = s[3];
+    out->data[3] = a3;
+    out->data[2] = a2;
+    u8 a4 = s[4], a5 = s[5];
+    out->data[5] = a5;
+    out->data[4] = a4;
+    u8 a6 = s[6], a7 = s[7];
+    out->data[7] = a7;
+    out->data[6] = a6;
+    return true;
+  }
+  return false;
+}
+
+#pragma push
+#pragma legacy_struct_alignment off
+void GhostFile::init(u8 playerId) {
+  mLapCount = RaceManager::spInstance->getLapCount();
+
+  Time lapTime;
+  if (!(RaceConfig::spInstance->mRaceScenario.mSettings.mModeFlags &
+        RaceConfig::Settings::MODE_FLAG_COMPETITION)) {
+    for (u8 i = 0; i < mLapCount; i++) {
+      RaceManager::spInstance->getLapSplit(playerId, i + 1, &lapTime);
+      mLapTimes[i] = lapTime;
+    }
+  }
+
+  lapTime = *RaceManager::spInstance->players[playerId]->raceFinishTime;
+  mRaceTime = lapTime;
+
+  mCharacterId =
+      RaceConfig::spInstance->mRaceScenario.mPlayers[playerId].mCharacterId;
+  mVehicleId =
+      RaceConfig::spInstance->mRaceScenario.mPlayers[playerId].mVehicleId;
+  mCourseId = RaceConfig::spInstance->mRaceScenario.mSettings.mCourseId;
+
+  mControllerId = KPadDirector::spInstance->mPlayers[0].getControlSource();
+  mDriftIsAuto = KPadDirector::spInstance->mPlayers[0].getDriftIsAuto();
+  mType = 1;
+
+  OSCalendarTime cal;
+  OSTicksToCalendarTime(OSGetTime(), &cal);
+  if (cal.year < 2000) {
+    cal.year = 2000;
+  } else {
+    cal.year -= 2000;
+  }
+  if (cal.year > 99) {
+    cal.year = 99;
+  }
+  u8 day = cal.mday;
+  u8 mon = cal.mon + 1;
+  mDate.set(cal.year, mon, day);
+
+  u32 location;
+  SaveManager_getLocation(SaveDataManager::spInstance, &location);
+  mLocation = location;
+
+  RFLCreateID miiId;
+  if (getMiiCreateId(
+          RaceConfig::spInstance->mMenuScenario.mPlayers[playerId].mMii,
+          &miiId)) {
+    MiiManager::getStoreData(reinterpret_cast<RFLStoreData*>(&mMii), &miiId);
+  }
+
+  int hudId =
+      RaceConfig::spInstance->mRaceScenario.mPlayers[playerId].mPlayerInputIdx;
+  if (hudId >= 0) {
+    KPad* pad = getKPadPlayer((u8)hudId);
+    mInputs = reinterpret_cast<const u8*>(pad->getRecordedBuffer());
+    mInputsSize = pad->getRecordedBufferSize();
+  }
+
+  mHeaderIsValid = true;
+}
+#pragma pop
 
 GhostFileGroup::GhostFileGroup(EGG::Heap* heap, s32 type) {
   switch (type) {
@@ -349,7 +449,7 @@ bool RawGhostFile::decompress(const RawGhostFile& src, RawGhostFile& dst) {
 
 u32 RawGhostFile::getSize() const {
   if (!isValid()) {
-    return nullptr;
+    return 0;
   }
 
   if ((u32)isCompressed == true) {

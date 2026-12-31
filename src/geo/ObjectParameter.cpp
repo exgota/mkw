@@ -1,29 +1,31 @@
-/*!
- * @file
- * @brief Manages the objects and related tables!
- */
+// ObjFlow.bin: the settings of every kind of course object, and a table that finds them by object id.
 
-#include <Relocatable/Object/ObjectParameter.hpp>
-#include <Relocatable/Resource/ResourceManager.hpp>
-#include <string.h>
+#include "geo/ObjectParameter.hpp"
+
+#include "system/ResourceManager.hpp"
+
+extern "C" int strcmp(const char* a, const char* b);
 
 namespace Field {
 
 ObjectParameter::ObjectParameter(const char* path) {
-  const Header* bin =
-      reinterpret_cast<const Header*>(Resource::Manager::spInstance->getFile(
-          Resource::RES_CHAN_RACE_SYS, path, nullptr));
+  const Header* header =
+      static_cast<const Header*>(System::ResourceManager::getInstance()->getFile(0, path, nullptr));
 
-  mNumEntries = bin->nEntry;
-  mpEntries = bin->entries;
+  mNumEntries = header->nEntry;
+  mpEntries = header->entries;
   mpRemapTable = reinterpret_cast<const s16*>(&mpEntries[mNumEntries]);
 }
 
-eMapdataGeoObjID ObjectParameter::getObjectIdByName(const char* key) {
-  for (int i = 0; i < mNumEntries; ++i)
-    if (!strcmp(key, mpEntries[i].data.Name))
-      return static_cast<eMapdataGeoObjID>(mpEntries[i].ID);
+u16 ObjectParameter::getObjectIdByName(const char* key) const {
+  s32 count = mNumEntries;
+  for (s32 i = 0; i < count; i++) {
+    if (strcmp(key, getEntry(i)->data.Name) == 0) {
+      return getEntry(i)->ID;
+    }
+  }
 
   return 0;
 }
+
 } // namespace Field

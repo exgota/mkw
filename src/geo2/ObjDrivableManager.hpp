@@ -11,6 +11,8 @@
 #include "field/DrivableColInfo.hpp"
 #include "field/CourseColManager.hpp"
 
+class ObjObakeblock;
+
 namespace GeoObj {
 class ObjDrivableManager {
 public:
@@ -53,13 +55,12 @@ public:
   bool checkSphereCachedFull(const EGG::Vector3f& pos, const EGG::Vector3f& prevPos, u32 typeMask, Field::ColInfo* colInfo, u32* typeMaskOut, f32 radius, u32 start);
   bool checkSphereCachedFullPush(const EGG::Vector3f& pos, const EGG::Vector3f& prevPos, u32 typeMask, Field::ColInfo* colInfo, u32* typeMaskOut, f32 radius, u32 start);
 
-private:
   u16 objCount;
   ObjDrivable** objs;
   u16 needUpdateCount;
   ObjDrivable** needUpdate;
   u16 drawDebugCount;
   ObjDrivable** drawDebug;
-  u32 _1c;
+  ObjObakeblock* mObakeblock; // 0x1c, all ghost blocks of the course share this object
 };
 }

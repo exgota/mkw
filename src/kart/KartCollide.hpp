@@ -14,30 +14,100 @@
 #include "field/CourseModel.hpp"
 #include "field/CollisionEntries.hpp"
 
+namespace System {
+class MapdataPointInfo;
+}
+
 namespace Kart {
+class KartCollideAreaBase;
+
+class KartPullPathTracker : public KartObjectProxy {
+public:
+  KartPullPathTracker(KartCollideAreaBase* handle);
+  virtual ~KartPullPathTracker();
+
+  void init();
+  void update();
+  virtual void calc();
+
+  f32 getDistance(const EGG::Vector3f& point, const EGG::Vector3f& dir) const;
+  bool search(s32 searchDir, s16& outIdx, EGG::Vector3f& outPoint, EGG::Vector3f& outDir) const;
+
+  void setCurrentIdx(s16 idx) { mCurrentIdx = idx; }
+  void setPointInfo(const System::MapdataPointInfo* info) {
+    mPointInfo = info;
+    mCurrentIdx = 0;
+  }
+
+protected:
+  inline bool isValidPointIdx(s32 idx) const;
+  inline void getPointPos(u16 idx, EGG::Vector3f& outPos) const;
+  inline bool advancePointIdx();
+
+  s16 mCurrentIdx;
+  const System::MapdataPointInfo* mPointInfo;
+  KartCollideAreaBase* mHandle;
+};
+static_assert(sizeof(KartPullPathTracker) == 0x1c);
+
+class KartPullPathTrackerRegional : public KartPullPathTracker {
+public:
+  KartPullPathTrackerRegional(KartCollideAreaBase* handle);
+  virtual ~KartPullPathTrackerRegional();
+
+  virtual void calc() override;
+};
+static_assert(sizeof(KartPullPathTrackerRegional) == 0x1c);
+
 class KartCollideAreaBase : public KartObjectProxy {
 public:
+  KartCollideAreaBase(u8 trackerCount);
   virtual ~KartCollideAreaBase();
   virtual void init();
-  virtual void vf10();
-  virtual void vf14();
+  virtual void changePoint(s16 idx, f32 distance);
+  virtual void resetDistance();
 
-private:
-  u8 _10[0x38 - 0x10];
+  void setTracker(u8 idx, KartPullPathTracker* tracker);
+  void setTrackerPointInfo(const System::MapdataPointInfo* info);
+  void calcTrackers();
+  void calcPointChange();
+
+  inline void getPoint(u16 idx, EGG::Vector3f& outPos, u16& outSetting0, u16& outSetting1) const;
+
+  s16 getIncomingIdx() const { return mIncomingIdx; }
+  const EGG::Vector3f& getPullDir() const { return mPullDir; }
+  f32 getPullSpeed() const { return mPullSpeed; }
+  f32 getMaxPullSpeed() const { return mMaxPullSpeed; }
+
+protected:
+  f32 mDistance;
+  const System::MapdataPointInfo* mPointInfo;
+  s16 mIncomingIdx;
+  s16 mCurrentIdx;
+  EGG::Vector3f mPullDir;
+  f32 mPullSpeed;
+  f32 mMaxPullSpeed;
+  u8 mTrackerCount;
+  KartPullPathTracker** mTrackers;
 };
 static_assert(sizeof(KartCollideAreaBase) == 0x38);
 
-// 0x80593fa4. Not understood well at all
+// 0x80593fa4
 class KartCollideArea : public KartCollideAreaBase {
 public:
   KartCollideArea();
   virtual ~KartCollideArea();
   virtual void init() override;
-  virtual void vf10() override;
-  virtual void vf14() override;
+
+  void calc();
+  bool calcArea();
+
+  f32 getRoadSpeedDecay() const { return mRoadSpeedDecay; }
+  s16 getAreaId() const { return mAreaId; }
 
 private:
-  u8 _38[0x40 - 0x38];
+  f32 mRoadSpeedDecay;
+  s16 mAreaId;
 };
 static_assert(sizeof(KartCollideArea) == 0x40);
 
@@ -84,13 +154,17 @@ public:
   void applySomeFloorMoment(KartDynamics* kartDynamics, HitboxGroup* hitboxGroup,
 		  const EGG::Vector3f& forward, const EGG::Vector3f& dir, const EGG::Vector3f& speed,
 		  f32 rateForward, f32 rateLateral, bool zeroUp, bool zeroPlane, bool affectAngVel);
-  void calcWheelCollision(s8 playerIdx, u32 wheelIdx, KartDynamics* kartDynamics, HitboxGroup* hitboxGroup, const EGG::Vector3f& colForce,
-		  const EGG::Vector3f& wheelPos, f32 radius);
+  bool calcWheelCollision(u8 playerIdx, u32 wheelIdx, KartDynamics* kartDynamics, HitboxGroup* hitboxGroup, EGG::Vector3f& colForce,
+		  EGG::Vector3f& wheelPos, f32 radius);
+  void calcProjectedLateralDirection(EGG::Vector3f& projectedDirection,
+                                     KartObjectProxy* kartProxy,
+                                     const EGG::Vector3f& inputDirection);
+  void decrementPlayerBumpTimer();
 
   const EGG::Vector3f& getMovement() const { return movement; }
   f32 get1c() const { return _1c; }
 
-private:
+public:
   KartCollideArea* kartCollideArea;
   f32 boundingRadius;
   /// Collision between two players can't occur more often than every 10 frames, counted by this timer

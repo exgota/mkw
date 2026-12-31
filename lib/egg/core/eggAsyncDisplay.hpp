@@ -12,7 +12,11 @@ namespace EGG {
 struct AsyncDisplay : Display {
   AsyncDisplay(u8);
   void startSyncNTSC(u8);
+  void calcS();
   void syncTick();
+  void postVRetrace();
+  void alarmHandler();
+  void clearEFB();
   void clearEFB(u16, u16, u16, u16, u16, u16, nw4r::ut::Color);
 
   virtual void beginFrame();

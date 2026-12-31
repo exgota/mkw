@@ -239,6 +239,14 @@ public:
   inline bool SOME_CHECK() const {
     return mpArchiveHeap && ((mState <= 4u && (((1 << mState) & 0x15U) != 0)));
   }
+  //! Whether the files of the chosen character are ready to use.
+  inline bool isLoaded() const {
+    bool isLoaded = false;
+    if (mpArchiveHeap != nullptr && mState == MENU_CHARACTER_MANAGER_STATE_UNK4) {
+      isLoaded = true;
+    }
+    return isLoaded;
+  }
   inline void destroy() {
     if (SOME_CHECK()) {
       mpArchiveHeap->freeAll();
@@ -433,6 +441,11 @@ public:
   static void loadStaffGhostAsync(GhostFileGroup::GhostGroupType ghostType,
                                   CourseId courseId, u8* destBuffer);
 
+  //! Whether the files of the character a player chose in the menus are ready to use.
+  inline bool isMenuManagerLoaded(s32 idx) const {
+    return mMenuManagers[idx].mpArchiveHeap != nullptr &&
+           mMenuManagers[idx].mState == MENU_CHARACTER_MANAGER_STATE_UNK4;
+  }
   // TODO: check if actually inline
   inline void requestLoadFile(s32 idx, MultiDvdArchive* m, const char* p,
                               EGG::Heap* archiveHeap, EGG::Heap* fileHeap) {

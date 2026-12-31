@@ -2,11 +2,13 @@
 
 #include "AIRank.hpp"
 #include "AIPath.hpp"
-#include "AIProbability.hpp"
 #include "system/CourseMap.hpp"
 #include "util/State.hpp"
 
 namespace Enemy {
+
+    struct AIBlockLine;
+    class AIProbabilityBase;
 
     // This struct tracks the current airtime of a CPU
     // and it also starts a small countdown everytime the CPU
@@ -53,14 +55,14 @@ namespace Enemy {
         virtual void onCpuGoal();
         virtual AIRank* getAIRank();
         virtual void* getAIBlockLine();
-        virtual AIProbabilityBase* getAIProbability();
-        virtual void vf_0x48();
-        virtual void setBattleType();
-        virtual void setAIRankTopOfPlayer();
-        virtual void setDoNotSelectBackward();
-        virtual void isAllStopAfterGoal();
+        virtual AIProbabilityBase* getAIProbability() { return mpProbability; }
+        virtual EGG::Vector3f vf_0x48();
+        virtual void setBattleType(s32) {}
+        virtual void setAIRankTopOfPlayer(AIRank*);
+        virtual void setDoNotSelectBackward(bool) {}
+        virtual bool isAllStopAfterGoal();
         virtual void doUpdate_(const DriveInfo&);
-        virtual void setBasicDriveInfo_(const DriveInfo&);
+        virtual void setBasicDriveInfo_(DriveInfo&);
 
         AIInfo* mpInfo;
         AIPathHandler* mpPathHandler;
@@ -72,6 +74,28 @@ namespace Enemy {
         AIAirtimeTracker* mpAirtimeTracker;
         AIPowAvoider* mpPowAvoider;
         s32 field_0x5C;
+    };
+
+    // Drives in races. The battle and competition classes build on it.
+    struct AIControlRace: public AIControlBase {
+        AIControlRace(const AIInfo&);
+        ~AIControlRace();
+        void init();
+        void update();
+        void initAfterManager();
+        void onOutOfBoundsInner(const System::MapdataJugemPoint&);
+        AIRank* getAIRank() { return mpRank; }
+        void* getAIBlockLine() { return mpBlockLine; }
+        void setAIRankTopOfPlayer(AIRank* rank) { mpRankTopOfPlayer = rank; }
+        void doUpdate_(const DriveInfo&);
+        virtual void stateInitRun();
+        virtual void stateRun();
+        void setCpuModeArg(AIPathHandler::InitArg&);
+
+        Util::State<AIControlRace> mStateRun;
+        AIRank* mpRank;
+        AIRank* mpRankTopOfPlayer;
+        AIBlockLine* mpBlockLine;
     };
 
     struct AIControlDemo: public AIControlBase {

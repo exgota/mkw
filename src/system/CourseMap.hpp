@@ -10,6 +10,11 @@
 #include <egg/math/eggQuat.hpp>
 
 namespace System {
+class CourseMap;
+}
+extern "C" void CourseMap_init(System::CourseMap* self);
+
+namespace System {
 
 struct KmpSectionHeader {
   s32 sectionMagic;
@@ -34,6 +39,12 @@ public:
       : entries(nullptr), numEntries(0), sectionHeader(header) {}
   T* get(u16 i) const {
     return i < this->numEntries ? this->entries[i] : nullptr;
+  }
+  T* getEntry(u16 i) const {
+    if (i < this->numEntries) {
+      return this->entries[i];
+    }
+    return nullptr;
   }
   s8 getExtraValue() const;
   u16 size() const { return numEntries; }
@@ -65,10 +76,57 @@ public:
 
     u16 pointCount;
     u8 settings[2];
-    Point points[];
+    Point points[0];
   };
 
   MapdataPointInfo(const SData* data) : mpData(data) {}
+
+  inline const SData* getData() const { return mpData; }
+  inline u16 getPointCount() const { return mpData->pointCount; }
+  inline s32 getSetting(s32 idx) const { return mpData->settings[idx]; }
+  static inline void setPointPos(EGG::Vector3f* pos, f32 x, f32 y, f32 z) {
+    pos->x = x;
+    pos->y = y;
+    pos->z = z;
+  }
+  inline void getPointPos(u16 idx, EGG::Vector3f& outPos) const {
+    if (idx < mpData->pointCount) {
+      const SData::Point& pt = mpData->points[idx];
+      f32 z = pt.pos.z;
+      f32 y = pt.pos.y;
+      f32 x = pt.pos.x;
+      outPos.x = x;
+      outPos.y = y;
+      outPos.z = z;
+    }
+  }
+  inline void getPoint(u16 idx, EGG::Vector3f& outPos, u16& outSetting0, u16& outSetting1) const {
+    if (idx < mpData->pointCount) {
+      const SData::Point& pt = mpData->points[idx];
+      f32 z = pt.pos.z;
+      f32 y = pt.pos.y;
+      f32 x = pt.pos.x;
+      outPos.x = x;
+      outPos.y = y;
+      outPos.z = z;
+      outSetting0 = pt.settings[0];
+      outSetting1 = pt.settings[1];
+    }
+  }
+  inline void getPoint(u16 idx, EGG::Vector3f* pos, u16* s0, u16* s1) const {
+    if (idx < mpData->pointCount) {
+      if (pos != nullptr) {
+        setPointPos(pos, mpData->points[idx].pos.x, mpData->points[idx].pos.y,
+                    mpData->points[idx].pos.z);
+      }
+      if (s0 != nullptr) {
+        *s0 = mpData->points[idx].settings[0];
+      }
+      if (s1 != nullptr) {
+        *s1 = mpData->points[idx].settings[1];
+      }
+    }
+  }
 
 private:
   const SData* mpData;
@@ -81,7 +139,7 @@ public:
     u8 cameraType;
     u8 cameraNext;
     u8 cameraShake;
-    u8 pathID;
+    s8 pathID;
     u16 pathSpeed;
     u16 fovYSpeed;
     u16 viewSpeed;
@@ -99,7 +157,20 @@ public:
   };
 
   MapdataCamera(const SData* data) : mpData(data) {}
-  u8 getCameraType() const;
+  s32 getCameraType() const;
+  MapdataCamera* getNextCamera() const;
+  const SData* data() const { return mpData; }
+  EGG::Vector3f getPosition() const {
+    return EGG::Vector3f(mpData->position.x, mpData->position.y, mpData->position.z);
+  }
+  s32 getType() const { return mpData->cameraType; }
+  s8 getRailIdx() const { return mpData->pathID; }
+  EGG::Vector3f getViewStart() const {
+    return EGG::Vector3f(mpData->viewStart.x, mpData->viewStart.y, mpData->viewStart.z);
+  }
+  EGG::Vector3f getViewEnd() const {
+    return EGG::Vector3f(mpData->viewEnd.x, mpData->viewEnd.y, mpData->viewEnd.z);
+  }
 
 private:
   const SData* mpData;
@@ -122,6 +193,7 @@ private:
 };
 static_assert(sizeof(MapdataCannonPoint) == 0x4);
 
+class MapdataCheckPathAccessor;
 class MapdataCheckPath {
 public:
   struct SData {
@@ -130,13 +202,25 @@ public:
 
     u8 last[6];
     u8 next[6];
+    u16 _0e;
   };
 
   MapdataCheckPath(const SData* data);
+  void findDepth(s8 depth, MapdataCheckPathAccessor* accessor);
+  const SData* data() const { return mpData; }
+  u16 getPrevPath(s32 i) const { return mpData->last[i]; }
+  u16 getNextPath(s32 i) const { return mpData->next[i]; }
+  s8 getDepth() const { return mDepth; }
+  f32 invSize() const { return mInvSize; }
+  bool contains(s32 cpIdx) const {
+    return mpData->start <= cpIdx && cpIdx <= (u8)(mpData->start + mpData->size - 1);
+  }
 
 private:
-  SData* mpData;
-  u8 _04[0x0c - 0x04];
+  const SData* mpData;
+  s8 mDepth;
+  u8 _05[3];
+  f32 mInvSize;
 };
 static_assert(sizeof(MapdataCheckPath) == 0xc);
 
@@ -147,6 +231,7 @@ struct LinkedCheckpoint {
   EGG::Vector2f p1diff;
   f32 distance;
 };
+class MapdataCheckPointAccessor;
 class MapdataCheckPoint {
 public:
   struct SData {
@@ -163,17 +248,33 @@ public:
     Completion_2,
   };
   MapdataCheckPoint(const SData* data);
+  void initLinks(MapdataCheckPointAccessor* accessor, u16 id);
+  void initLastKcp(u8 lastKcp);
   Completion checkSectorAndDistanceRatio(const EGG::Vector3f& pos,
                                          f32* distanceRatio) const;
-  bool isPlayerFlagged(s32 playerIdx) const { return mFlags & 1 << playerIdx; }
-  void setPlayerFlags(s32 playerIdx) { mFlags |= 1 << playerIdx; }
+  u16 getEntryOffsetMs(const EGG::Vector2f& prevPos,
+                       const EGG::Vector2f& pos) const;
+  bool isPlayerFlagged(s32 playerIdx) const { return mFlags & (1 << playerIdx); }
+  void setPlayerFlags(s32 playerIdx) { mFlags |= (1 << playerIdx); }
   void resetFlags() { mFlags = 0; }
-  SData* data() const { return mpData; }
-  s32 nextCount() const { return mNextCount; }
-  s32 prevCount() const { return mPrevCount; }
-  s32 id() const { return mId; }
-  MapdataCheckPoint* prevPoint(s32 i) const { return mpPrevPoints[i]; }
-  const LinkedCheckpoint& nextPoint(s32 i) const { return mNextPoints[i]; }
+  const SData* data() const { return mpData; }
+  const EGG::Vector2f& dir() const { return mDir; }
+  u8 lastKcp() const { return mLastKcp; }
+  u16 nextCount() const { return mNextCount; }
+  u16 prevCount() const { return mPrevCount; }
+  u16 id() const { return mId; }
+  MapdataCheckPoint* prevPoint(s32 i) const {
+    return i < mPrevCount ? mpPrevPoints[i] : nullptr;
+  }
+  MapdataCheckPoint* nextPoint(s32 i) const {
+    if (i < mNextCount) {
+      return mNextPoints[i].checkpoint;
+    }
+    return nullptr;
+  }
+  f32 nextDistance(s32 i) const {
+    return i < mNextCount ? mNextPoints[i].distance : 0.0f;
+  }
 
 private:
   bool checkSector(const LinkedCheckpoint& next, const EGG::Vector2f& p0,
@@ -184,14 +285,15 @@ private:
                                           const EGG::Vector2f& p0,
                                           const EGG::Vector2f& p1,
                                           f32* distanceRatio) const;
-  SData* mpData;
+  const SData* mpData;
   u16 mNextCount;
   u16 mPrevCount;
   EGG::Vector2f mMidpoint;
   EGG::Vector2f mDir;
   u16 mFlags;
   u16 mId;
-  u8 _1c[0x20 - 0x1c];
+  u8 mLastKcp;
+  u8 _1d[0x20 - 0x1d];
   MapdataCheckPoint* mpPrevPoints[6];
   LinkedCheckpoint mNextPoints[6];
 };
@@ -204,14 +306,19 @@ public:
     u8 size;
     u8 last[6];
     u8 next[6];
-    u8 battle_params[2];
+    u16 battle_params;
   };
 
   MapdataEnemyPath(const SData* data) : mpData(data) {}
+  void init();
+  inline const SData* data() const { return mpData; }
+  inline u8 getPrevPath(s32 i) const { return mpData->last[i]; }
+  inline u8 getNextPath(s32 i) const { return mpData->next[i]; }
 
 private:
   const SData* mpData;
-  u8 _04[0x0c - 0x04];
+  f32 mMaxY;
+  f32 mMinY;
 };
 static_assert(sizeof(MapdataEnemyPath) == 0xc);
 
@@ -228,13 +335,29 @@ public:
   }
   virtual ~MapdataEnemyPoint();
 
-private:
+  inline const SData* getData() const { return mpData; }
+  inline EGG::Vector3f getPosition() const {
+    return EGG::Vector3f(mpData->position.x, mpData->position.y,
+                         mpData->position.z);
+  }
+  inline void getPosition(EGG::Vector3f& pos) const {
+    f32 z = mpData->position.z;
+    f32 y = mpData->position.y;
+    f32 x = mpData->position.x;
+    pos.x = x;
+    pos.y = y;
+    pos.z = z;
+  }
+
   static bool isNonPrivateBattle();
 
   const SData* mpData;
-  unk* _08;
-  unk* _0c;
-  u8 _10[0x10 - 0x0c];
+  u8* _08;
+  u8* _0c;
+  u8 mPrevCount;
+  u8 mNextCount;
+  u8 mPrevCap;
+  u8 mNextCap;
   u8 _14;
 };
 static_assert(sizeof(MapdataEnemyPoint) == 0x18);
@@ -247,24 +370,37 @@ public:
     EGG::Vector3f rotation;
     EGG::Vector3f scale;
     s16 pathId;
-    u16 settings[8];
+    s16 settings[8];
     u16 presenceFlag;
   };
 
-  // NOTE: We cannot modify eggVector.hpp without the build failing
-  // The dtor is causing a mismatch so this will have to do for now
-  struct Vec3 {
-    f32 x, y, z;
-
-    inline Vec3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-  };
-
   MapdataGeoObj(const SData* data) : mpData(data) {
-    // Writes to stack and does nothing
-    Vec3 _(mpData->translation.x, mpData->translation.y, mpData->translation.z);
+    // The original builds this vector and never uses it
+    EGG::Vector3f translation(mpData->translation.x, mpData->translation.y, mpData->translation.z);
   }
 
   MapdataPointInfo* getPointInfo() const;
+  inline s16 getPathId() const { return mpData->pathId; }
+  inline const SData* getData() const { return mpData; }
+  inline void getTransform(EGG::Vector3f& position, EGG::Vector3f& rotation, EGG::Vector3f& scale) const {
+    position = getTranslation();
+    rotation = getRotation() * 0.017453292f;
+    scale = getScale();
+  }
+  inline u16 getId() const { return mpData->id; }
+  inline s16 getSetting(s32 idx) const { return mpData->settings[idx]; }
+  inline EGG::Vector3f getTranslation() const {
+    return EGG::Vector3f(mpData->translation.x, mpData->translation.y, mpData->translation.z);
+  }
+  inline EGG::Vector3f getRotation() const {
+    return EGG::Vector3f(mpData->rotation.x, mpData->rotation.y, mpData->rotation.z);
+  }
+  inline EGG::Vector3f getRotationRadians() const {
+    return EGG::Vector3f(mpData->rotation.x, mpData->rotation.y, mpData->rotation.z) * 0.017453292f;
+  }
+  inline EGG::Vector3f getScale() const {
+    return EGG::Vector3f(mpData->scale.x, mpData->scale.y, mpData->scale.z);
+  }
 
 private:
   const SData* mpData;
@@ -284,6 +420,7 @@ public:
   };
 
   MapdataItemPath(const SData* data) : mpData(data) {}
+  inline const SData* data() const { return mpData; }
 
 private:
   const SData* mpData;
@@ -292,6 +429,9 @@ static_assert(sizeof(MapdataItemPath) == 0x4);
 
 class MapdataItemPoint {
 public:
+  inline EGG::Vector3f getPosition() const {
+    return EGG::Vector3f(mpData->position.x, mpData->position.y, mpData->position.z);
+  }
   struct SData {
     EGG::Vector3f position;
     f32 deviation;
@@ -299,10 +439,36 @@ public:
   };
 
   MapdataItemPoint(const SData* data) : mpData(data) {}
+  inline void getPosition(EGG::Vector3f& pos) const {
+    f32 z = mpData->position.z;
+    f32 y = mpData->position.y;
+    f32 x = mpData->position.x;
+    pos.x = x;
+    pos.y = y;
+    pos.z = z;
+  }
+  inline s16 getSetting(s32 idx) const { return mpData->parameters[idx]; }
+  inline u8 getPrev(u8 link) const {
+    if (link >= 6) {
+      return 0xff;
+    }
+    return mPrev[link];
+  }
+  inline u8 getNext(u8 link) const {
+    if (link >= 6) {
+      return 0xff;
+    }
+    return mNext[link];
+  }
+  inline u8 getPrevCount() const { return mPrevCount; }
+  inline u8 getNextCount() const { return mNextCount; }
 
-private:
   const SData* mpData;
-  u8 _04[0x14 - 0x04];
+  u8 mPrev[6];
+  u8 mNext[6];
+  u8 mPrevCount;
+  u8 mNextCount;
+  u8 _12[0x14 - 0x12];
 };
 static_assert(sizeof(MapdataItemPoint) == 0x14);
 
@@ -316,11 +482,18 @@ public:
   };
 
   MapdataJugemPoint(const SData* data);
-  virtual ~MapdataJugemPoint();
+  void init();
+  s16 getRespawnGroup() const { return mRespawnGroup; }
 
-private:
-  SData* mpData;
-  u8 _08[0x30 - 0x08];
+  const SData* mpData;
+  EGG::Vector3f mRotation;
+  EGG::Vector3f mDir;
+  EGG::Vector3f mRight;
+  u8 mEnemyPoint;
+  u8 mItemPoint;
+  s16 mRespawnGroup; //!< -1 if players can always come back here
+  s16 mRange;
+  u16 _2e;
 };
 static_assert(sizeof(MapdataJugemPoint) == 0x30);
 
@@ -352,10 +525,12 @@ public:
   };
 
   MapdataStage(const SData* data) : mpData(data) {}
-  u8 getStartConfig() const;
+  const SData* data() const { return mpData; }
+  s32 getPolePosition() const { return mpData->mPolePosition; }
+  s32 getStartConfig() const;
   u8 getFlareAlpha() const;
   u32 getFlareColor() const;
-  bool flareToggleEnabled() const;
+  u8 flareToggleEnabled() const;
 
 private:
   const SData* mpData;
@@ -372,10 +547,13 @@ public:
   };
 
   MapdataStartPoint(const SData* data) : mpData(data) {}
+  void findKartStartPoint(EGG::Vector3f* pos, EGG::Vector3f* rot, u8 placement,
+                          u8 playerCount) const;
+  void initEnemyPoint();
 
 private:
   const SData* mpData;
-  s8 mEnemyPoint;
+  u8 mEnemyPoint;
 };
 static_assert(sizeof(MapdataStartPoint) == 0x8);
 
@@ -402,6 +580,11 @@ public:
   MapdataPointInfo* getPointInfo() const;
   bool isInside(const EGG::Vector3f& pos) const;
   void setIndex(u16 idx);
+  inline s16 getIndex() const { return mIndex; }
+  inline u8 getPriority() const { return mpData->priority; }
+  inline s8 getCameraIdx() const { return mpData->cameraIdx; }
+  inline u8 getEnemyPointId() const { return mpData->eneLinkID; }
+  inline const SData* getData() const { return mpData; }
 
 protected:
   const SData* mpData;
@@ -431,9 +614,17 @@ public:
   virtual bool isInsideShape(const EGG::Vector3f& pos) const;
 };
 
-class MapdataAreaAccessor {
+class MapdataAreaAccessorBase {
 public:
-  MapdataAreaAccessor(const KmpSectionHeader* header);
+  MapdataAreaAccessorBase() : entries(nullptr), numEntries(0) {}
+  MapdataAreaBase** entries;
+  u16 numEntries;
+};
+
+class MapdataAreaAccessor : public MapdataAreaAccessorBase {
+public:
+  MapdataAreaAccessor(KmpSectionHeader* header);
+  void sort();
   u16 size() const { return numEntries; }
 
   MapdataAreaBase* get(u16 i) const;
@@ -444,8 +635,6 @@ public:
     return nullptr;
   }
 
-  MapdataAreaBase** entries;
-  u16 numEntries;
   virtual ~MapdataAreaAccessor();
   const KmpSectionHeader* sectionHeader;
 
@@ -455,7 +644,9 @@ private:
 static_assert(sizeof(MapdataAreaAccessor) == 0x14);
 // Ensure the vtable does not exist at offset 0x0
 // (It should exist at offset 0x8)
+#ifdef __MWERKS__
 static_assert(offsetof(MapdataAreaAccessor, entries) == 0x0);
+#endif
 
 class MapdataCameraAccessor
     : public MapdataAccessorBase<MapdataCamera, MapdataCamera::SData> {
@@ -483,15 +674,59 @@ public:
 
 class MapdataCheckPathAccessor
     : public MapdataAccessorBase<MapdataCheckPath, MapdataCheckPath::SData> {
+public:
+  MapdataCheckPathAccessor(const KmpSectionHeader* header)
+      : MapdataAccessorBase<MapdataCheckPath, MapdataCheckPath::SData>(header) {
+    MapdataAccessorBase<MapdataCheckPath, MapdataCheckPath::SData>::init(
+        (const MapdataCheckPath::SData*)(sectionHeader + 1),
+        sectionHeader->entryCount);
+    if (size() != 0) {
+      init();
+    }
+  }
+
+  void init();
+  f32 percentIncrease() const { return mPercentIncrease; }
+
+  MapdataCheckPath* findCheckpathForCheckpoint(s32 cpIdx) const {
+    for (u16 i = 0; i < numEntries; i++) {
+      MapdataCheckPath* path = get(i);
+      if (path->contains(cpIdx)) {
+        return path;
+      }
+    }
+    return nullptr;
+  }
+
 private:
-  f32 _0c;
+  f32 mPercentIncrease;
 };
 static_assert(sizeof(MapdataCheckPathAccessor) == 0x10);
 
 class MapdataCheckPointAccessor
     : public MapdataAccessorBase<MapdataCheckPoint, MapdataCheckPoint::SData> {
+public:
+  MapdataCheckPointAccessor(const KmpSectionHeader* header)
+      : MapdataAccessorBase<MapdataCheckPoint, MapdataCheckPoint::SData>(
+            header),
+        mLastKcp(-1) {
+    MapdataAccessorBase<MapdataCheckPoint, MapdataCheckPoint::SData>::init(
+        (const MapdataCheckPoint::SData*)(sectionHeader + 1),
+        sectionHeader->entryCount);
+    if (numEntries != 0) {
+      init();
+    }
+  }
+
+  void init() NEVER_INLINE;
+  f32 computeMeanDistanceFrom(u16 cpId) const;
+  f32 computeMeanTotalDistance() const;
+  u8 lastKcp() const { return static_cast<u8>(mLastKcp); }
+
 private:
-  u8 _0c[0x14 - 0x0c];
+  s8 mLastKcp;
+  u16 mFinishLineId;
+  u8 _10[0x14 - 0x10];
 };
 static_assert(sizeof(MapdataCheckPointAccessor) == 0x14);
 
@@ -591,11 +826,7 @@ public:
     }
   }
 
-  // TODO: scheduling conflicts in source
-  MapdataPointInfoAccessor(const KmpSectionHeader* header)
-      : MapdataAccessorBase<MapdataPointInfo, MapdataPointInfo::SData>(header) {
-    init(sectionHeader->entryCount);
-  }
+  MapdataPointInfoAccessor(const KmpSectionHeader* header);
 };
 
 class MapdataStageAccessor
@@ -652,8 +883,10 @@ public:
   MapdataAreaBase* getAreaByPriority(u16 i) const;
   MapdataCannonPoint* getCannonPoint(u16 i) const;
   MapdataCamera* getCamera(u16 i) const;
+  MapdataCamera* getAreaCamera(u16 areaIdx) const;
   MapdataCheckPoint* getCheckPoint(u16 i) const;
   MapdataCheckPath* getCheckPath(u16 i) const;
+  MapdataCheckPath* findCheckPath(s32 cpIdx) const;
   MapdataEnemyPath* getEnemyPath(u16 i) const;
   MapdataEnemyPoint* getEnemyPoint(u16 i) const;
   MapdataGeoObj* getGeoObj(u16 i) const;
@@ -666,13 +899,92 @@ public:
   MapdataStartPoint* getStartPoint(u16 i) const;
 
   inline MapdataEnemyPathAccessor* getEnemyPathAccessor() { return mpEnemyPath; }
+  inline u16 getEnemyPathCount() const {
+    return (mpEnemyPath && mpEnemyPath->size() != 0) ? mpEnemyPath->size() : 0;
+  }
+  // The second enemy-link pass reloads the accessor after the size check.
+  inline u16 countEnemyPaths() const {
+    return (mpEnemyPath && mpEnemyPath->size() != 0)
+               ? const_cast<CourseMap*>(this)->getEnemyPathAccessor()->size()
+               : 0;
+  }
+  inline u16 getItemPathCount() const {
+    return (mpItemPath && mpItemPath->size() != 0) ? mpItemPath->size() : 0;
+  }
+  inline u16 getPointInfoCount() const {
+    return mpPointInfo ? mpPointInfo->size() : 0;
+  }
+  inline u16 getGeoObjCount() const {
+    if (mpGeoObj) {
+      return mpGeoObj->size();
+    }
+    return 0;
+  }
+
+  MapdataCamera* getGoalCamera() const { return mpGoalCamera; }
+  MapdataCamera* getType9Camera() const { return mpType9Camera; }
+  MapdataCamera* getOpeningPanCamera() const { return mpOpeningPanCamera; }
 
   u16 getAreaCount() const;
   u16 getCameraCount() const;
   u16 getEnemyPointCount() const;
   u16 getItemPointCount() const;
+  const MapdataItemPathAccessor* getItemPaths() const { return mpItemPath; }
+  inline s32 countItemPoints() const { return mpItemPoint ? mpItemPoint->size() : 0; }
+  inline s32 countAreas() const { return mpArea ? mpArea->size() : 0; }
+
+  // Finds the area of that type that pos is in, or -1. Tests the area firstIdx first.
+  s16 findArea(const EGG::Vector3f& pos, s16 firstIdx, s32 type) const;
+  // The points that come after and before a point of the item routes. They return 255 if the point
+  // has no such link.
+  u8 getNextItemPoint(const u8& idx, u8 link) const;
+  u8 getNextItemPointCount(const u8& idx) const;
+  u8 getPrevItemPoint(const u8& idx, u8 link) const;
+  u8 getPrevItemPointCount(const u8& idx) const;
   u16 getJugemPointCount() const;
+  //! @brief Inline form of getJugemPointCount().
+  inline u16 countJugemPoints() const {
+    if (mpJugemPoint) {
+      return mpJugemPoint->size();
+    }
+    return 0;
+  }
   u16 getStartPointCount() const;
+  inline u16 getCheckPointCount() const {
+    return mpCheckPoint ? mpCheckPoint->size() : 0;
+  }
+  inline s32 getCheckPathCount() const {
+    return mpCheckPath ? mpCheckPath->size() : 0;
+  }
+  //! @return Whether the course has laps.
+  inline bool hasCheckPoints() const {
+    bool result = getCheckPointCount() != 0;
+    if (result) {
+      result = getCheckPathCount() != 0;
+    }
+    return result;
+  }
+  inline s32 getLastKcp() const {
+    return hasCheckPoints() ? static_cast<s32>(mpCheckPoint->lastKcp()) : -1;
+  }
+  inline MapdataCheckPathAccessor* getCheckPathAccessor() const {
+    return mpCheckPath;
+  }
+
+  s16 searchNextCheckpoint(s32 playerIdx, const EGG::Vector3f& pos, s16 depth,
+                           const MapdataCheckPoint* cp, f32* distanceRatio,
+                           u32 flags, bool useCache) const;
+  s16 searchPrevCheckpoint(s32 playerIdx, const EGG::Vector3f& pos, s16 depth,
+                           const MapdataCheckPoint* cp, f32* distanceRatio,
+                           u32 flags, bool useCache) const;
+  s16 findSectorRec(s32 playerIdx, const EGG::Vector3f& pos, s16 depth,
+                    bool isBackwards, MapdataCheckPoint* cp,
+                    f32* distanceRatio, u32 flags) const;
+  s16 findSector(s32 playerIdx, const EGG::Vector3f& pos, u16 cpId,
+                 f32* distanceRatio, bool fullSearch) const;
+  void clearSectorChecked() const;
+  u16 getEntryOffsetMs(u16 cpId, const EGG::Vector3f& pos,
+                       const EGG::Vector3f& prevPos) const;
 
   /*template <typename T, typename TAccessor>
   TAccessor* parse(u32 sectionName);*/
@@ -682,6 +994,8 @@ public:
   MapdataEnemyPathAccessor* parseEnemyPaths(u32 sectionName);
   MapdataEnemyPointAccessor* parseEnemyPoints(u32 sectionName);
   MapdataGeoObjAccessor* parseGeoObjs(u32 sectionName);
+  MapdataCheckPointAccessor* parseCheckpoints(u32 sectionName);
+  MapdataCheckPathAccessor* parseCheckPaths(u32 sectionName);
   MapdataItemPathAccessor* parseItemPaths(u32 sectionName);
   MapdataItemPointAccessor* parseItemPoints(u32 sectionName);
   MapdataJugemPointAccessor* parseJugemPoints(u32 sectionName);
@@ -689,6 +1003,8 @@ public:
   MapdataMissionPointAccessor* parseMissionPoints(u32 sectionName);
   MapdataPointInfoAccessor* parsePointInfo(u32 sectionName);
   MapdataStageAccessor* parseStage(u32 sectionName);
+
+  friend void ::CourseMap_init(CourseMap* self);
 
 private:
   CourseMap();
@@ -714,9 +1030,9 @@ private:
   MapdataStageAccessor* mpStageInfo;
   MapdataMissionPointAccessor* mpMissionPoint;
 
-  void* mpGoalCamera;
-  void* mpType9Camera;
-  void* mpOpeningPanCamera;
+  MapdataCamera* mpGoalCamera;
+  MapdataCamera* mpType9Camera;
+  MapdataCamera* mpOpeningPanCamera;
   unk _50;
 };
 

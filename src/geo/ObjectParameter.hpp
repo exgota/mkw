@@ -52,7 +52,8 @@ public:
   ObjectParameter(const char* path);
   virtual ~ObjectParameter() {
   } // linked at end of ObjectParameter.o (as virtual)
-  eMapdataGeoObjID getObjectIdByName(const char* key);
+  u16 getObjectIdByName(const char* key) const;
+  const Parameter* getEntry(s32 index) const { return &mpEntries[index]; }
 
   // private:
   s16 mNumEntries;            //!< [+0x04]

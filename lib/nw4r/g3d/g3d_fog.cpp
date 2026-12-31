@@ -38,25 +38,13 @@ void Fog::Init() {
 
 void* Fog::CopyTo(void* pFog) const {
   if (pFog) {
-    register FogData& src = mFogData.ref();
-    register void* dest = pFog;
+    FogData* pSrc = mFogData.ptr();
 
-    if (mFogData.IsValid()) {
-      asm {
-#ifdef __CWCC__
-        lfd f0, 0(src);
-        stfd f0, 0(dest);
-        lfd f0, 8(src);
-        stfd f0, 8(dest);
-        lfd f0, 16(src);
-        stfd f0, 16(dest);
-        lfd f0, 24(src);
-        stfd f0, 24(dest);
-        lfd f0, 32(src);
-        stfd f0, 32(dest);
-        lfd f0, 40(src);
-        stfd f0, 40(dest);
-#endif
+    if (pSrc) {
+      f64* pDst64 = static_cast<f64*>(pFog);
+      const f64* pSrc64 = reinterpret_cast<const f64*>(pSrc);
+      for (int i = 0; i < static_cast<int>(sizeof(FogData) / sizeof(f64)); i++) {
+        pDst64[i] = pSrc64[i];
       }
       return pFog;
     }
@@ -72,6 +60,20 @@ void Fog::SetFogRangeAdjParam(u16 param1, u16 param2, const math::MTX44& rMtx) {
     rFogData.mAdjTable[0] = param2;
     GXInitFogAdjTable(&rFogData.mAdjTable[1], param1, rMtx);
   }
+}
+
+void Fog::SetGP() const {
+  if (!mFogData.IsValid()) {
+    return;
+  }
+
+  const FogData& r = mFogData.ref();
+
+  if (r.INT_0x0 != 0) {
+    GXSetFogRangeAdj(r.BYTE_0x18, r.mAdjTable[0], const_cast<u16*>(&r.mAdjTable[1]));
+  }
+
+  GXSetFog(r.INT_0x0, r.FLOATS_0x4[0], r.FLOATS_0x4[1], r.FLOATS_0x4[2], r.FLOATS_0x4[3], r.mColor);
 }
 
 } // namespace g3d

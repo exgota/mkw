@@ -4,8 +4,8 @@
 // https://github.com/kiwi515/ogws/blob/master/include/nw4r/ut/ut_ResFontBase.h
 // Credit: GibHaltmannKill
 
-#include <rk_types.h>
 #include <decomp.h>
+#include <rk_types.h>
 
 #include "ut_font.hpp"
 
@@ -24,6 +24,7 @@ struct FontCodeMap {
   u16 mFirstChar;
   u16 mLastChar;
   u16 mType;
+  u16 mReserved;
   FontCodeMap* mNext; // at 0x8
   u16 mGlyphTable[];  // at 0xc (flexible array member)
 };
@@ -36,9 +37,9 @@ struct FontTextureGlyph {
 
   u8 mMaxCharWidth; // at 0x3
 
-  int WORD_0x4; // at 0x4
+  u32 WORD_0x4; // at 0x4
 
-  short UNK_0x8;
+  u16 UNK_0x8;
   u16 mFormat; // at 0xa
 
   u16 SHORT_0xC;
@@ -49,7 +50,7 @@ struct FontTextureGlyph {
 };
 
 struct FontInformation {
-  char UNK_0x0;
+  u8 UNK_0x0;
   s8 mLineFeed; // at 0x1
 
   u16 mAlternateChar;
@@ -67,8 +68,12 @@ struct FontInformation {
 
 namespace detail {
 struct ResFontBase : Font {
+  static const u16 GLYPH_INDEX_NOT_FOUND = 0xFFFF;
+
   void* mBuffer;
   FontInformation* mFontInfo;
+  mutable u16 mLastCharCode;
+  mutable u16 mLastGlyphIndex;
 
   ResFontBase();
   ~ResFontBase();
@@ -95,15 +100,36 @@ struct ResFontBase : Font {
   bool HasGlyph(u16) const;
   FontEncoding GetEncoding() const;
 
-  int GetGlyphFromIndex(Glyph*, u16) const;
+  void GetGlyphFromIndex(Glyph*, u16) const;
   u16 FindGlyphIndex(const FontCodeMap*, u16) const;
 
-  // Inlined functions
   u16 GetGlyphIndex(u16) const;
-  u16 FindGlyphIndex(u16) const;
+  inline u16 FindGlyphIndex(u16 ch) const {
+    if (ch == mLastCharCode) {
+      return mLastGlyphIndex;
+    }
+
+    mLastCharCode = ch;
+
+    for (const FontCodeMap* pIt = mFontInfo->mCodeMapList; pIt != NULL;
+         pIt = pIt->mNext) {
+      if (pIt->mFirstChar <= ch && ch <= pIt->mLastChar) {
+        mLastGlyphIndex = FindGlyphIndex(pIt, ch);
+        return mLastGlyphIndex;
+      }
+    }
+
+    mLastGlyphIndex = GLYPH_INDEX_NOT_FOUND;
+    return mLastGlyphIndex;
+  }
 
   const CharWidths& GetCharWidthsFromIndex(u16) const;
-  const CharWidths& GetCharWidthsFromIndex(const FontWidth*, u16) const;
+  inline const CharWidths& GetCharWidthsFromIndex(const FontWidth* pWidth,
+                                                  u16 index) const {
+    return pWidth->mWidthTable[index - pWidth->mFirstChar];
+  }
+
+  bool IsManaging(const void* pBuffer) const { return mBuffer == pBuffer; }
 };
 } // namespace detail
 } // namespace ut

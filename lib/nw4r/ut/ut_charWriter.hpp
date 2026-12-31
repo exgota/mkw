@@ -10,6 +10,20 @@
 // https://github.com/kiwi515/ogws/blob/master/include/nw4r/ut/ut_CharWriter.h
 // Credit: GibHaltmannKill
 
+#ifdef NW4R_ENABLE_POINTER_ASSERT
+extern "C" void Panic(const char* file, int line, const char* fmt, ...);
+#define NW4R_PTR_ASSERT(file, line, name, ptr)                                  \
+  (((reinterpret_cast<u32>(ptr) & 0xFF000000) == 0x80000000 ||                  \
+    (reinterpret_cast<u32>(ptr) & 0xFF800000) == 0x81000000 ||                  \
+    (reinterpret_cast<u32>(ptr) & 0xF8000000) == 0x90000000 ||                  \
+    (reinterpret_cast<u32>(ptr) & 0xFF000000) == 0xC0000000 ||                  \
+    (reinterpret_cast<u32>(ptr) & 0xFF800000) == 0xC1000000 ||                  \
+    (reinterpret_cast<u32>(ptr) & 0xF8000000) == 0xD0000000 ||                  \
+    (reinterpret_cast<u32>(ptr) & 0xFFFFC000) == 0xE0000000) && 1 ||            \
+   (Panic(file, line, "NW4R:Pointer Error\n" name "(=%p) is not valid pointer.", \
+          (ptr)), 0))
+#endif
+
 namespace nw4r {
 namespace ut {
 
@@ -82,7 +96,23 @@ public:
   ~CharWriter();
 
   void SetColorMapping(Color, Color);
+#ifdef NW4R_ENABLE_POINTER_ASSERT
+  inline void SetFont(const Font& font) {
+    NW4R_PTR_ASSERT("CharWriter.h", 0x41, "this", this);
+    NW4R_PTR_ASSERT("CharWriter.h", 0x42, "& font", &font);
+    mFont = const_cast<Font*>(&font);
+  }
+  inline void SetTextColor(Color color) {
+    NW4R_PTR_ASSERT("CharWriter.h", 0x87, "this", this);
+    mTextColor.mStart.mChannels.r = color.mChannels.r;
+    mTextColor.mStart.mChannels.g = color.mChannels.g;
+    mTextColor.mStart.mChannels.b = color.mChannels.b;
+    mTextColor.mStart.mChannels.a = color.mChannels.a;
+    UpdateVertexColor();
+  }
+#else
   void SetTextColor(Color);
+#endif
 
   void UpdateVertexColor();
 
@@ -128,6 +158,9 @@ public:
   }
 
   inline void SetCursor(float x, float y) {
+#ifdef NW4R_ENABLE_POINTER_ASSERT
+    NW4R_PTR_ASSERT("CharWriter.h", 0xf9, "this", this);
+#endif
     mCursor.x = x;
     mCursor.y = y;
   }

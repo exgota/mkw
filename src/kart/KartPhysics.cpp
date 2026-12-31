@@ -18,10 +18,14 @@ KartPhysics::KartPhysics(bool isBike) {
   this->_fc = 50.0f;
 }
 
+KartDynamics::~KartDynamics() {}
+
 KartPhysics::~KartPhysics() {
   delete mpDynamics;
   delete mpHitboxGroup;
 }
+
+HitboxGroup::~HitboxGroup() {}
 
 #define UPDATE_AXES_INLINE {\
   float _00 = this->pose(0, 0); \
@@ -114,12 +118,47 @@ void KartPhysics::addMainRot(const EGG::Quatf& q) {
   this->mpDynamics->mainRot = res;
 }
 
+static inline void blendVelocity(EGG::Vector3f& current, const EGG::Vector3f& target, f32 rate) {
+  EGG::Vector3f step;
+  const f32 targetX = target.x;
+  const f32 currentX = current.x;
+  const f32 x = targetX - currentX;
+  const f32 targetY = target.y;
+  const f32 currentY = current.y;
+  const f32 y = targetY - currentY;
+  const f32 targetZ = target.z;
+  const f32 currentZ = current.z;
+  const f32 z = targetZ - currentZ;
+
+  // Preserve the original stores of the unscaled x and y deltas.
+  static_cast<volatile f32&>(step.y) = y;
+  static_cast<volatile f32&>(step.x) = x;
+  step.x = x * rate;
+  step.y = y * rate;
+  step.z = z * rate;
+  current.x += step.x;
+  current.y += step.y;
+  current.z += step.z;
+}
+
+void KartPhysics::setMovingRoadVel(const EGG::Vector3f& vel, f32 rate) {
+  blendVelocity(this->movingRoadVel, vel, rate);
+
+  this->mpDynamics->movingRoadVel = this->movingRoadVel;
+}
+
 void KartPhysics::decayMovingRoadVel(f32 normalRate, f32 airRate, bool touchingGround) {
   this->movingRoadVel.x *= touchingGround ? normalRate : airRate;
   this->movingRoadVel.y *= touchingGround ? normalRate : airRate;
   this->movingRoadVel.z *= touchingGround ? normalRate : airRate;
 
   this->mpDynamics->movingRoadVel = this->movingRoadVel;
+}
+
+void KartPhysics::setMovingWaterVel(const EGG::Vector3f& vel, f32 rate) {
+  blendVelocity(this->movingWaterVel, vel, rate);
+
+  this->mpDynamics->movingWaterVel = this->movingWaterVel;
 }
 
 void KartPhysics::shiftDecayMovingWaterVel(const EGG::Vector3f& amount, f32 rate) {

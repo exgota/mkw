@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <macros.h>
+#include <host_intrinsics.h>
 
 //! Describes an unknown 32 bit value
 typedef int unk32;
@@ -18,6 +19,14 @@ typedef unk32 unk;
 #define override
 #define noexcept
 #define nullptr NULL
+#endif
+
+// MWCC's pointers to member functions have 12 bytes. Other compilers for 32-bit targets use 8, so
+// this goes after each one that is a class member, to keep the offsets of the original.
+#ifdef __MWERKS__
+#define PTMF_PADDING(name)
+#else
+#define PTMF_PADDING(name) u32 name##Padding;
 #endif
 
 #define ensures(cond)
@@ -42,11 +51,11 @@ typedef unk32 unk;
 #else
 #define MWREG
 #define CONST_MWREG const
-#define MW_PRAG_NOINLINE
-#define MW_PRAG_END
-#define MW_PRAG_OPT_S
-#define MW_PRAG_PACKED
-#define MW_PRAG_NO_WARN_10216
+#define MW_PRAG_NOINLINE _Pragma("pack(push)")
+#define MW_PRAG_OPT_S _Pragma("pack(push)")
+#define MW_PRAG_NO_WARN_10216 _Pragma("pack(push)")
+#define MW_PRAG_PACKED _Pragma("pack(push, 1)")
+#define MW_PRAG_END _Pragma("pack(pop)")
 
 #define FORCE_INLINE __forceinline
 #define NEVER_INLINE
@@ -131,4 +140,4 @@ private:
 
 #define INLINE_ELSEWHERE(x)
 
-inline u32 min32(u32 a, u32 b) { return a <= b ? a : b; }
+static inline u32 min32(u32 a, u32 b) { return a <= b ? a : b; }

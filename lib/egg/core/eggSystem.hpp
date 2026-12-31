@@ -16,7 +16,7 @@
 #include <rvl/gx.h>
 #include <rvl/sc.h>
 
-extern void Exception_create(int, int, int, EGG::Heap*, int);
+extern "C" void Exception_create(int, int, int, EGG::Heap*, int);
 
 namespace EGG {
 
@@ -34,10 +34,7 @@ public:
   static BaseSystem* sSystem;
 
 public:
-  inline BaseSystem()
-    : mSysHeapSize(0x177000),
-      mGraphicsFifoSize(0x80000),
-      mRenderMode(nullptr) {}
+  inline BaseSystem() : mSysHeapSize(0x177000) {}
 
   //! @brief [vt+0x08] Return a pointer to the video manager.
   //!
@@ -105,15 +102,13 @@ public:
   void* _2c;
   void* _30;
   u32 mSysHeapSize;                               // [this+0x34]
-  u32 mGraphicsFifoSize;                          // [this+0x38]
-  GXRenderModeObj* mRenderMode;                   // [this+0x3c]
 };
 
 template <class tVideo, class tDisplay, class tXfbMgr, class tAudioMgr,
           class tSceneMgr, class tPerfView>
 class TSystem : public BaseSystem {
 public:
-  inline TSystem() : BaseSystem() {}
+  inline TSystem() : mGraphicsFifoSize(0x80000), mRenderMode(nullptr) {}
 
   Video* getVideo() override { return static_cast<Video*>(mVideo); }
 
@@ -180,6 +175,8 @@ public:
   }
 
 public:
+  u32 mGraphicsFifoSize;                        // [this+0x38]
+  GXRenderModeObj* mRenderMode;                 // [this+0x3c]
   tAudioMgr* mAudioMgr;                         // [this+0x40]
   tVideo* mVideo;                               // [this+0x44]
   tXfbMgr* mXfbMgr;                             // [this+0x48]

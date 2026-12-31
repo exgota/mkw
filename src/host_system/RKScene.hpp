@@ -55,7 +55,49 @@ struct HeapCollection {
   EGG::ExpHeap* mpHeaps[HEAP_ID_NUM];
   EGG::ExpHeap::GroupSizeRecord mRecords[HEAP_ID_NUM];
 
+  unk8 _c0c[0xc40 - 0xc0c];
+
   void setGroupIdAll(s32 id); // RKHeapTag
+  void calcGroupSizes();
+
+  //! @return The heap, or null if it is not an ExpHeap.
+  static inline EGG::ExpHeap* toExpHeap(EGG::Heap* heap) {
+    if (heap != nullptr && heap->getHeapKind() == EGG::Heap::HEAP_KIND_EXPANDED) {
+      return reinterpret_cast<EGG::ExpHeap*>(heap);
+    }
+    return nullptr;
+  }
+
+  inline void set(EGG::ExpHeap* mem1, EGG::ExpHeap* mem2, EGG::ExpHeap* debug) {
+    mpHeaps[HEAP_ID_MEM1] = mem1;
+    mpHeaps[HEAP_ID_MEM2] = mem2;
+    mpHeaps[HEAP_ID_DEBUG] = debug;
+  }
+
+  //! @brief Forbid new allocations, except on the debug heap.
+  inline void lock() {
+    for (int i = 0; i < HEAP_ID_NUM; i++) {
+      if (mpHeaps[i] != nullptr && i != HEAP_ID_DEBUG) {
+        mpHeaps[i]->disableAllocation();
+      }
+    }
+  }
+
+  inline void unlock() {
+    for (int i = 0; i < HEAP_ID_NUM; i++) {
+      if (mpHeaps[i] != nullptr) {
+        mpHeaps[i]->clearFlag(0);
+      }
+    }
+  }
+
+  inline void freeAll() {
+    for (int i = 0; i < HEAP_ID_NUM; i++) {
+      if (mpHeaps[i] != nullptr) {
+        mpHeaps[i]->freeAll();
+      }
+    }
+  }
 
   inline HeapCollection() {
     mpHeaps[HeapCollection::HEAP_ID_MEM1] = NULL;
@@ -72,9 +114,9 @@ public:
   inline void setHeaps() {
     EGG::ExpHeap* a[3];
 
-    a[0] = downcast(getA());
-    a[1] = downcast(getB());
-    a[2] = downcast(getC());
+    a[0] = downcast(getHeap_Mem1());
+    a[1] = downcast(getHeap_Mem2());
+    a[2] = downcast(getHeap_Debug());
     setm1(a[0]);
     setm2(a[1]);
     setd(a[2]);
@@ -108,6 +150,4 @@ public:
       return 0;
   }
   HeapCollection mHeapCollection; // 0x30
-  // 0xc3c
-  unk8 _c3c[0xc70 - 0xc3c];
 };

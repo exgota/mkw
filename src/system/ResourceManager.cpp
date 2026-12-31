@@ -6,6 +6,7 @@
 #include <host_system/SystemManager.hpp>
 #include <host_system/SystemResources.hpp>
 #include <host_system/eggAsyncDvdStatus.hpp>
+#include <system/GameScene.hpp>
 #include <system/RaceConfig.hpp>
 #include <egg/core/eggStreamDecomp.hpp>
 #include <egg/core/eggDvdRipper.hpp>
@@ -24,16 +25,6 @@ extern void MultiArcResourceAccessor_attach(void* multiArcResourceAccessor,
 extern "C" s16 getSlotForCourseId(System::CourseId courseId);
 
 extern const char* EarthResourceListing;
-
-// TODO: Define externally
-struct GameScene {
-  u8 _00[0xc94 - 0x0];
-  HeapCollection mDynamicHeaps;
-  inline EGG::ExpHeap*& getHeap(s32 heapIdx) {
-    return mDynamicHeaps.mpHeaps[heapIdx];
-  }
-};
-extern "C" GameScene* getGameScene();
 
 // .rodata
 const char* RESOURCES[] = {
@@ -733,7 +724,7 @@ void ResourceManager::attatchLayoutDir(void* accessor, const char* dirname,
 void preloadCourseTask(void* courseId) {
   // programming
   ((ResourceManager*)ResourceManager::spInstance.vol)
-      ->mCourseCache.load((CourseId)courseId);
+      ->mCourseCache.load((CourseId)(u32)courseId);
 }
 #ifdef __CWCC__
 #pragma dont_inline off
@@ -859,7 +850,7 @@ void RloadMenuKartModel(MultiDvdArchive* m, MenuCharacterManager* c) {
 #pragma warn_ptr_int_conv off
 void ResourceManager::doLoadCharacterKartModel(void* idxs) {
   ResourceManager* resMgr = ResourceManager::spInstance.nonvol;
-  const u8 idx = (const u8)idxs;
+  const u8 idx = (const u8)(size_t)idxs;
   if (resMgr->mKartArchives[idx].isLoaded()) {
     resMgr->mKartArchives[idx].unmount();
   }
@@ -915,7 +906,7 @@ bool ResourceManager::loadKartMenuModelAsync(s32 idx, CharacterId characterId,
 }
 
 static inline EGG::ExpHeap* createExpHeap(u32 size, s32 heapIdx) {
-  return EGG::ExpHeap::create(size, getGameScene()->getHeap(heapIdx), 0);
+  return EGG::ExpHeap::create(size, getGameScene()->getStructHeap(heapIdx), 0);
 }
 
 static inline void setHeap(EGG::ExpHeap** heapDest, EGG::ExpHeap* heapSrc) {
@@ -973,8 +964,7 @@ u8* ResourceManager::loadGlobe(EGG::Heap* globeHeap) {
 
 void ResourceManager::initGlobeHeap(size_t size, EGG::Heap* heap) {
   if (heap == nullptr) {
-    GameScene* gameScene = getGameScene();
-    heap = gameScene->mDynamicHeaps.mpHeaps[1];
+    heap = getGameScene()->mStructHeaps.mpHeaps[HeapCollection::HEAP_ID_MEM2];
   }
   mpGlobeHeap = EGG::ExpHeap::create(size + 0x2041fU & 0xffffffe0, heap, 0);
 }

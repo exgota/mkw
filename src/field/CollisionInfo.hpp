@@ -7,7 +7,7 @@
 inline bool isNonNegative(f32 x) {return x > -FLT_MIN;}
 
 namespace Field {
-struct SoftWallColInfo {
+struct SoftWallColInfoPartial {
   EGG::Vector3f bboxLow;
   EGG::Vector3f bboxHigh;
   // bboxLow + bboxHigh. This is the offset that needs to be added to a colliding sphere so
@@ -16,6 +16,18 @@ struct SoftWallColInfo {
   // when landing
   // ref: 0x805998c0
   EGG::Vector3f tangentOff;
+};
+
+struct SoftWallColInfo : public SoftWallColInfoPartial {
+  SoftWallColInfo() {
+    bboxLow.x = 0.0f;
+    bboxLow.y = 0.0f;
+    bboxLow.z = 0.0f;
+    bboxHigh.x = 0.0f;
+    bboxHigh.y = 0.0f;
+    bboxHigh.z = 0.0f;
+  }
+
   f32 dist;
   EGG::Vector3f fnrm;
 
@@ -45,10 +57,28 @@ struct ColInfoPartial {
   void calcTangentOff() {
     nw4r::math::VEC3Add(&this->tangentOff, &this->bboxLow, &this->bboxHigh);
   }
+#ifdef COLINFO_PARTIAL_DTOR_OUTLINE
+  ~ColInfoPartial();
+#endif
 };
 
 // TU 0x807c2660
 struct ColInfo : public ColInfoPartial {
+  ColInfo() {
+    bboxLow.x = 0.0f;
+    bboxLow.y = 0.0f;
+    bboxLow.z = 0.0f;
+    bboxHigh.x = 0.0f;
+    bboxHigh.y = 0.0f;
+    bboxHigh.z = 0.0f;
+    drivableColInfo = nullptr;
+  }
+#ifdef COLINFO_DTOR_OUTLINE
+  ~ColInfo();
+#else
+  ~ColInfo() {}
+#endif
+
   // closest drivable road normal
   EGG::Vector3f floorNrm;
   // closest wall normal
@@ -63,6 +93,7 @@ struct ColInfo : public ColInfoPartial {
   DrivableColInfo* drivableColInfo;
 
   void createDrivableColInfo();
+  DrivableColInfo* getDrivableColInfo() const { return drivableColInfo; }
   void transformInfo(const ColInfo& colInfoLoca, const EGG::Matrix34f& mtx, const EGG::Vector3f& param4);
 
   void updateFloor(f32 dist, const EGG::Vector3f& fnrm) {
@@ -88,6 +119,20 @@ struct ColInfo : public ColInfoPartial {
     }
     if (updateNrm) {
       this->wallNrm = fnrm;
+    }
+  }
+
+  // How fast the ground moves under the entity
+  void updateFloorVelocity(f32 dist, const EGG::Vector3f& velocity) {
+    bool updateVelocity;
+    if (dist > this->_50) {
+      this->_50 = dist;
+      updateVelocity = true;
+    } else {
+      updateVelocity = false;
+    }
+    if (updateVelocity) {
+      this->_3c = velocity;
     }
   }
 

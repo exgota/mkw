@@ -1,6 +1,8 @@
 #include "eggCompress.hpp"
 
-extern "C" u16 sSkipTable[256];
+extern "C" {
+u16 sSkipTable[256];
+}
 
 static void findMatch(const u8* src, int srcPos, int maxSize, int* matchOffset,
                       int* matchSize);

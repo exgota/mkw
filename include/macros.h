@@ -20,7 +20,11 @@
 #define ALIGN(x) __attribute__((aligned(x)))
 
 #define DECL_SECTION(x) __declspec(section x)
+#ifdef __MWERKS__
 #define DECL_WEAK __declspec(weak)
+#else
+#define DECL_WEAK __attribute__((weak))
+#endif
 
 #define DECLTYPE(x) __decltype__(x)
 

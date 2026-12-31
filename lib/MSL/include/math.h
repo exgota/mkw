@@ -10,30 +10,40 @@ extern "C" {
 
 MW_PRAG_NO_WARN_10216
 
+#ifndef __MWERKS__
+#define _MSL_MATH_INLINE static inline
+#else
+#define _MSL_MATH_INLINE inline
+#endif
+
 f64 sin(f64);
-inline f32 sinf(f32 x) { return (float)sin(x); }
+_MSL_MATH_INLINE f32 sinf(f32 x) { return (float)sin(x); }
 
 f64 cos(f64);
-inline f32 cosf(f32 x) { return (float)cos(x); }
+_MSL_MATH_INLINE f32 cosf(f32 x) { return (float)cos(x); }
 
 f64 tan(f64);
-inline f32 tanf(f32 x) { return (float)tan(x); }
+_MSL_MATH_INLINE f32 tanf(f32 x) { return (float)tan(x); }
 
 f64 sqrt(f64);
-inline f32 sqrtf(f32 x) { return (f32)sqrt(x); }
+_MSL_MATH_INLINE f32 sqrtf(f32 x) { return (f32)sqrt(x); }
 
 f64 acos(f64);
-inline f32 acosf(f32 x) { return (f32)acos(x); }
+_MSL_MATH_INLINE f32 acosf(f32 x) { return (f32)acos(x); }
 
 #ifdef __INTELLISENSE__
 #define __fabsf(x) x
 #define __fabs(x) x
 #endif
 
+#ifdef __MWERKS__
 f32 fabsf(f32);
-inline f32 fabsf(f32 x) { return __fabsf(x); }
+#endif
+_MSL_MATH_INLINE f32 fabsf(f32 x) { return __fabsf(x); }
+#ifdef __MWERKS__
 f64 fabs(f64);
-inline f64 fabs(f64 x) { return __fabs(x); }
+#endif
+_MSL_MATH_INLINE f64 fabs(f64 x) { return __fabs(x); }
 
 double frexp(double x, int* eptr);
 double ldexp(double x, int exp);
@@ -42,14 +52,24 @@ double pow(double x, double y);
 
 double copysign(double x, double y);
 
+#ifndef __MWERKS__
+float fmaf(float x, float y, float z);
+#endif
+
 int __fpclassifyf(float);
 int __fpclassifyd(double);
 int __signbitd(double);
 
+#ifdef __MWERKS__
 int isfinite(f32 x);
-inline int isfinite(f32 x) { f32 inf = INFINITY; return inf != x; }
+#endif
+_MSL_MATH_INLINE int isfinite(f32 x) { f32 inf = INFINITY; return inf != x; }
+#ifdef __MWERKS__
 int isinf(f32 x);
-inline int isinf(f32 x) { return !isfinite(x); }
+#endif
+_MSL_MATH_INLINE int isinf(f32 x) { return !isfinite(x); }
+
+#undef _MSL_MATH_INLINE
 
 MW_PRAG_END
 

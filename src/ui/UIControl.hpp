@@ -1,41 +1,16 @@
 #pragma once
 
-#include <rk_types.h>
-
-#include <egg/math/eggVector.hpp>
-#include <ui/ControlGroup.hpp>
-#include <ui/RTTI.hpp>
+#include <ui/UITypes.hpp>
 
 namespace UI {
 
-// css "position"
-enum ElementPosition {
-  //! Set by the programmer (css "relative")
-  POS_PROGRAMMER_REL,
-
-  //! Set by the layout artist in a .brctr file (css "relative")
-  POS_ARTIST_REL,
-
-  //! Propagated down from the root (css "fixed")
-  POS_FIXED,
-
-  //! The final position displayed on screen (device coordinates)
-  POS_SCREENSPACE,
-
-  //! Number of element positions
-  POS_MAX
-};
-
+// Where something is, and how big and opaque it is
 struct Element {
-  // css "transform" {
-  EGG::Vector3f trans; // css "translate"
-  EGG::Vector2f scale; // css "scale"
-  // }
-  u8 opacity; // css "opacity"
+  nw4r::math::VEC3 trans;
+  nw4r::math::VEC2 scale;
+  u8 opacity;
 
-  u8 _[3];
-
-  inline void init() {
+  Element() {
     trans.x = 0.0f;
     trans.y = 0.0f;
     trans.z = 0.0f;
@@ -46,129 +21,108 @@ struct Element {
     opacity = 0xFF;
   }
 };
+static_assert(sizeof(Element) == 0x18);
 
+// Multiplies two opacities
+#define BLEND_COLORS(a, b) ((u32)(((a) + 1) * ((b) + 1) - 1) >> 8)
+
+// Base class of everything a page shows. It has a position, children and
+// sounds, but no graphics of its own.
 class UIControl {
 public:
+  static const f32 sDefaultDrawPriority;
+  static const f32 sSelectedDrawPriority; // in front of the other controls
+
   UIControl();
   virtual ~UIControl();
 
-  //
-  // VFX
-  //
-
-  // Draw self + children
   virtual void init();
-  virtual void calc();
-  virtual void draw(int draw_pass);
+  virtual void update();
+  virtual void draw(int drawPass);
 
-protected:
-  // Draw self only
-  virtual void initSelf();
-  virtual void calcSelf();
+  // Hooks for the control itself, called before its children are handled
+  virtual void initSelf() {}
+  virtual void onUpdate() {}
 
-public:
-  void solve(float frame);
+  // Moves the control while its page opens or closes
+  virtual void setPositionAnim(Element& element, f32 frame);
+  virtual void onPlayAnimSound(u32 pageState, u32 animDirection) {}
 
-  virtual void solveAnim(float& page_anim_x, float frame);
+  NW4R_UT_RTTI_DECL(UIControl);
+  virtual const char* getTypeName() const;
+  virtual void vf30();
+  virtual void vf34() {}
 
-  // Something stripped
   void debug();
+  const char* getTypeName_Public() const;
 
-  //
-  // SFX
-  //
-
-  enum PageEventTrigger { EVENT_PAGE_OPEN, EVENT_PAGE_CLOSE };
-
-  void onPageEvent(PageEventTrigger event, u32 page_id);
-
-protected:
-  // Special behavior
-  virtual void onPageEventSelf(PageEventTrigger event, u32 page_id);
-
-  void setSfxIds(u32 on_show, u32 on_hide);
-
-public:
-  //
-  // Hierarchy
-  //
-
-  void initChildren(u32 capacity);
-
-  void insertChild(u32 index, UIControl* child);
-
-  void onGroupAttached(ControlGroup* group, u32 draw_pass);
-
+  void setPosition(f32 frame);
+  f32 getAnimationDelay() const;
   void solve_propagate();
   void solve_screenSpace();
 
-public:
-  //
-  // RTTI
-  //
+  void playSound(u32 soundId, u32 r5);
+  void stopSound(u32 soundId, int fadeFrames);
+  void holdSound(u32 soundId, u32 r5);
+  void playAnimSound(u32 isActivating, u32 animDirection);
+  void setSoundIds(u32 onEntranceSoundId, u32 onExitSoundId);
 
-  const char* getTypeName_Public() const;
+  void initControlGroup(u32 controlCount);
+  void addControl(u32 childId, UIControl* child);
+  void setParentControlGroup(ControlGroup* controlGroup, u32 drawPass);
 
-protected:
-  virtual const TypeInfo& getTypeInfo() const;
-  virtual const char* getTypeName() const;
+  ControlGroup* getGroup() const { return mParentGroup; }
+  UIControl* getParent() const { return mParentGroup->getParent(); }
+  Page* getPage() const { return mParentGroup->getPage(); }
+  ControlGroup* getChildren() { return &mChildrenGroup; }
+  f32 getZIndex() const { return mDrawPriority; }
 
-  virtual void vf30();
-  virtual void vf34();
+  Element mPosition;         // 0x04, relative to the parent, set by the layout
+  Element mAbsolutePosition; // 0x1c, with the parent's position applied
+  Element mAnimPosition;     // 0x34, offset while the page opens or closes
+  Element mScreenPosition;   // 0x4c, absolute position with that offset
+  ControlGroup* mParentGroup; // 0x64
+  ControlGroup mChildrenGroup; // 0x68
+  f32 mDrawPriority;          // 0x7c
+  bool mIsHidden;             // 0x80
+  int mDrawPass;              // 0x84
+  bool mAnimated;             // 0x88
+  f32 mAnimationDelay;        // 0x8c
+  u32 mOnEntranceSoundId;     // 0x90
+  u32 mOnExitSoundId;         // 0x94
 
-  //
-  // Positioning
-  //
+  void visitParents();
 
-private:
-  struct ElementPositionsArray {
-    Deferred<Element> data[POS_MAX];
-
-    ElementPositionsArray() {
-      for (int i = 0; i < POS_MAX; ++i) {
-        data[i].get().init();
-      }
+  // Combines the control's position with the one the page animation gives it
+  void updateScreenPosition() {
+    UIControl* parent = getParent();
+  
+    if (parent) {
+      mScreenPosition.trans.x =
+          mAbsolutePosition.trans.x +
+          mAnimPosition.trans.x * parent->mAbsolutePosition.scale.x;
+      mScreenPosition.trans.y =
+          mAbsolutePosition.trans.y +
+          mAnimPosition.trans.y * parent->mAbsolutePosition.scale.y;
+    } else {
+      mScreenPosition.trans.x =
+          mAbsolutePosition.trans.x + mAnimPosition.trans.x;
+      mScreenPosition.trans.y =
+          mAbsolutePosition.trans.y + mAnimPosition.trans.y;
     }
-  };
-  ElementPositionsArray mElementPositions;
-
-public:
-  Element& elem(ElementPosition pos) {
-    expects(pos < POS_MAX);
-    return mElementPositions.data[pos];
+  
+    mScreenPosition.trans.z =
+        mAbsolutePosition.trans.z + mAnimPosition.trans.z;
+  
+    mScreenPosition.scale.x =
+        mAbsolutePosition.scale.x * mAnimPosition.scale.x;
+    mScreenPosition.scale.y =
+        mAbsolutePosition.scale.y * mAnimPosition.scale.y;
+  
+    mScreenPosition.opacity =
+        BLEND_COLORS(mAbsolutePosition.opacity, mAnimPosition.opacity);
   }
-  const Element& elem(ElementPosition pos) const {
-    expects(pos < POS_MAX);
-    return mElementPositions.data[pos];
-  }
-
-private:
-  ControlGroup* mGroup; // the true "parent" is mGroup->mParent
-  ControlGroup mChildren;
-
-public:
-  inline ControlGroup* getGroup() { return mGroup; }
-  inline UIControl* getParent() { return mGroup->getParent(); }
-  inline Page* getPage() { return mGroup->getPage(); }
-  inline ControlGroup* getChildren() { return &mChildren; }
-
-  inline f32 getZIndex() const { return mZIndex; }
-
-private:
-  f32 mZIndex;
-
-  bool mHidden;
-  char _pad0[3];
-
-  u32 mDrawPass;
-
-  bool mAnimated;
-  char _pad1[3];
-
-  f32 mAnimStartFrame;
-
-  s32 mOnShowSfxId;
-  s32 mOnHideSfxId;
 };
+static_assert(sizeof(UIControl) == 0x98);
 
 } // namespace UI

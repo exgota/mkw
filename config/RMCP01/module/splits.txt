@@ -6,14 +6,27 @@ Sections:
 	.data       type:data align:8 vaddr:0x808B2BD0
 	.bss        type:bss align:32 vaddr:0x809BD6E0
 
+system/ChannelInstallerData.cpp:
+	.rodata     start:0x8088F720 end:0x8088F8B8
+	.data       start:0x808B2BD0 end:0x808B2BF8
+
+system/ChannelInstaller.cpp:
+	.text       start:0x805103B4 end:0x80510AB8
+	.data       start:0x808B2BF8 end:0x808B2C20
+	.bss        start:0x809BD6E0 end:0x809BD6E8
+
+system/Competition704.cpp:
+	.text       start:0x80510AB8 end:0x80510B84
+	.rodata     start:0x8088F8B8 end:0x8088F8C8
+
 system/CourseCheckpoints.cpp:
 	.text       start:0x80510B84 end:0x80512694
-	.rodata     start:0x8088F8D0 end:0x8088F8E8
+	.rodata     start:0x8088F8C8 end:0x8088F8E8
 
 system/CourseMap.cpp:
 	.text       start:0x80512694 end:0x80518CC0
-	.rodata     start:0x8088FA20 end:0x8088FA48
-	.data       start:0x808B2C30 end:0x808B2C78
+	.rodata     start:0x8088F8E8 end:0x8088FAA0
+	.data       start:0x808B2C20 end:0x808B2C78
 	.bss        start:0x809BD6E8 end:0x809BD6F8
 
 system/DvdArchive.cpp:
@@ -21,22 +34,63 @@ system/DvdArchive.cpp:
 	.rodata     start:0x8088FAA0 end:0x8088FAB8
 	.data       start:0x808B2C78 end:0x808B2C88
 
+system/Friend.cpp:
+	.text       start:0x80519670 end:0x8051A01C
+	.data       start:0x808B2C88 end:0x808B2C98
+
+system/GameScene.cpp:
+	.text       start:0x8051A01C end:0x8051C088
+	.rodata     start:0x8088FAB8 end:0x8088FB48
+	.data       start:0x808B2C98 end:0x808B2D38
+
 system/GhostFile.cpp:
 	.text       start:0x8051C088 end:0x8051D4D4
 	.data       start:0x808B2D38 end:0x808B2D50
 
+system/HomeMenuMgr.cpp:
+	.text       start:0x8051D4D4 end:0x8051E85C
+	.rodata     start:0x8088FB48 end:0x8088FCB0
+	.data       start:0x808B2D50 end:0x808B2D90
+	.bss        start:0x809BD6F8 end:0x809BD700
+
 system/KPadController.cpp:
 	.text       start:0x8051E85C end:0x805230E0
 	.ctors      start:0x8088F400 end:0x8088F404
-	.rodata     start:0x8088FCC0 end:0x8088FCD8
+	.rodata     start:0x8088FCB0 end:0x8088FD08
+	.data       start:0x808B2D90 end:0x808B2FC8
+	.bss        start:0x809BD700 end:0x809BD708
 
 system/KPadDirector.cpp:
 	.text       start:0x805230E0 end:0x80524AC4
 	.ctors      start:0x8088F404 end:0x8088F408
+	.rodata     start:0x8088FD08 end:0x8088FD40
+	.data       start:0x808B2FC8 end:0x808B3068
+	.bss        start:0x809BD708 end:0x809BD710
 
-Mii.o:
-	.text       start:0x80525F88 end:0x80525FF4
-	.rodata     start:0x8088FD60 end:0x8088FD68
+system/GhostWriter.cpp:
+	.text       start:0x80524AC4 end:0x805250C8
+	.data       start:0x808B3068 end:0x808B30F0
+
+system/Rumble.cpp:
+	.text       start:0x805250C8 end:0x80525CB8
+	.rodata     start:0x8088FD40 end:0x8088FD58
+	.data       start:0x808B30F0 end:0x808B3148
+
+system/MiiManager.cpp:
+	.text       start:0x80525CB8 end:0x80529A84
+	.rodata     start:0x8088FD58 end:0x8088FD90
+	.data       start:0x808B3148 end:0x808B3178
+	.bss        start:0x809BD710 end:0x809BD718
+
+system/MissionTable.cpp:
+	.text       start:0x80529A84 end:0x80529AC4
+	.rodata     start:0x8088FD90 end:0x8088FDB8
+
+system/MovieManager.cpp:
+	.text       start:0x80529AC4 end:0x8052A098
+	.rodata     start:0x8088FDB8 end:0x8088FDC0
+	.data       start:0x808B3178 end:0x808B3188
+	.bss        start:0x809BD718 end:0x809BD720
 
 system/LocalizedArchive.cpp:
 	.text       start:0x8052A098 end:0x8052A538
@@ -52,21 +106,52 @@ system/NandUtil.cpp:
 	.text       start:0x8052AE5C end:0x8052BD5C
 	.data       start:0x808B31E8 end:0x808B3228
 
+effect/Effect8052BD5C.cpp:
+	.text       start:0x8052BD5C end:0x8052CB6C
+	.rodata     start:0x8088FE30 end:0x8088FEA8
+	.data       start:0x808B3228 end:0x808B3260
+
+effect/Effect8052C7E4.cpp:
+	.text       start:0x8052CB6C end:0x8052CEF8
+	.rodata     start:0x8088FEA8 end:0x8088FF60
+
 system/Rating.cpp:
 	.text       start:0x8052CEF8 end:0x8052D298
 	.rodata     start:0x8088FF60 end:0x8088FF98
 
+system/ElineController.cpp:
+	.text       start:0x8052D298 end:0x8052D828
+	.rodata     start:0x8088FF98 end:0x8088FFA0
+
+system/ElineMgr.cpp:
+	.text       start:0x8052D828 end:0x8052D96C
+
 system/RaceConfig.cpp:
 	.text       start:0x8052D96C end:0x80532084
-	.rodata     start:0x8088FFA8 end:0x80890148
+	.rodata     start:0x8088FFA0 end:0x80890148
 	.data       start:0x808B3260 end:0x808B32B0
 	.bss        start:0x809BD728 end:0x809BD730
 
 system/RaceManager.cpp:
-	.text       start:0x80532084 end:0x80538418
+	.text       start:0x80532084 end:0x80537740
 	.rodata     start:0x80890148 end:0x80890218
 	.data       start:0x808B32B0 end:0x808B34F0
 	.bss        start:0x809BD730 end:0x809BD738
+
+system/RaceModeBattle.cpp:
+	.text       start:0x80537740 end:0x8053D97C
+	.rodata     start:0x80890218 end:0x80890298
+	.data       start:0x808B34F0 end:0x808B3780
+
+system/RaceModeMission.cpp:
+	.text       start:0x8053D97C end:0x8053E370
+	.rodata     start:0x80890298 end:0x808903A0
+	.data       start:0x808B3780 end:0x808B3920
+
+system/RaceModeOnlineVs.cpp:
+	.text       start:0x8053E370 end:0x8053FC4C
+	.rodata     start:0x808903A0 end:0x80890490
+	.data       start:0x808B3920 end:0x808B3960
 
 system/ResourceManager.cpp:
 	.text       start:0x8053FC4C end:0x80542868
@@ -79,6 +164,80 @@ system/ResourceManagerUnk80542868.cpp:
 	.rodata     start:0x80890D10 end:0x80890D20
 	.data       start:0x808B3C30 end:0x808B3C48
 
+system/InitScene.cpp:
+	.text       start:0x80542878 end:0x80543D18
+	.data       start:0x808B3C48 end:0x808B3C70
+	.bss        start:0x809BD740 end:0x809BD748
+
+system/SaveDataManager.cpp:
+	.text       start:0x80543D18 end:0x8054AA30
+	.rodata     start:0x80890D20 end:0x80890D78
+	.data       start:0x808B3C80 end:0x808B3CB0
+
+effect/Effect8054AA30.cpp:
+	.text       start:0x8054AA30 end:0x8054AB2C
+	.data       start:0x808B3CB0 end:0x808B3CC0
+	.bss        start:0x809BD750 end:0x809BD758
+
+effect/GameScreenEffects.cpp:
+	.text       start:0x8054AB2C end:0x8054FB2C
+	.ctors      start:0x8088F408 end:0x8088F40C
+	.rodata     start:0x80890D78 end:0x80890F78
+	.data       start:0x808B3CC0 end:0x808B3F30
+
+effect/Effect8054FB2C.cpp:
+	.text       start:0x8054FB2C end:0x80550548
+	.rodata     start:0x80890F78 end:0x808910F0
+	.data       start:0x808B3F30 end:0x808B3FC0
+
+effect/Effect80550548.cpp:
+	.text       start:0x80550548 end:0x805507B0
+	.rodata     start:0x808910F0 end:0x808911A0
+	.data       start:0x808B3FC0 end:0x808B4008
+
+effect/Effect805507B0.cpp:
+	.text       start:0x805507B0 end:0x80550B48
+	.bss        start:0x809BD758 end:0x809BEB00
+
+effect/Effect80551378.cpp:
+	.text       start:0x80550B48 end:0x8055259C
+	.rodata     start:0x808911A0 end:0x808911C0
+	.data       start:0x808B4008 end:0x808B4108
+	.bss        start:0x809BEB00 end:0x809BF0B8
+
+effect/Effect8055259C.cpp:
+	.text       start:0x8055259C end:0x805527DC
+	.bss        start:0x809BF0B8 end:0x809C04B0
+
+effect/Effect805527DC.cpp:
+	.text       start:0x805527DC end:0x80552D90
+	.bss        start:0x809C04B0 end:0x809C1830
+
+effect/Effect80552CF0.cpp:
+	.text       start:0x80552D90 end:0x80553788
+	.rodata     start:0x808911C0 end:0x80891258
+	.data       start:0x808B4108 end:0x808B4160
+
+scene/FlagOpenScene.cpp:
+	.text       start:0x80553788 end:0x80553850
+	.rodata     start:0x80891258 end:0x80891270
+	.data       start:0x808B4160 end:0x808B41C0
+
+scene/GlobeScene.cpp:
+	.text       start:0x80553850 end:0x80553B88
+	.rodata     start:0x80891270 end:0x80891288
+	.data       start:0x808B41C0 end:0x808B4220
+
+scene/RaceScene.cpp:
+	.text       start:0x80553B88 end:0x80554FA4
+	.rodata     start:0x80891288 end:0x808912E0
+	.data       start:0x808B4220 end:0x808B4280
+
+scene/MenuScene.cpp:
+	.text       start:0x80554FA4 end:0x8055531C
+	.rodata     start:0x808912E0 end:0x808912F0
+	.data       start:0x808B4280 end:0x808B42E0
+
 util/ModuleSymbols.cpp:
 	.text       start:0x8055531C end:0x80555464
 	.rodata     start:0x808912F0 end:0x80891360
@@ -88,26 +247,178 @@ util/Random.cpp:
 	.rodata     start:0x80891370 end:0x80891380
 	.data       start:0x808B42E0 end:0x808B42F0
 
+model/AnmDirector.cpp:
+	.text       start:0x8055572C end:0x8055AFA0
+	.rodata     start:0x80891380 end:0x808913B0
+	.data       start:0x808B42F0 end:0x808B47E0
+
+model/ModelDirector.cpp:
+	.text       start:0x8055AFA0 end:0x8055F8D0
+	.rodata     start:0x808913B0 end:0x808913D8
+	.data       start:0x808B47E0 end:0x808B4968
+
+model/ModelCalc.cpp:
+	.text       start:0x8055F8D0 end:0x805603A8
+	.rodata     start:0x808913D8 end:0x808913E8
+	.data       start:0x808B4968 end:0x808B4A28
+
+system/LightMgrHolder.cpp:
+	.text       start:0x805603A8 end:0x80561F40
+	.rodata     start:0x808913E8 end:0x808914B8
+	.data       start:0x808B4A28 end:0x808B4AA8
+
+system/ScnMgrImpl.cpp:
+	.text       start:0x80561F40 end:0x805642B8
+	.rodata     start:0x808914B8 end:0x808914C8
+	.data       start:0x808B4AA8 end:0x808B4B88
+
+system/Renderer.cpp:
+	.text       start:0x805642B8 end:0x8056483C
+	.data       start:0x808B4B88 end:0x808B4BE8
+
+system/ScnMgr.cpp:
+	.text       start:0x8056483C end:0x8056581C
+	.ctors      start:0x8088F40C end:0x8088F410
+	.rodata     start:0x808914C8 end:0x80891528
+	.data       start:0x808B4BE8 end:0x808B4C20
+	.bss        start:0x809C1830 end:0x809C1880
+
+system/GameScreen.cpp:
+	.text       start:0x8056581C end:0x80567170
+	.rodata     start:0x80891528 end:0x80891540
+	.data       start:0x808B4C20 end:0x808B4C38
+
+system/RendererGlobe.cpp:
+	.text       start:0x80567170 end:0x805672CC
+	.data       start:0x808B4C38 end:0x808B4C58
+
+kart/KartDamage.cpp:
+	.text       start:0x805672CC end:0x8056A264
+	.ctors      start:0x8088F410 end:0x8088F414
+	.rodata     start:0x80891548 end:0x80891624
+	.data       start:0x808B4C58 end:0x808B5028
+	.bss        start:0x809C1880 end:0x809C18A0
+
+kart/KartModelsVisibility.cpp:
+	.text       start:0x8056A264 end:0x8056A5DC
+	.data       start:0x808B5028 end:0x808B5038
+
+kart/KartMatTEVHandler.cpp:
+	.text       start:0x8056A5DC end:0x8056AB6C
+	.data       start:0x808B5038 end:0x808B5098
+
+kart/KartScale.cpp:
+	.text       start:0x8056AB6C end:0x8056B63C
+	.ctors      start:0x8088F414 end:0x8088F418
+	.rodata     start:0x80891638 end:0x808916C0
+	.data       start:0x808B5098 end:0x808B5120
+	.bss        start:0x809C18A0 end:0x809C18C8
+
+kart/KartStarAnm.cpp:
+	.text       start:0x8056B63C end:0x8056C074
+	.rodata     start:0x808916C0 end:0x80891708
+	.data       start:0x808B5120 end:0x808B5200
+	.bss        start:0x809C18C8 end:0x809C18D8
+
+kart/KartBody.cpp:
+	.text       start:0x8056C074 end:0x8056E514
+	.rodata     start:0x80891708 end:0x80891730
+	.data       start:0x808B5200 end:0x808B5468
+
+system/StaticRAuto5E160.cpp:
+	.text       start:0x8056E514 end:0x8056E56C
+
 kart/KartCollide.cpp:
 	.text       start:0x8056E56C end:0x80574030
 	.rodata     start:0x80891730 end:0x808917B0
-	.data       start:0x808B56A8 end:0x808B56C0
+	.data       start:0x808B56A8 end:0x808B56D0
+
+kart/KartHalfPipe.cpp:
+	.text       start:0x80574030 end:0x80575A44
+	.rodata     start:0x808917B0 end:0x808917F8
+	.data       start:0x808B5708 end:0x808B5890
+
+kart/KartJump.cpp:
+	.text       start:0x80575A44 end:0x80576B3C
+	.rodata     start:0x808917F8 end:0x808918B0
+	.data       start:0x808B5890 end:0x808B58C8
+
+kart/KartBRRESHandle.cpp:
+	.text       start:0x80576B3C end:0x80577FC4
+	.rodata     start:0x808918B0 end:0x80891A00
+	.data       start:0x808B58C8 end:0x808B58F0
 
 kart/KartMove.cpp:
 	.text       start:0x80577FC4 end:0x8058985C
+	.rodata     start:0x80891A00 end:0x80891B08
+	.data       start:0x808B58F0 end:0x808B60B0
+
+sound/KartActorLow.cpp:
+	.text       start:0x8058985C end:0x8058CA28
+	.rodata     start:0x80891B08 end:0x80891B90
+	.data       start:0x808B60B0 end:0x808B6288
+
+sound/KartActorLowFactory.cpp:
+	.text       start:0x8058CA28 end:0x8058D3CC
+	.rodata     start:0x80891B90 end:0x80891BB8
+	.data       start:0x808B6288 end:0x808B6298
+
+sound/KartActorLowFactoryFlags.cpp:
+	.text       start:0x8058D3CC end:0x8058D4A0
+	.rodata     start:0x80891BB8 end:0x80891BC0
+	.data       start:0x808B6298 end:0x808B62A8
+
+sound/KartNetEvent.cpp:
+	.text       start:0x8058D4A0 end:0x8058DDBC
+	.rodata     start:0x80891BC0 end:0x80891BC8
+	.data       start:0x808B62A8 end:0x808B63B8
+
+kart/KartObject.cpp:
+	.text       start:0x8058DDBC end:0x8058FA10
+	.ctors      start:0x8088F418 end:0x8088F41C
+	.rodata     start:0x80891BC8 end:0x80891C50
+	.data       start:0x808B63B8 end:0x808B6408
+	.bss        start:0x809C18E8 end:0x809C18F8
+
+kart/KartObjectManager.cpp:
+	.text       start:0x8058FA10 end:0x80590128
+	.rodata     start:0x80891C50 end:0x80891C58
+	.data       start:0x808B6408 end:0x808B6420
+	.bss        start:0x809C18F8 end:0x809C1900
 
 kart/KartObjectProxy.cpp:
 	.text       start:0x80590128 end:0x805919F4
 	.rodata     start:0x80891C58 end:0x80891C88
 	.bss        start:0x809C1900 end:0x809C1910
 
+kart/KartParam.cpp:
+	.text       start:0x805919F4 end:0x80592848
+	.rodata     start:0x80891C88 end:0x80891EB0
+	.bss        start:0x809C1910 end:0x809C1950
+
+kart/KartPart.cpp:
+	.text       start:0x80592848 end:0x80592FC0
+	.rodata     start:0x80891EB0 end:0x80891EC0
+	.data       start:0x808B6420 end:0x808B6498
+	.bss        start:0x809C1950 end:0x809C1960
+
 kart/KartSettings.cpp:
 	.text       start:0x80592FC0 end:0x8059308C
+
+kart/KartPullPath.cpp:
+	.text       start:0x8059308C end:0x805943B4
+	.rodata     start:0x80891EC0 end:0x80891EF0
+	.data       start:0x808B6498 end:0x808B64E8
 
 kart/KartState.cpp:
 	.text       start:0x805943B4 end:0x80595D04
 	.rodata     start:0x80891EF0 end:0x80891F18
 	.data       start:0x808B64E8 end:0x808B6540
+
+kart/KartPhysicsEngine.cpp:
+	.text       start:0x80595D04 end:0x80598B08
+	.rodata     start:0x80891F18 end:0x80891F60
+	.data       start:0x808B6540 end:0x808B65B0
 
 kart/KartSus.cpp:
 	.text       start:0x80598B08 end:0x8059940C
@@ -119,6 +430,31 @@ kart/KartWheelPhysics.cpp:
 	.rodata     start:0x80891F68 end:0x80891F98
 	.data       start:0x808B6688 end:0x808B66C0
 
+kart/KartPointers.cpp:
+	.text       start:0x8059AA44 end:0x8059B5A4
+	.rodata     start:0x80891F98 end:0x80891FA8
+	.data       start:0x808B66C0 end:0x808B6828
+
+kart/KartKiller.cpp:
+	.text       start:0x8059B5A4 end:0x8059DF24
+	.rodata     start:0x80891FA8 end:0x80891FF8
+	.data       start:0x808B6828 end:0x808B68C0
+	.bss        start:0x809C1960 end:0x809C1988
+
+system/MenuModelMgr.cpp:
+	.text       start:0x8059DF24 end:0x8059E76C
+	.data       start:0x808B68C0 end:0x808B68D8
+	.bss        start:0x809C1988 end:0x809C1990
+
+system/ScnMgrMenu.cpp:
+	.text       start:0x8059E76C end:0x8059EAA4
+	.data       start:0x808B68D8 end:0x808B69B0
+
+system/RendererMenu.cpp:
+	.text       start:0x8059EAA4 end:0x8059F5BC
+	.rodata     start:0x80891FF8 end:0x80892010
+	.data       start:0x808B69B0 end:0x808B69E8
+
 kart/KartPhysics.cpp:
 	.text       start:0x8059F5BC end:0x805A0480
 	.rodata     start:0x80892010 end:0x80892028
@@ -129,55 +465,676 @@ kart/KartPhysicsInstance.cpp:
 	.data       start:0x808B6A08 end:0x808B6A10
 	.bss        start:0x809C1990 end:0x809C1998
 
+camera/RKAwardDemoCamera.cpp:
+	.text       start:0x805A0550 end:0x805A1508
+	.rodata     start:0x80892028 end:0x808921F0
+	.data       start:0x808B6A10 end:0x808B6AE8
+	.bss        start:0x809C1998 end:0x809C19A0
+
+camera/CameraPostEffect.cpp:
+	.text       start:0x805A1508 end:0x805A1864
+	.rodata     start:0x808921F0 end:0x80892200
+	.data       start:0x808B6AE8 end:0x808B6B00
+
+camera/CameraLink.cpp:
+	.text       start:0x805A1864 end:0x805A1C3C
+	.rodata     start:0x80892200 end:0x80892218
+	.data       start:0x808B6B00 end:0x808B6B78
+	.bss        start:0x809C19A0 end:0x809C19B8
+
+camera/RaceCamera.cpp:
+	.text       start:0x805A1C3C end:0x805A9C04
+	.rodata     start:0x80892218 end:0x80892478
+	.data       start:0x808B6B78 end:0x808B6C98
+	.bss        start:0x809C19B8 end:0x809C19C0
+
+race/AutoCameraMoverRace.cpp:
+	.text       start:0x805A9C04 end:0x805ADFF0
+	.ctors      start:0x8088F41C end:0x8088F420
+	.rodata     start:0x80892478 end:0x808924E8
+	.data       start:0x808B6C98 end:0x808B6E58
+	.bss        start:0x809C19C0 end:0x809C19F0
+
+system/FogManager.cpp:
+	.text       start:0x805ADFF0 end:0x805AE7B4
+	.rodata     start:0x808924E8 end:0x80892538
+	.data       start:0x808B6E58 end:0x808B6E70
+
 kart/RKGeom.cpp:
 	.text       start:0x805AE7B4 end:0x805AF370
 	.rodata     start:0x80892538 end:0x80892558
 	.data       start:0x808B6E70 end:0x808B6E80
 	.bss        start:0x809C19F0 end:0x809C1AF0
 
+system/ScnMgrCreator.cpp:
+	.text       start:0x805AF370 end:0x805AFC48
+	.data       start:0x808B6E80 end:0x808B6EB0
+	.bss        start:0x809C1AF0 end:0x809C1AF8
+
+system/MiiHeadShadow.cpp:
+	.text       start:0x805AFC48 end:0x805B1300
+	.ctors      start:0x8088F420 end:0x8088F424
+	.rodata     start:0x80892558 end:0x808925D0
+	.data       start:0x808B6EB0 end:0x808B6ED0
+	.bss        start:0x809C1AF8 end:0x809C1B40
+
+system/ScnMgrRace.cpp:
+	.text       start:0x805B1300 end:0x805B4110
+	.rodata     start:0x808925D0 end:0x80892720
+	.data       start:0x808B6ED0 end:0x808B7278
+
+system/ScnMgrRaceData.cpp:
+	.rodata     start:0x80892720 end:0x80892728
+
+system/Renderer2D.cpp:
+	.text       start:0x805B4110 end:0x805B431C
+	.data       start:0x808B7278 end:0x808B72A0
+
+system/RendererRace.cpp:
+	.text       start:0x805B431C end:0x805B4AF8
+	.rodata     start:0x80892728 end:0x80892750
+	.data       start:0x808B72A0 end:0x808B7300
+
 kart/KartDynamics.cpp:
 	.text       start:0x805B4AF8 end:0x805B6724
 	.rodata     start:0x80892750 end:0x80892788
 	.data       start:0x808B7300 end:0x808B7328
 
+kart/KartCollision.cpp:
+	.text       start:0x805B6724 end:0x805B7F48
+	.rodata     start:0x80892788 end:0x808927A8
+
 kart/KartHitbox.cpp:
 	.text       start:0x805B7F48 end:0x805B8984
 	.rodata     start:0x808927A8 end:0x808927C8
 
+effect/Effect805B8984.cpp:
+	.text       start:0x805B8984 end:0x805B8E60
+	.data       start:0x808B7328 end:0x808B7368
+	.bss        start:0x809C1B40 end:0x809C1B48
+
+effect/Effect805B8D30.cpp:
+	.text       start:0x805B8E60 end:0x805B9010
+
+effect/Effect805B9010.cpp:
+	.text       start:0x805B9010 end:0x805B9300
+	.data       start:0x808B7368 end:0x808B73A0
+
+ui/NdevArgsExtractor.cpp:
+	.text       start:0x805B9300 end:0x805BAB40
+	.rodata     start:0x808927C8 end:0x80892810
+	.data       start:0x808B73A0 end:0x808B73A8
+
+ui/page/Other/ActionLess.cpp:
+	.text       start:0x805BAB40 end:0x805BB2B8
+	.ctors      start:0x8088F424 end:0x8088F428
+	.rodata     start:0x80892810 end:0x80892910
+	.data       start:0x808B73A8 end:0x808B74F0
+	.bss        start:0x809C1B48 end:0x809C1B58
+
+ui/page/Other/Award.cpp:
+	.text       start:0x805BB2B8 end:0x805BD39C
+	.ctors      start:0x8088F428 end:0x8088F42C
+	.rodata     start:0x80892910 end:0x80892DA8
+	.data       start:0x808B74F0 end:0x808B7690
+	.bss        start:0x809C1B58 end:0x809C1B68
+
+ui/ctrl/PushButton.cpp:
+	.text       start:0x805BD39C end:0x805BE66C
+	.ctors      start:0x8088F42C end:0x8088F430
+	.rodata     start:0x80892DA8 end:0x80892EA0
+	.data       start:0x808B7690 end:0x808B77D0
+	.bss        start:0x809C1B68 end:0x809C1B70
+
+ui/page/Other/AddMKChannel.cpp:
+	.text       start:0x805BE66C end:0x805BF3D0
+	.ctors      start:0x8088F430 end:0x8088F434
+	.rodata     start:0x80892EA0 end:0x80892FA8
+	.data       start:0x808B77D0 end:0x808B7928
+	.bss        start:0x809C1B70 end:0x809C1B78
+
+ui/page/Other/Channel.cpp:
+	.text       start:0x805BF3D0 end:0x805C1CC0
+	.ctors      start:0x8088F434 end:0x8088F438
+	.rodata     start:0x80892FA8 end:0x808931E0
+	.data       start:0x808B7928 end:0x808B7C20
+	.bss        start:0x809C1B78 end:0x809C1B88
+
+ui/page/Other/Approve.cpp:
+	.text       start:0x805C1CC0 end:0x805C23E4
+	.ctors      start:0x8088F438 end:0x8088F43C
+	.rodata     start:0x808931E0 end:0x80893260
+	.data       start:0x808B7C20 end:0x808B7CE0
+	.bss        start:0x809C1B88 end:0x809C1B90
+
 ui/ControlGroup.cpp:
 	.text       start:0x805C23E4 end:0x805C2C18
+
+ui/layout/ControlLoader.cpp:
+	.text       start:0x805C2C18 end:0x805C35F8
+	.rodata     start:0x80893260 end:0x80893270
+
+ui/page/Other/Battery.cpp:
+	.text       start:0x805C35F8 end:0x805C3BCC
+	.ctors      start:0x8088F43C end:0x8088F440
+	.rodata     start:0x80893270 end:0x80893318
+	.data       start:0x808B7CE0 end:0x808B7DC0
+	.bss        start:0x809C1B90 end:0x809C1B98
+
+ui/ctrl/CountDown.cpp:
+	.text       start:0x805C3BCC end:0x805C4768
+	.ctors      start:0x8088F440 end:0x8088F444
+	.rodata     start:0x80893318 end:0x808934B0
+	.data       start:0x808B7DC0 end:0x808B7E00
+	.bss        start:0x809C1B98 end:0x809C1BA0
+
+ui/page/Other/PageB0.cpp:
+	.text       start:0x805C4768 end:0x805C57B0
+	.ctors      start:0x8088F444 end:0x8088F448
+	.rodata     start:0x808934B0 end:0x808934B8
+	.data       start:0x808B7E00 end:0x808B7EB0
+	.bss        start:0x809C1BA0 end:0x809C1BA8
+
+ui/page/DownloadedGhostPages.cpp:
+	.text       start:0x805C57B0 end:0x805C89B8
+	.ctors      start:0x8088F448 end:0x8088F44C
+	.rodata     start:0x808934B8 end:0x808936A8
+	.data       start:0x808B7EB0 end:0x808B80F8
+	.bss        start:0x809C1BA8 end:0x809C1BB8
+
+ui/page/DpdPointer.cpp:
+	.text       start:0x805C89B8 end:0x805C9774
+	.ctors      start:0x8088F44C end:0x8088F450
+	.rodata     start:0x808936A8 end:0x80893830
+	.data       start:0x808B80F8 end:0x808B81B8
+	.bss        start:0x809C1BB8 end:0x809C1BC0
+
+ui/page/Page805C9774.cpp:
+	.text       start:0x805C9774 end:0x805C9894
+	.data       start:0x808B81B8 end:0x808B8220
+
+ui/ctrl/NumericEditBox.cpp:
+	.text       start:0x805C9894 end:0x805CADDC
+	.ctors      start:0x8088F450 end:0x8088F454
+	.rodata     start:0x80893830 end:0x808939B0
+	.data       start:0x808B8220 end:0x808B8358
+	.bss        start:0x809C1BC0 end:0x809C1BC8
+
+ui/page/EndingPages.cpp:
+	.text       start:0x805CADDC end:0x805CD94C
+	.ctors      start:0x8088F454 end:0x8088F458
+	.rodata     start:0x808939B0 end:0x80893E70
+	.data       start:0x808B8358 end:0x808B8598
+	.bss        start:0x809C1BC8 end:0x809C1BE0
+
+ui/page/Page805CD94C.cpp:
+	.text       start:0x805CD94C end:0x805CDD00
+	.bss        start:0x809C1BE0 end:0x809C1BF0
+
+ui/page/Page805CDD00.cpp:
+	.text       start:0x805CDD00 end:0x805D0F34
+	.rodata     start:0x80893E70 end:0x80894040
+	.data       start:0x808B8598 end:0x808B87A8
+	.bss        start:0x809C1BF0 end:0x809C1BF8
+
+ui/text/FontMgr.cpp:
+	.text       start:0x805D0F34 end:0x805D1888
+	.rodata     start:0x80894040 end:0x808940F8
+	.data       start:0x808B87A8 end:0x808B8820
+	.bss        start:0x809C1BF8 end:0x809C1C00
+
+ui/page/WheelOnlyPage.cpp:
+	.text       start:0x805D1888 end:0x805D1E84
+	.ctors      start:0x8088F458 end:0x8088F45C
+	.rodata     start:0x808940F8 end:0x80894240
+	.data       start:0x808B8820 end:0x808B88C0
+	.bss        start:0x809C1C00 end:0x809C1C08
+
+ui/FriendList.cpp:
+	.text       start:0x805D1E84 end:0x805D3800
+	.data       start:0x808B88C0 end:0x808B8948
+
+ui/page/Other/FriendList.cpp:
+	.text       start:0x805D3800 end:0x805D7F78
+	.ctors      start:0x8088F45C end:0x8088F460
+	.rodata     start:0x80894240 end:0x808947E0
+	.data       start:0x808B8948 end:0x808B8D50
+	.bss        start:0x809C1C08 end:0x809C1C28
+
+ui/page/Other/FriendRoom.cpp:
+	.text       start:0x805D7F78 end:0x805DE9F0
+	.ctors      start:0x8088F460 end:0x8088F464
+	.rodata     start:0x808947E0 end:0x80894F10
+	.data       start:0x808B8D50 end:0x808B9078
+	.bss        start:0x809C1C28 end:0x809C1C40
+
+ui/page/GhostRacePages.cpp:
+	.text       start:0x805DE9F0 end:0x805E0C38
+	.ctors      start:0x8088F464 end:0x8088F468
+	.rodata     start:0x80894F10 end:0x80894FF0
+	.data       start:0x808B9078 end:0x808B9220
+	.bss        start:0x809C1C40 end:0x809C1C50
+
+ui/page/Other/GhostManager.cpp:
+	.text       start:0x805E0C38 end:0x805E2740
+	.ctors      start:0x8088F468 end:0x8088F46C
+	.data       start:0x808B9220 end:0x808B92C0
+	.bss        start:0x809C1C50 end:0x809C1C58
+
+ui/ctrl/GhostInfoControl.cpp:
+	.text       start:0x805E2740 end:0x805E2F60
+	.ctors      start:0x8088F46C end:0x8088F470
+	.rodata     start:0x80895040 end:0x80895238
+	.data       start:0x808B92C0 end:0x808B9300
+	.bss        start:0x809C1C58 end:0x809C1C60
+
+ui/section/SectionParams.cpp:
+	.text       start:0x805E2F60 end:0x805E422C
+	.rodata     start:0x80895238 end:0x808952E0
+
+ui/page/GlobePage.cpp:
+	.text       start:0x805E422C end:0x805E6B50
+	.ctors      start:0x8088F470 end:0x8088F474
+	.rodata     start:0x808952E0 end:0x808955C8
+	.data       start:0x808B9300 end:0x808B9450
+	.bss        start:0x809C1C60 end:0x809C1C68
+
+ui/page/Other/BehindMainMenu.cpp:
+	.text       start:0x805E6B50 end:0x805E7460
+	.ctors      start:0x8088F474 end:0x8088F478
+	.rodata     start:0x808955C8 end:0x808955D0
+	.data       start:0x808B9450 end:0x808B94B8
+	.bss        start:0x809C1C68 end:0x809C1C70
+
+ui/layout/Layout.cpp:
+	.text       start:0x805E7460 end:0x805EA7C4
+	.rodata     start:0x808955D0 end:0x808955F8
+	.data       start:0x808B94B8 end:0x808B95B8
+
+ui/page/Other/LicensePage.cpp:
+	.text       start:0x805EA7C4 end:0x805EE8D0
+	.ctors      start:0x8088F478 end:0x8088F47C
+	.rodata     start:0x808955F8 end:0x80895C98
+	.data       start:0x808B95B8 end:0x808B9980
+	.bss        start:0x809C1C70 end:0x809C1C88
+
+ui/MiiNameMsgPrinter.cpp:
+	.text       start:0x805EE8D0 end:0x805EEB68
+	.rodata     start:0x80895C98 end:0x80895CA0
+	.data       start:0x808B9980 end:0x808B9990
+
+ui/ctrl/Manipulator.cpp:
+	.text       start:0x805EEB68 end:0x805F2D24
+	.ctors      start:0x8088F47C end:0x8088F480
+	.rodata     start:0x80895CA0 end:0x80895D88
+	.data       start:0x808B9990 end:0x808B9AD0
+	.bss        start:0x809C1C88 end:0x809C1C98
+
+ui/ctrl/ModelControl.cpp:
+	.text       start:0x805F2D24 end:0x805F4FD0
+	.ctors      start:0x8088F480 end:0x8088F484
+	.rodata     start:0x80895D88 end:0x80896098
+	.data       start:0x808B9AD0 end:0x808B9C00
+	.bss        start:0x809C1C98 end:0x809C1CA8
+
+ui/page/ModelRendererPage.cpp:
+	.text       start:0x805F4FD0 end:0x805F5FE8
+	.rodata     start:0x80896098 end:0x808960A0
+	.data       start:0x808B9C00 end:0x808B9C68
+
+system/StaticRCtorE5C34.cpp:
+	.text       start:0x805F5FE8 end:0x805F5FFC
+	.ctors      start:0x8088F484 end:0x8088F488
+	.bss        start:0x809C1CA8 end:0x809C1CB0
+
+ui/page/ModelPlaces.cpp:
+	.text       start:0x805F5FFC end:0x805F8B34
+	.rodata     start:0x808960A0 end:0x80896148
 
 ui/MessageGroup.cpp:
 	.text       start:0x805F8B34 end:0x805F8D5C
 	.rodata     start:0x80896148 end:0x80896158
 
+ui/page/Other/Message.cpp:
+	.text       start:0x805F8D5C end:0x805F96F4
+	.ctors      start:0x8088F488 end:0x8088F48C
+	.rodata     start:0x80896158 end:0x80896228
+	.data       start:0x808B9C68 end:0x808B9DF0
+	.bss        start:0x809C1CB0 end:0x809C1CC0
+
+ui/ctrl/MessageWindowControl.cpp:
+	.text       start:0x805F96F4 end:0x805F9E78
+	.ctors      start:0x8088F48C end:0x8088F490
+	.rodata     start:0x80896228 end:0x80896308
+	.data       start:0x808B9DF0 end:0x808B9F20
+	.bss        start:0x809C1CC0 end:0x809C1CE0
+
+ui/mii/MiiGroup.cpp:
+	.text       start:0x805F9E78 end:0x805FB5BC
+	.rodata     start:0x80896308 end:0x80896390
+	.data       start:0x808B9F20 end:0x808B9F80
+
+ui/page/Other/BackModel.cpp:
+	.text       start:0x805FB5BC end:0x805FB820
+	.ctors      start:0x8088F490 end:0x8088F494
+	.rodata     start:0x80896390 end:0x808963C8
+	.data       start:0x808B9F80 end:0x808BA060
+	.bss        start:0x809C1CE0 end:0x809C1CE8
+
+ui/ctrl/MoviePaneHandler.cpp:
+	.text       start:0x805FB820 end:0x805FCD40
+	.rodata     start:0x808963C8 end:0x80896408
+	.data       start:0x808BA060 end:0x808BA0A0
+
+ui/MoviePlayer.cpp:
+	.text       start:0x805FCD40 end:0x805FD518
+
+ui/page/OptionPages.cpp:
+	.text       start:0x805FD518 end:0x806012B0
+	.ctors      start:0x8088F494 end:0x8088F498
+	.rodata     start:0x80896408 end:0x808966E0
+	.data       start:0x808BA0A0 end:0x808BA480
+	.bss        start:0x809C1CE8 end:0x809C1D00
+
+ui/ctrl/PadControl.cpp:
+	.text       start:0x806012B0 end:0x8060197C
+	.ctors      start:0x8088F498 end:0x8088F49C
+	.rodata     start:0x808966E0 end:0x80896820
+	.data       start:0x808BA480 end:0x808BA538
+	.bss        start:0x809C1D00 end:0x809C1D10
+
 ui/Page.cpp:
-	.text       start:0x8060197C end:0x80602D2C
-	.data       start:0x808BA5C0 end:0x808BA624
+	.text       start:0x8060197C end:0x80602F04
+	.ctors      start:0x8088F49C end:0x8088F4A0
+	.rodata     start:0x80896820 end:0x80896880
+	.data       start:0x808BA538 end:0x808BA658
+	.bss        start:0x809C1D10 end:0x809C1D18
 
-ui/Section.o:
-	.text       start:0x80621D0C end:0x80624690
+ui/page/RegisterPadPages.cpp:
+	.text       start:0x80602F04 end:0x80605718
+	.ctors      start:0x8088F4A0 end:0x8088F4A4
+	.rodata     start:0x80896880 end:0x80896BA0
+	.data       start:0x808BA658 end:0x808BA908
+	.bss        start:0x809C1D18 end:0x809C1D30
 
-ui/SectionAutogens.cpp:
-	.text       start:0x8062C3A4 end:0x8063240C
-	.data       start:0x808BC810 end:0x808BCFD0
+ui/ctrl/RadioButton.cpp:
+	.text       start:0x80605718 end:0x8060714C
+	.ctors      start:0x8088F4A4 end:0x8088F4A8
+	.rodata     start:0x80896BA0 end:0x80896D40
+	.data       start:0x808BA908 end:0x808BAA80
+	.bss        start:0x809C1D30 end:0x809C1D38
 
-ui/SectionManager.cpp:
-	.text       start:0x80634B80 end:0x80635EB8
+ui/page/Other/GlobeSearch.cpp:
+	.text       start:0x8060714C end:0x8060A72C
+	.ctors      start:0x8088F4A8 end:0x8088F4AC
+	.rodata     start:0x80896D40 end:0x80897070
+	.data       start:0x808BAA80 end:0x808BABC8
+	.bss        start:0x809C1D38 end:0x809C1D48
+
+ui/page/Other/RankingDetail.cpp:
+	.text       start:0x8060A72C end:0x8060D294
+	.ctors      start:0x8088F4AC end:0x8088F4B0
+	.rodata     start:0x80897070 end:0x80897258
+	.data       start:0x808BABC8 end:0x808BAD00
+	.bss        start:0x809C1D48 end:0x809C1D58
+
+ui/page/Other/ChannelGhostManager.cpp:
+	.text       start:0x8060D294 end:0x8061186C
+	.ctors      start:0x8088F4B0 end:0x8088F4B4
+	.rodata     start:0x80897258 end:0x808972F0
+	.data       start:0x808BAD00 end:0x808BAED0
+	.bss        start:0x809C1D58 end:0x809C1D60
+
+ui/ctrl/RankingGraphControl.cpp:
+	.text       start:0x8061186C end:0x80615044
+	.ctors      start:0x8088F4B4 end:0x8088F4B8
+	.rodata     start:0x808972F0 end:0x80897418
+	.data       start:0x808BAED0 end:0x808BAFB8
+	.bss        start:0x809C1D60 end:0x809C1D70
+
+ui/page/RankingPage.cpp:
+	.text       start:0x80615044 end:0x80616844
+	.ctors      start:0x8088F4B8 end:0x8088F4BC
+	.rodata     start:0x80897418 end:0x80897698
+	.data       start:0x808BAFB8 end:0x808BB1B0
+	.bss        start:0x809C1D70 end:0x809C1D80
+
+ui/ctrl/RankingItem.cpp:
+	.text       start:0x80616844 end:0x806199BC
+	.ctors      start:0x8088F4BC end:0x8088F4C0
+	.rodata     start:0x80897698 end:0x80897AF0
+	.data       start:0x808BB1B0 end:0x808BB400
+	.bss        start:0x809C1D80 end:0x809C1E08
+
+ui/page/RankingItemSelector.cpp:
+	.text       start:0x806199BC end:0x8061AE6C
+	.rodata     start:0x80897AF0 end:0x80897B40
+	.data       start:0x808BB410 end:0x808BB440
+
+ui/section/SectionPad.cpp:
+	.text       start:0x8061AE6C end:0x8061BFFC
+	.data       start:0x808BB440 end:0x808BB450
+
+ui/page/RecognizePadPage.cpp:
+	.text       start:0x8061BFFC end:0x8061D214
+	.ctors      start:0x8088F4C0 end:0x8088F4C4
+	.rodata     start:0x80897B40 end:0x80897BE8
+	.data       start:0x808BB450 end:0x808BB658
+	.bss        start:0x809C1E08 end:0x809C1E18
+
+ui/page/Other/RegisterFriend.cpp:
+	.text       start:0x8061D214 end:0x8061E898
+	.ctors      start:0x8088F4C4 end:0x8088F4C8
+	.rodata     start:0x80897BE8 end:0x80897CB8
+	.data       start:0x808BB658 end:0x808BB7A8
+	.bss        start:0x809C1E18 end:0x809C1E20
+
+ui/page/Other/SendGhost.cpp:
+	.text       start:0x8061E898 end:0x8061F6E8
+	.ctors      start:0x8088F4C8 end:0x8088F4CC
+	.rodata     start:0x80897CB8 end:0x80897CC0
+	.data       start:0x808BB7A8 end:0x808BB850
+	.bss        start:0x809C1E20 end:0x809C1E28
+
+ui/page/Other/Corrupt.cpp:
+	.text       start:0x8061F6E8 end:0x806209E8
+	.ctors      start:0x8088F4CC end:0x8088F4D0
+	.rodata     start:0x80897CC0 end:0x80897D40
+	.data       start:0x808BB850 end:0x808BBA38
+	.bss        start:0x809C1E28 end:0x809C1E38
+
+ui/section/RKSYSRequester.cpp:
+	.text       start:0x806209E8 end:0x80621D0C
+
+ui/Section.cpp:
+	.text       start:0x80621D0C end:0x80623390
+	.rodata     start:0x80897D40 end:0x80897D90
+
+ui/SectionPages.cpp:
+	.text       start:0x80623390 end:0x80634A64
+	.rodata     start:0x80897D90 end:0x80898000
+	.data       start:0x808BBA38 end:0x808BE840
+
+ui/section/SectionMgr.cpp:
+	.text       start:0x80634A64 end:0x80635EB8
 	.bss        start:0x809C1E38 end:0x809C1E40
 
+ui/ctrl/SheetSelect.cpp:
+	.text       start:0x80635EB8 end:0x80637514
+	.ctors      start:0x8088F4D0 end:0x8088F4D4
+	.rodata     start:0x80898000 end:0x80898128
+	.data       start:0x808BE840 end:0x808BE9F0
+	.bss        start:0x809C1E40 end:0x809C1E50
+
+ui/page/NoticePage.cpp:
+	.text       start:0x80637514 end:0x80637998
+	.ctors      start:0x8088F4D4 end:0x8088F4D8
+	.rodata     start:0x80898128 end:0x80898150
+	.data       start:0x808BE9F0 end:0x808BEAB8
+	.bss        start:0x809C1E50 end:0x809C1E58
+
+ui/SystemMessageGroup.cpp:
+	.text       start:0x80637998 end:0x80637AC4
+	.rodata     start:0x80898150 end:0x80898708
+
+ui/ctrl/TabControl.cpp:
+	.text       start:0x80637AC4 end:0x80638E88
+	.ctors      start:0x8088F4D8 end:0x8088F4DC
+	.rodata     start:0x80898708 end:0x80898820
+	.data       start:0x808BEAB8 end:0x808BEBD8
+	.bss        start:0x809C1E58 end:0x809C1E60
+
+ui/page/Other/GhostSelect.cpp:
+	.text       start:0x80638E88 end:0x8063A58C
+	.ctors      start:0x8088F4DC end:0x8088F4E0
+	.rodata     start:0x80898820 end:0x80898970
+	.data       start:0x808BEBD8 end:0x808BED40
+	.bss        start:0x809C1E60 end:0x809C1E68
+
+ui/page/Other/Title.cpp:
+	.text       start:0x8063A58C end:0x8063C3EC
+	.ctors      start:0x8088F4E0 end:0x8088F4E4
+	.rodata     start:0x80898970 end:0x80898BB0
+	.data       start:0x808BED40 end:0x808BEF48
+	.bss        start:0x809C1E68 end:0x809C1E80
+
+ui/ctrl/Animation.cpp:
+	.text       start:0x8063C3EC end:0x8063CE6C
+	.rodata     start:0x80898BB0 end:0x80898BD0
+	.data       start:0x808BEF48 end:0x808BEF78
+
+ui/UIControl.cpp:
+	.text       start:0x8063CE6C end:0x8063E954
+	.ctors      start:0x8088F4E4 end:0x8088F4E8
+	.rodata     start:0x80898BD0 end:0x80898C18
+	.data       start:0x808BEF78 end:0x808BF088
+	.bss        start:0x809C1E80 end:0x809C1E90
+
+ui/ctrl/UpDownControl.cpp:
+	.text       start:0x8063E954 end:0x80642A50
+	.ctors      start:0x8088F4E8 end:0x8088F4EC
+	.rodata     start:0x80898C18 end:0x808990F8
+	.data       start:0x808BF088 end:0x808BF540
+	.bss        start:0x809C1E90 end:0x809C1EA8
+
+ui/page/Page80642A50.cpp:
+	.text       start:0x80642A50 end:0x80642AA0
+
+ui/page/Other/Votes.cpp:
+	.text       start:0x80642AA0 end:0x806446B8
+	.ctors      start:0x8088F4EC end:0x8088F4F0
+	.rodata     start:0x808990F8 end:0x80899280
+	.data       start:0x808BF540 end:0x808BF6B8
+	.bss        start:0x809C1EA8 end:0x809C1EB0
+
+ui/page/Other/WatchGhost.cpp:
+	.text       start:0x806446B8 end:0x806453E4
+	.ctors      start:0x8088F4F0 end:0x8088F4F4
+	.rodata     start:0x80899280 end:0x808992D0
+	.data       start:0x808BF6B8 end:0x808BF7D8
+	.bss        start:0x809C1EB0 end:0x809C1EB8
+
+ui/page/Other/WifiVSResults.cpp:
+	.text       start:0x806453E4 end:0x806467D4
+	.ctors      start:0x8088F4F4 end:0x8088F4F8
+	.rodata     start:0x808992D0 end:0x80899638
+	.data       start:0x808BF7D8 end:0x808BF8D0
+	.bss        start:0x809C1EB8 end:0x809C1EC8
+
+ui/page/ConnectPages.cpp:
+	.text       start:0x806467D4 end:0x80649470
+	.ctors      start:0x8088F4F8 end:0x8088F4FC
+	.rodata     start:0x80899638 end:0x80899748
+	.data       start:0x808BF8D0 end:0x808BFB38
+	.bss        start:0x809C1EC8 end:0x809C1ED8
+
+ui/page/Other/Disconnect.cpp:
+	.text       start:0x80649470 end:0x8064A0B0
+	.ctors      start:0x8088F4FC end:0x8088F500
+	.rodata     start:0x80899748 end:0x80899798
+	.data       start:0x808BFB38 end:0x808BFC18
+	.bss        start:0x809C1ED8 end:0x809C1EE0
+
+ui/page/LiveViewWaitingPage.cpp:
+	.text       start:0x8064A0B0 end:0x8064A3F4
+	.ctors      start:0x8088F500 end:0x8088F504
+	.rodata     start:0x80899798 end:0x80899820
+	.data       start:0x808BFC18 end:0x808BFC80
+	.bss        start:0x809C1EE0 end:0x809C1EE8
+
+ui/page/Other/VR.cpp:
+	.text       start:0x8064A3F4 end:0x8064AEF8
+	.ctors      start:0x8088F504 end:0x8088F508
+	.rodata     start:0x80899820 end:0x80899980
+	.data       start:0x808BFC80 end:0x808BFD80
+	.bss        start:0x809C1EE8 end:0x809C1EF0
+
+ui/page/OnlineMenuPages.cpp:
+	.text       start:0x8064AEF8 end:0x8064D834
+	.ctors      start:0x8088F508 end:0x8088F50C
+	.rodata     start:0x80899980 end:0x80899C18
+	.data       start:0x808BFD80 end:0x808C00A0
+	.bss        start:0x809C1EF0 end:0x809C1F08
+
+ui/page/RaceEndPages.cpp:
+	.text       start:0x8064D834 end:0x8064FBDC
+	.ctors      start:0x8088F50C end:0x8088F510
+	.rodata     start:0x80899C18 end:0x80899EF0
+	.data       start:0x808C00A0 end:0x808C0410
+	.bss        start:0x809C1F08 end:0x809C1F20
+
+ui/page/SelectStageManager.cpp:
+	.text       start:0x8064FBDC end:0x80651C00
+	.ctors      start:0x8088F510 end:0x8088F514
+	.rodata     start:0x80899EF0 end:0x80899EF8
+	.data       start:0x808C0410 end:0x808C0710
+	.bss        start:0x809C1F20 end:0x809C1F28
+
+ui/page/WipePage.cpp:
+	.text       start:0x80651C00 end:0x80652300
+	.ctors      start:0x8088F514 end:0x8088F518
+	.rodata     start:0x80899EF8 end:0x80899FD8
+	.data       start:0x808C0710 end:0x808C07B0
+	.bss        start:0x809C1F28 end:0x809C1F30
+
+ui/page/YesNoPage.cpp:
+	.text       start:0x80652300 end:0x80653208
+	.ctors      start:0x8088F518 end:0x8088F51C
+	.rodata     start:0x80899FD8 end:0x8089A180
+	.data       start:0x808C07B0 end:0x808C0960
+	.bss        start:0x809C1F30 end:0x809C1F50
+
+ui/page/YesNoPageData.cpp:
+	.rodata     start:0x8089A180 end:0x8089A188
+
 net/MiscPacketHandler.cpp:
-	.text       start:0x80653208 end:0x80655838
+	.text       start:0x80653208 end:0x80655B24
+	.rodata     start:0x8089A188 end:0x8089A190
 	.bss        start:0x809C1F50 end:0x809C1F58
 
 net/NetManager.cpp:
 	.text       start:0x80655B24 end:0x8065A24C
+	.rodata     start:0x8089A190 end:0x8089A1D0
 	.data       start:0x808C0960 end:0x808C0998
 	.bss        start:0x809C1F58 end:0x809C20E0
 
+net/packets/PacketHolder.cpp:
+	.text       start:0x8065A24C end:0x8065A4F8
+
+net/MatchMakingRange.cpp:
+	.text       start:0x8065A4F8 end:0x8065AA88
+	.rodata     start:0x8089A1D0 end:0x8089A1F8
+
+net/MatchMakingStrings.cpp:
+	.rodata     start:0x8089A1F8 end:0x8089A2A4
+
 net/packets/ROOM.cpp:
 	.text       start:0x8065AA88 end:0x8065B354
-	.bss        start:0x809C20E0 end:0x809C20F0
+	.bss        start:0x809C20E0 end:0x809C20E8
+
+net/FriendRoomManager.cpp:
+	.text       start:0x8065B354 end:0x8065B4E8
+	.bss        start:0x809C20E8 end:0x809C20F0
 
 net/packets/EVENT.cpp:
 	.text       start:0x8065B4E8 end:0x8065C0EC
@@ -195,84 +1152,1455 @@ net/packets/USER.cpp:
 	.text       start:0x80662778 end:0x80663194
 	.bss        start:0x809C2108 end:0x809C2110
 
+net/FriendManager.cpp:
+	.text       start:0x80663194 end:0x80663AA4
+	.bss        start:0x809C2110 end:0x809C2118
+
 net/packets/RACEHEADER1.cpp:
 	.text       start:0x80663AA4 end:0x80665538
 	.bss        start:0x809C2118 end:0x809C2120
 
-ObjKoopaFigure64.o:
+ui/page/CompetitionPages.cpp:
+	.text       start:0x80665538 end:0x80666768
+	.ctors      start:0x8088F51C end:0x8088F520
+	.rodata     start:0x8089A2C0 end:0x8089A3C8
+	.data       start:0x808C0998 end:0x808C0B18
+	.bss        start:0x809C2120 end:0x809C2130
+
+ui/page/WiiFriendPages.cpp:
+	.text       start:0x80666768 end:0x80668814
+	.ctors      start:0x8088F520 end:0x8088F524
+	.rodata     start:0x8089A3C8 end:0x8089A5E8
+	.data       start:0x808C0B18 end:0x808C0D58
+	.bss        start:0x809C2130 end:0x809C2140
+
+net/Nwc24Manager.cpp:
+	.text       start:0x80668814 end:0x80676990
+	.rodata     start:0x8089A5E8 end:0x8089AB78
+	.data       start:0x808C0D58 end:0x808C0E58
+	.bss        start:0x809C2140 end:0x809C2148
+
+net/Net80676990.cpp:
+	.text       start:0x80676990 end:0x806771F8
+
+net/StorageRequest.cpp:
+	.text       start:0x806771F8 end:0x8067866C
+	.rodata     start:0x8089AB78 end:0x8089AE58
+	.data       start:0x808C0E58 end:0x808C0E80
+
+net/Nwc24DlManager.cpp:
+	.text       start:0x8067866C end:0x8067906C
+	.rodata     start:0x8089AE58 end:0x8089AEC0
+	.data       start:0x808C0E80 end:0x808C0E88
+
+net/MessageScript.cpp:
+	.text       start:0x8067906C end:0x80679380
+	.rodata     start:0x8089AEC0 end:0x8089AEE0
+	.data       start:0x808C0E88 end:0x808C0E90
+
+net/RaceService.cpp:
+	.text       start:0x80679380 end:0x8067AC00
+	.rodata     start:0x8089AEE0 end:0x8089B760
+	.data       start:0x808C0E90 end:0x808C0E98
+	.bss        start:0x809C2148 end:0x809C21C8
+
+ui/page/Other/NetworkDownload.cpp:
+	.text       start:0x8067AC00 end:0x8067B318
+	.ctors      start:0x8088F524 end:0x8088F528
+	.rodata     start:0x8089B760 end:0x8089B768
+	.data       start:0x808C0E98 end:0x808C0F20
+	.bss        start:0x809C21C8 end:0x809C21D0
+
+effect/WhiteFog.cpp:
+	.text       start:0x8067B318 end:0x8067B4C8
+	.rodata     start:0x8089B768 end:0x8089B778
+	.data       start:0x808C0F20 end:0x808C0F30
+
+effect/EffectsMgr.cpp:
+	.text       start:0x8067B4C8 end:0x8067E280
+	.rodata     start:0x8089B778 end:0x8089D1B8
+	.data       start:0x808C0F30 end:0x808C0F50
+	.bss        start:0x809C21D0 end:0x809C21E0
+
+geo/obj/ObjFlamePole.cpp:
+	.text       start:0x8067E280 end:0x80681828
+	.rodata     start:0x8089D1B8 end:0x8089D2F0
+	.data       start:0x808C0F50 end:0x808C1310
+	.bss        start:0x809C21E0 end:0x809C21E8
+
+geo/obj/ObjKclGrid.cpp:
+	.text       start:0x80681828 end:0x80686F84
+	.rodata     start:0x8089D2F0 end:0x8089D330
+	.data       start:0x808C1310 end:0x808C1438
+
+geo/obj/ObjSandcone.cpp:
+	.text       start:0x80686F84 end:0x80687E24
+	.rodata     start:0x8089D330 end:0x8089D388
+	.data       start:0x808C1438 end:0x808C15E0
+	.bss        start:0x809C21E8 end:0x809C21F0
+
+geo/obj/ObjGndSphere.cpp:
+	.text       start:0x80687E24 end:0x806882A0
+	.rodata     start:0x8089D388 end:0x8089D3B8
+	.data       start:0x808C15E0 end:0x808C1708
+
+geo/obj/ObjGndTrapezoid.cpp:
+	.text       start:0x806882A0 end:0x8068B750
+	.rodata     start:0x8089D3B8 end:0x8089D408
+	.data       start:0x808C1708 end:0x808C18F8
+
+geo/obj/ObjKclMesh.cpp:
+	.text       start:0x8068B750 end:0x8068B984
+	.rodata     start:0x8089D408 end:0x8089D420
+	.data       start:0x808C18F8 end:0x808C1A20
+
+geo/obj/ObjGndWave1.cpp:
+	.text       start:0x8068B984 end:0x8068BDCC
+	.rodata     start:0x8089D420 end:0x8089D458
+	.data       start:0x808C1A20 end:0x808C1B48
+
+geo/obj/ObjGndWave2.cpp:
+	.text       start:0x8068BDCC end:0x8068C234
+	.rodata     start:0x8089D458 end:0x8089D498
+	.data       start:0x808C1B48 end:0x808C1C70
+
+geo/obj/ObjGndWave3.cpp:
+	.text       start:0x8068C234 end:0x8068C9D8
+	.rodata     start:0x8089D498 end:0x8089D4E8
+	.data       start:0x808C1C70 end:0x808C1D98
+
+geo/obj/ObjGndWave4.cpp:
+	.text       start:0x8068C9D8 end:0x8068CEDC
+	.rodata     start:0x8089D4E8 end:0x8089D520
+	.data       start:0x808C1D98 end:0x808C1EC0
+
+effect/ItemEffects.cpp:
+	.text       start:0x8068CEDC end:0x8068DF98
+	.rodata     start:0x8089D520 end:0x8089D6A0
+	.data       start:0x808C1EC0 end:0x808C1ED0
+
+effect/EffectsPlayer.cpp:
+	.text       start:0x8068DF98 end:0x806B38A8
+	.rodata     start:0x8089D6A0 end:0x8089F0D8
+	.data       start:0x808C1ED0 end:0x808C1F70
+
+geo/obj/ObjectMath.cpp:
+	.text       start:0x806B38A8 end:0x806B5C80
+	.rodata     start:0x8089F0D8 end:0x8089F128
+
+geo/ObjBasabasa.cpp:
+	.text       start:0x806B5C80 end:0x806B7710
+	.rodata     start:0x8089F128 end:0x8089F188
+	.data       start:0x808C1F70 end:0x808C21CC
+	.bss        start:0x809C21F8 end:0x809C2210
+
+geo/ObjCarA.cpp:
+	.text       start:0x806B7710 end:0x806B8F94
+	.rodata     start:0x8089F188 end:0x8089F208
+	.data       start:0x808C2200 end:0x808C2378
+	.bss        start:0x809C2210 end:0x809C2238
+
+geo/ObjChoropu.cpp:
+	.text       start:0x806B8F94 end:0x806BBEC0
+	.rodata     start:0x8089F208 end:0x8089F328
+	.data       start:0x808C2378 end:0x808C2710
+	.bss        start:0x809C2238 end:0x809C2240
+
+geo/ObjCow.cpp:
+	.text       start:0x806BBEC0 end:0x806BF4C8
+	.rodata     start:0x8089F328 end:0x8089F408
+	.data       start:0x808C2710 end:0x808C2BE0
+
+geo/ObjCruiser.cpp:
+	.text       start:0x806BF4C8 end:0x806BF7FC
+	.rodata     start:0x8089F408 end:0x8089F440
+	.data       start:0x808C2BE0 end:0x808C2DC0
+
+geo/ObjDemoEf.cpp:
+	.text       start:0x806BF7FC end:0x806BF958
+	.rodata     start:0x8089F440 end:0x8089F468
+	.data       start:0x808C2DC0 end:0x808C2EB0
+
+geo/ObjKamifubuki.cpp:
+	.text       start:0x806BF958 end:0x806BFB14
+	.rodata     start:0x8089F468 end:0x8089F4A8
+	.data       start:0x808C2EB0 end:0x808C2FA0
+
+geo/ObjCannon.cpp:
+	.text       start:0x806BFB14 end:0x806C050C
+	.rodata     start:0x8089F4A8 end:0x8089F5A0
+	.data       start:0x808C2FA0 end:0x808C3090
+	.bss        start:0x809C2248 end:0x809C2250
+
+geo/ObjEffectSpawner.cpp:
+	.text       start:0x806C050C end:0x806C085C
+	.rodata     start:0x8089F5A0 end:0x8089F5D0
+	.data       start:0x808C3090 end:0x808C3180
+
+geo/ObjLeafEffect.cpp:
+	.text       start:0x806C085C end:0x806C0D18
+	.rodata     start:0x8089F5D0 end:0x8089F640
+	.data       start:0x808C3180 end:0x808C3270
+
+geo/ObjFireSnake.cpp:
+	.text       start:0x806C0D18 end:0x806C2B70
+	.rodata     start:0x8089F640 end:0x8089F700
+	.data       start:0x808C3270 end:0x808C3828
+
+geo/ObjFireSnakeV.cpp:
+	.text       start:0x806C2B70 end:0x806C35A8
+	.rodata     start:0x8089F700 end:0x8089F758
+	.data       start:0x808C3828 end:0x808C3960
+
+geo/ObjFlag.cpp:
+	.text       start:0x806C35A8 end:0x806C3944
+	.rodata     start:0x8089F758 end:0x8089F780
+	.data       start:0x808C3960 end:0x808C3A50
+
+geo/ObjFlagBlend.cpp:
+	.text       start:0x806C3944 end:0x806C3AA4
+	.rodata     start:0x8089F780 end:0x8089F7B8
+	.data       start:0x808C3A50 end:0x808C3B40
+
+geo/ObjFlamePoleV.cpp:
+	.text       start:0x806C3AA4 end:0x806C48A8
+	.rodata     start:0x8089F7B8 end:0x8089F898
+	.data       start:0x808C3B40 end:0x808C3D90
+
+geo/ObjFlash.cpp:
+	.text       start:0x806C48A8 end:0x806C4ED4
+	.rodata     start:0x8089F898 end:0x8089F97C
+	.data       start:0x808C3D90 end:0x808C3E80
+
+geo/ObjHwanwan.cpp:
+	.text       start:0x806C4ED4 end:0x806C6B44
+	.rodata     start:0x8089F988 end:0x8089F9E8
+	.data       start:0x808C3E80 end:0x808C4308
+	.bss        start:0x809C2250 end:0x809C2258
+
+geo/ObjHanachan.cpp:
+	.text       start:0x806C6B44 end:0x806CCE90
+	.rodata     start:0x8089F9E8 end:0x8089FC38
+	.data       start:0x808C4308 end:0x808C48E8
+	.bss        start:0x809C2258 end:0x809C2268
+
+geo/ObjBossHanachan.cpp:
+	.text       start:0x806CCE90 end:0x806CE828
+	.rodata     start:0x8089FC38 end:0x8089FCD8
+	.data       start:0x808C48E8 end:0x808C4A08
+
+geo/ObjHeyho.cpp:
+	.text       start:0x806CE828 end:0x806D02C4
+	.rodata     start:0x8089FCD8 end:0x8089FD68
+	.data       start:0x808C4A08 end:0x808C4B70
+
+geo/ObjHeyhoData.cpp:
+	.data       start:0x808C4B70 end:0x808C4BA8
+
+geo/ObjHeyhoBall.cpp:
+	.text       start:0x806D02C4 end:0x806D18FC
+	.rodata     start:0x8089FD68 end:0x8089FE40
+	.data       start:0x808C4BA8 end:0x808C4F28
+	.bss        start:0x809C2268 end:0x809C2270
+
+geo/ObjHeyhoShip.cpp:
+	.text       start:0x806D18FC end:0x806D2368
+	.rodata     start:0x8089FE40 end:0x8089FEA0
+	.data       start:0x808C4F28 end:0x808C5108
+
+geo/HeyhoShipManager.cpp:
+	.text       start:0x806D2368 end:0x806D2908
+	.rodata     start:0x8089FEA0 end:0x8089FEF0
+	.data       start:0x808C5108 end:0x808C51F8
+
+geo/ObjHighwayManager.cpp:
+	.text       start:0x806D2908 end:0x806D5C74
+	.rodata     start:0x8089FEF0 end:0x808A0070
+	.data       start:0x808C51F8 end:0x808C5748
+
+geo/ObjEnvKarehaUp.cpp:
+	.text       start:0x806D5C74 end:0x806D5EE4
+	.rodata     start:0x808A0070 end:0x808A0098
+	.data       start:0x808C5748 end:0x808C5838
+
+geo/ObjHighwayCar.cpp:
+	.text       start:0x806D5EE4 end:0x806DA914
+	.rodata     start:0x808A0098 end:0x808A0340
+	.data       start:0x808C5838 end:0x808C5C78
+	.bss        start:0x809C2270 end:0x809C2278
+
+geo/ObjKoopaFigure64.cpp:
 	.text       start:0x806DA914 end:0x806DB184
+	.rodata     start:0x808A0340 end:0x808A0378
+	.data       start:0x808C5C78 end:0x808C5D70
+	.bss        start:0x809C2278 end:0x809C2280
 
-ObjKuribo.o:
+geo/ObjKuribo.cpp:
 	.text       start:0x806DB184 end:0x806DD2D8
+	.rodata     start:0x808A0378 end:0x808A03E8
+	.data       start:0x808C5D70 end:0x808C5F18
 
-ObjFloat.o:
+geo/ObjBalloon.cpp:
 	.text       start:0x806DD2D8 end:0x806DD934
+	.rodata     start:0x808A03E8 end:0x808A0458
+	.data       start:0x808C5F18 end:0x808C6008
 
-ObjOilSFC.o:
+geo/ObjOilSFC.cpp:
 	.text       start:0x806DD934 end:0x806DDA84
+	.rodata     start:0x808A0458 end:0x808A0468
+	.data       start:0x808C6008 end:0x808C60F8
 
-MapObjSniper.o:
+geo/MapObjSniper.cpp:
 	.text       start:0x806DDA84 end:0x806DDCB0
+	.rodata     start:0x808A0468 end:0x808A0488
+	.data       start:0x808C60F8 end:0x808C61E8
 
-ObjSound.o:
+geo/ObjSound.cpp:
 	.text       start:0x806DDCB0 end:0x806DDDD8
+	.rodata     start:0x808A0488 end:0x808A0498
+	.data       start:0x808C61E8 end:0x808C62D8
 
-ObjSunDS.o:
+geo/ObjSunDS.cpp:
 	.text       start:0x806DDDD8 end:0x806DE624
+	.rodata     start:0x808A0498 end:0x808A04E0
+	.data       start:0x808C62D8 end:0x808C6420
 
-ObjSunDSManager.o:
+geo/ObjSunDSManager.cpp:
 	.text       start:0x806DE624 end:0x806DE7FC
+	.rodata     start:0x808A04E0 end:0x808A0510
+	.data       start:0x808C6420 end:0x808C6510
 
-ObjTaimatsu.o:
+geo/ObjTaimatsu.cpp:
 	.text       start:0x806DE7FC end:0x806DEB40
+	.rodata     start:0x808A0510 end:0x808A0540
+	.data       start:0x808C6510 end:0x808C6600
+	.bss        start:0x809C2280 end:0x809C2288
+
+geo/ObjTruckChimSmk.cpp:
+	.text       start:0x806DEB40 end:0x806DF7D0
+	.rodata     start:0x808A0540 end:0x808A05F0
+	.data       start:0x808C6600 end:0x808C66F8
+
+geo/ObjTruckChimSmkW.cpp:
+	.text       start:0x806DF7D0 end:0x806DFD14
+	.rodata     start:0x808A05F0 end:0x808A0670
+	.data       start:0x808C66F8 end:0x808C67E8
+
+geo/ObjTruckWagon.cpp:
+	.text       start:0x806DFD14 end:0x806E2904
+	.rodata     start:0x808A0670 end:0x808A0798
+	.data       start:0x808C67E8 end:0x808C6D20
+
+geo/ObjVolcanoBall.cpp:
+	.text       start:0x806E2904 end:0x806E3A8C
+	.rodata     start:0x808A0798 end:0x808A0838
+	.data       start:0x808C6D20 end:0x808C6F68
+
+geo/ObjVolsmk.cpp:
+	.text       start:0x806E3A8C end:0x806E3E20
+	.rodata     start:0x808A0838 end:0x808A0870
+	.data       start:0x808C6F68 end:0x808C7058
+
+geo/ObjWanwan.cpp:
+	.text       start:0x806E3E20 end:0x806E95B0
+	.rodata     start:0x808A0870 end:0x808A09D0
+	.data       start:0x808C7058 end:0x808C7528
+	.bss        start:0x809C2298 end:0x809C22B0
+
+effect/Effect806E95B0.cpp:
+	.text       start:0x806E95B0 end:0x806EC7C8
+	.rodata     start:0x808A09D0 end:0x808A0AA0
+	.data       start:0x808C7528 end:0x808C7668
+
+effect/EffectsMenus.cpp:
+	.text       start:0x806EC7C8 end:0x806EC9A4
+	.rodata     start:0x808A0AA0 end:0x808A0AF0
+	.data       start:0x808C7668 end:0x808C7678
+
+field/Rail.cpp:
+	.text       start:0x806EC9A4 end:0x806ED57C
+	.rodata     start:0x808A0AF0 end:0x808A0B10
+	.data       start:0x808C7678 end:0x808C76D8
+
+field/RailSpline.cpp:
+	.text       start:0x806ED57C end:0x806EF9B4
+	.rodata     start:0x808A0B10 end:0x808A0B48
+	.data       start:0x808C76D8 end:0x808C7738
+
+field/RailLine.cpp:
+	.text       start:0x806EF9B4 end:0x806F09C8
+	.rodata     start:0x808A0B48 end:0x808A0B58
+	.data       start:0x808C7738 end:0x808C7798
+
+field/RailManager.cpp:
+	.text       start:0x806F09C8 end:0x806F1194
+	.rodata     start:0x808A0B58 end:0x808A0B60
+	.data       start:0x808C7798 end:0x808C77A8
+	.bss        start:0x809C22B0 end:0x809C22B8
+
+geo/HanachanChain.cpp:
+	.text       start:0x806F1194 end:0x806F62FC
+	.rodata     start:0x808A0B60 end:0x808A0BA0
+	.data       start:0x808C77A8 end:0x808C77D8
+	.bss        start:0x809C22B8 end:0x809C22D0
+
+sound/Snd3DCalc.cpp:
+	.text       start:0x806F62FC end:0x806F7698
+	.ctors      start:0x8088F528 end:0x8088F52C
+	.rodata     start:0x808A0BA0 end:0x808A0E98
+	.data       start:0x808C77D8 end:0x808C7860
+	.bss        start:0x809C22D0 end:0x809C2320
+
+effect/Effect806F7698.cpp:
+	.text       start:0x806F7698 end:0x806F7D58
+	.rodata     start:0x808A0E98 end:0x808A0ED0
+
+effect/Effect806F7D58.cpp:
+	.text       start:0x806F7D58 end:0x806F8220
+	.data       start:0x808C7860 end:0x808C7870
+	.bss        start:0x809C2320 end:0x809C2328
+
+sound/SinglePlayer.cpp:
+	.text       start:0x806F8220 end:0x806FAE60
+	.rodata     start:0x808A0ED0 end:0x808A10F8
+	.data       start:0x808C7870 end:0x808C78F8
+
+sound/RaceAmbienceMgr.cpp:
+	.text       start:0x806FAE60 end:0x806FB720
+	.rodata     start:0x808A10F8 end:0x808A1360
+
+sound/RaceAmbience.cpp:
+	.text       start:0x806FB720 end:0x806FDAE4
+	.rodata     start:0x808A1360 end:0x808A13B0
+	.data       start:0x808C78F8 end:0x808C79F0
+	.bss        start:0x809C2338 end:0x809C2350
+
+effect/Effect806FDAE4.cpp:
+	.text       start:0x806FDAE4 end:0x806FE294
+	.rodata     start:0x808A13B0 end:0x808A13C0
+	.data       start:0x808C79F0 end:0x808C7A28
+	.bss        start:0x809C2350 end:0x809C2358
+
+sound/ReverbMgr.cpp:
+	.text       start:0x806FE294 end:0x806FE9E0
+	.rodata     start:0x808A13C0 end:0x808A13D8
+	.data       start:0x808C7A28 end:0x808C7A98
+
+sound/FileManager.cpp:
+	.text       start:0x806FE9E0 end:0x806FF6C8
+	.ctors      start:0x8088F52C end:0x8088F530
+	.rodata     start:0x808A13D8 end:0x808A1468
+	.data       start:0x808C7A98 end:0x808C7AF0
+	.bss        start:0x809C2360 end:0x809C2380
+
+effect/Effect806FF6C8.cpp:
+	.text       start:0x806FF6C8 end:0x807000D4
+	.rodata     start:0x808A1638 end:0x808A1690
+	.data       start:0x808C7AF0 end:0x808C7B00
+	.bss        start:0x809C2380 end:0x809C2698
+
+sound/GroupBankRequester.cpp:
+	.text       start:0x807000D4 end:0x80700230
+
+driver/Driver80700230.cpp:
+	.text       start:0x80700230 end:0x80700440
+
+system/StaticRCtor1F008C.cpp:
+	.text       start:0x80700440 end:0x80700460
+	.ctors      start:0x8088F530 end:0x8088F534
+
+driver/Driver80700460.cpp:
+	.text       start:0x80700460 end:0x80700814
+	.rodata     start:0x808A1698 end:0x808A16A8
+	.data       start:0x808C7B00 end:0x808C8020
+
+driver/Driver80700814.cpp:
+	.text       start:0x80700814 end:0x80700B80
+
+driver/Driver80700B80.cpp:
+	.text       start:0x80700B80 end:0x80701018
+
+driver/Driver80701018.cpp:
+	.text       start:0x80701018 end:0x80701380
+
+driver/Driver80701380.cpp:
+	.text       start:0x80701380 end:0x807017F8
+
+driver/Driver807017F8.cpp:
+	.text       start:0x807017F8 end:0x80702280
+
+driver/Driver80702280.cpp:
+	.text       start:0x80702280 end:0x80702598
+
+driver/Driver80702598.cpp:
+	.text       start:0x80702598 end:0x807025C8
+
+driver/Driver807025C8.cpp:
+	.text       start:0x807025C8 end:0x80702608
+
+driver/Driver80702608.cpp:
+	.text       start:0x80702608 end:0x80702678
+
+sound/LinkedRaceActor.cpp:
+	.text       start:0x80702678 end:0x807029F0
+	.data       start:0x808C8020 end:0x808C8088
+
+driver/Driver807029F0.cpp:
+	.text       start:0x807029F0 end:0x807030A4
+	.data       start:0x808C8088 end:0x808C81C8
+
+driver/ItemSoundActorTables.cpp:
+	.data       start:0x808C81C8 end:0x808C8748
+
+driver/Driver807030A4.cpp:
+	.text       start:0x807030A4 end:0x80703FB0
+
+driver/Driver80703FB0.cpp:
+	.text       start:0x80703FB0 end:0x807040DC
+
+driver/Driver807040DC.cpp:
+	.text       start:0x807040DC end:0x807042E8
+
+driver/Driver807042E8.cpp:
+	.text       start:0x807042E8 end:0x80704D80
+
+driver/Driver80704D80.cpp:
+	.text       start:0x80704D80 end:0x80704F7C
+
+driver/Driver80704F7C.cpp:
+	.text       start:0x80704F7C end:0x80705404
+
+sound/GessoActor.cpp:
+	.text       start:0x80705404 end:0x80705468
+
+sound/Actor2.cpp:
+	.text       start:0x80705468 end:0x80706F3C
+
+driver/Driver80706F3C.cpp:
+	.text       start:0x80706F3C end:0x80707094
+
+driver/Driver80707094.cpp:
+	.text       start:0x80707094 end:0x80707114
+
+driver/Driver80707114.cpp:
+	.text       start:0x80707114 end:0x80707154
+
+driver/Driver80707154.cpp:
+	.text       start:0x80707154 end:0x807071D4
+
+driver/Driver807071D4.cpp:
+	.text       start:0x807071D4 end:0x8070722C
+
+sound/KartActor.cpp:
+	.text       start:0x8070722C end:0x8070CA10
+	.rodata     start:0x808A16E0 end:0x808A1778
+	.data       start:0x808C8748 end:0x808C8B88
+
+sound/KartActorSounds.cpp:
+	.rodata     start:0x808A1778 end:0x808A1CF8
+
+system/StaticRCtor1FC65C.cpp:
+	.text       start:0x8070CA10 end:0x8070CA14
+	.ctors      start:0x8088F534 end:0x8088F538
+
+driver/Driver8070CA14.cpp:
+	.text       start:0x8070CA14 end:0x8070CA8C
+
+driver/Driver8070CA8C.cpp:
+	.text       start:0x8070CA8C end:0x8070CC08
+	.data       start:0x808C8B88 end:0x808C8CB8
+
+driver/Driver8070CC08.cpp:
+	.text       start:0x8070CC08 end:0x8070E778
+	.rodata     start:0x808A1CF8 end:0x808A1D38
+
+driver/Driver8070E778.cpp:
+	.text       start:0x8070E778 end:0x8070E7B8
+
+sound/CourseSoundActor.cpp:
+	.text       start:0x8070E7B8 end:0x8070EEC8
+	.rodata     start:0x808A1D38 end:0x808A1D48
+	.data       start:0x808C8CB8 end:0x808C8F90
+
+sound/PlayersVolumeMgr.cpp:
+	.text       start:0x8070EEC8 end:0x8070F85C
+	.rodata     start:0x808A1D48 end:0x808A1D80
+	.data       start:0x808C8F90 end:0x808C8FA0
+
+system/StaticRCtor1FF4A8.cpp:
+	.text       start:0x8070F85C end:0x8070F87C
+	.ctors      start:0x8088F538 end:0x8088F53C
+
+driver/Driver8070F87C.cpp:
+	.text       start:0x8070F87C end:0x8070FC98
+	.data       start:0x808C8FA0 end:0x808C8FB0
+
+driver/Driver8070FC98.cpp:
+	.text       start:0x8070FC98 end:0x8070FD10
+
+driver/Driver8070FD10.cpp:
+	.text       start:0x8070FD10 end:0x80710340
+	.rodata     start:0x808A1D80 end:0x808A1E90
+
+driver/Driver80710340.cpp:
+	.text       start:0x80710340 end:0x80710A00
+
+driver/Driver80710A00.cpp:
+	.text       start:0x80710A00 end:0x80711A0C
+
+driver/Driver80711A0C.cpp:
+	.text       start:0x80711A0C end:0x80712B58
+	.data       start:0x808C8FB0 end:0x808C9018
+
+driver/Driver80712B58.cpp:
+	.text       start:0x80712B58 end:0x80713890
+	.rodata     start:0x808A1E90 end:0x808A1F18
+
+system/StaticRCtor2034DC.cpp:
+	.text       start:0x80713890 end:0x807138D0
+	.ctors      start:0x8088F53C end:0x8088F540
+	.bss        start:0x809C27F8 end:0x809C2818
+
+driver/Driver807138D0.cpp:
+	.text       start:0x807138D0 end:0x807141EC
+	.rodata     start:0x808A1F18 end:0x808A1F20
+	.bss        start:0x809C2818 end:0x809C2820
+
+sound/RSARPlayer.cpp:
+	.text       start:0x807141EC end:0x80716D68
+	.ctors      start:0x8088F540 end:0x8088F544
+	.rodata     start:0x808A1F20 end:0x808A1F68
+	.data       start:0x808C9018 end:0x808C9118
+	.bss        start:0x809C2820 end:0x809C2858
+
+driver/Driver80716E2C.cpp:
+	.text       start:0x80716D68 end:0x807177D4
+	.rodata     start:0x808A1F68 end:0x808A1FF0
+	.data       start:0x808C9118 end:0x808C91E0
+
+driver/Driver807177D4.cpp:
+	.text       start:0x807177D4 end:0x80717BB0
+
+system/StaticRCtor2077FC.cpp:
+	.text       start:0x80717BB0 end:0x80717BD0
+	.ctors      start:0x8088F544 end:0x8088F548
+
+driver/Driver80717BD0.cpp:
+	.text       start:0x80717BD0 end:0x80717C40
+
+driver/Driver80717C40.cpp:
+	.text       start:0x80717C40 end:0x80717D08
+
+sound/Track.cpp:
+	.text       start:0x80717D08 end:0x80717E34
+	.rodata     start:0x808A1FF0 end:0x808A1FF8
+	.data       start:0x808C91E0 end:0x808C91F0
+
+sound/EchoMgr.cpp:
+	.text       start:0x80717E34 end:0x807182E8
+	.rodata     start:0x808A1FF8 end:0x808A2000
+	.data       start:0x808C91F0 end:0x808C9200
+
+sound/AudioManagerSub_80717E34.cpp:
+	.text       start:0x807182E8 end:0x8071B808
+	.rodata     start:0x808A2000 end:0x808A2050
+	.data       start:0x808C9200 end:0x808C9428
+
+driver/Driver8071B808.cpp:
+	.text       start:0x8071B808 end:0x8071B86C
+	.bss        start:0x809C28B0 end:0x809C28B8
+
+sound/MotionControllerSub.cpp:
+	.text       start:0x8071B86C end:0x8071D5A0
+	.rodata     start:0x808A2050 end:0x808A2080
+	.data       start:0x808C9428 end:0x808C94A0
+
+sound/MotionBuffer.cpp:
+	.text       start:0x8071D5A0 end:0x8071E1D8
+	.rodata     start:0x808A2080 end:0x808A20B8
+	.data       start:0x808C94A0 end:0x808C94B0
+
+race/LakituManager.cpp:
+	.text       start:0x8071E1D8 end:0x8071E9B4
+	.data       start:0x808C94B0 end:0x808C94C8
+
+race/LakituMovement.cpp:
+	.text       start:0x8071E9B4 end:0x80720F44
+	.ctors      start:0x8088F548 end:0x8088F54C
+	.rodata     start:0x808A20B8 end:0x808A20F8
+	.data       start:0x808C94C8 end:0x808C9558
+	.bss        start:0x809C28C0 end:0x809C2908
+
+race/LakituPlayer.cpp:
+	.text       start:0x80720F44 end:0x807259E4
+	.ctors      start:0x8088F54C end:0x8088F550
+	.rodata     start:0x808A20F8 end:0x808A2190
+	.data       start:0x808C9558 end:0x808C9838
+	.bss        start:0x809C2908 end:0x809C2B00
+
+race/LakituActions.cpp:
+	.text       start:0x807259E4 end:0x80725FDC
+	.rodata     start:0x808A2190 end:0x808A23B0
+	.data       start:0x808C9838 end:0x808C98C8
 
 enemy/AI.cpp:
 	.text       start:0x80725FDC end:0x80726560
-	.rodata     start:0x808A23B0 end:0x808A23BC
+	.rodata     start:0x808A23B0 end:0x808A23C0
 	.data       start:0x808C98C8 end:0x808C98E8
+
+driver/Driver80726560.cpp:
+	.text       start:0x80726560 end:0x80726574
+
+enemy/AIAutoSteer.cpp:
+	.text       start:0x80726574 end:0x80727788
+	.rodata     start:0x808A23C0 end:0x808A23D8
+	.data       start:0x808C98E8 end:0x808C9A40
+	.bss        start:0x809C2B00 end:0x809C2B38
+
+enemy/AIBattleTeams.cpp:
+	.text       start:0x80727788 end:0x8072868C
+	.rodata     start:0x808A23D8 end:0x808A2498
+	.data       start:0x808C9A40 end:0x808C9BB0
+	.bss        start:0x809C2B38 end:0x809C2B50
+
+enemy/AIBattleSearch.cpp:
+	.text       start:0x8072868C end:0x80729350
+	.rodata     start:0x808A24A0 end:0x808A2540
+	.data       start:0x808C9BB0 end:0x808C9C08
+
+enemy/AIBlockLine.cpp:
+	.text       start:0x80729350 end:0x80729D74
+	.rodata     start:0x808A2540 end:0x808A2548
+	.data       start:0x808C9C08 end:0x808C9CE0
+	.bss        start:0x809C2B50 end:0x809C2B58
+
+driver/Driver80729D74.cpp:
+	.text       start:0x80729D74 end:0x80729D9C
+
+enemy/AIControlBase.cpp:
+	.text       start:0x80729D9C end:0x8072A8AC
+	.rodata     start:0x808A2548 end:0x808A2558
+	.data       start:0x808C9CE0 end:0x808C9D88
+
+enemy/AIControlBattle.cpp:
+	.text       start:0x8072A8AC end:0x8072DFD0
+	.rodata     start:0x808A2558 end:0x808A2630
+	.data       start:0x808C9D88 end:0x808CA230
+	.bss        start:0x809C2B58 end:0x809C2BA0
 
 enemy/AIControlDemo.cpp:
 	.text       start:0x8072DFD0 end:0x8072E7E0
 	.rodata     start:0x808A2630 end:0x808A2640
 	.data       start:0x808CA230 end:0x808CA390
 
-enemy/AIItem.cpp:
-	.text       start:0x807333C8 end:0x8073529C
-	.data       start:0x808CA870 end:0x808CAA50
+enemy/AIControlSub.cpp:
+	.text       start:0x8072E7E0 end:0x80730198
+	.ctors      start:0x8088F550 end:0x8088F554
+	.rodata     start:0x808A2640 end:0x808A2670
+	.data       start:0x808CA390 end:0x808CA568
+	.bss        start:0x809C2BA0 end:0x809C2BD8
+
+enemy/CPUDrivingRace.cpp:
+	.text       start:0x80730198 end:0x80730B40
+	.rodata     start:0x808A2670 end:0x808A2688
+	.data       start:0x808CA568 end:0x808CA638
+	.bss        start:0x809C2BD8 end:0x809C2BE0
+
+enemy/DriftDrive.cpp:
+	.text       start:0x80730B40 end:0x80731960
+	.rodata     start:0x808A2688 end:0x808A26A8
+	.data       start:0x808CA638 end:0x808CA690
+
+enemy/AIEngine.cpp:
+	.text       start:0x80731960 end:0x807331B4
+	.rodata     start:0x808A26A8 end:0x808A26B8
+	.data       start:0x808CA690 end:0x808CA7C0
+
+enemy/AIEngineBike.cpp:
+	.text       start:0x807331B4 end:0x807332A4
+	.data       start:0x808CA7C0 end:0x808CA818
+
+enemy/AIEngineKart.cpp:
+	.text       start:0x807332A4 end:0x807333C8
+	.data       start:0x808CA818 end:0x808CA870
+
+driver/Driver807333C8.cpp:
+	.text       start:0x807333C8 end:0x80733BC4
+	.data       start:0x808CA870 end:0x808CA948
+
+driver/Driver80733BC4.cpp:
+	.text       start:0x80733BC4 end:0x8073414C
+
+driver/Driver8073414C.cpp:
+	.text       start:0x8073414C end:0x80734674
+	.data       start:0x808CA948 end:0x808CA9B4
+
+driver/Driver80734674.cpp:
+	.text       start:0x80734674 end:0x807351DC
+
+driver/Driver807351DC.cpp:
+	.text       start:0x807351DC end:0x8073529C
 
 enemy/AITrickHandler.cpp:
 	.text       start:0x8073529C end:0x80735948
-	.rodata     start:0x808A26D0 end:0x808A26E8
-	.data       start:0x808CAA50 end:0x808CAAC0
+	.rodata     start:0x808A26B8 end:0x808A26E8
+	.data       start:0x808CAA50 end:0x808CAAB8
+
+driver/Driver80735948.cpp:
+	.text       start:0x80735948 end:0x80736AE4
+	.data       start:0x808CAAC0 end:0x808CACF8
+
+driver/Driver80736AE4.cpp:
+	.text       start:0x80736AE4 end:0x807373F8
+
+driver/Driver807373F8.cpp:
+	.text       start:0x807373F8 end:0x8073763C
+
+driver/Driver8073763C.cpp:
+	.text       start:0x8073763C end:0x80738558
+
+driver/Driver80738558.cpp:
+	.text       start:0x80738558 end:0x80738CF8
+	.data       start:0x808CACF8 end:0x808CAEC0
+	.bss        start:0x809C2BE0 end:0x809C2BE8
+
+driver/Driver80738CF8.cpp:
+	.text       start:0x80738CF8 end:0x80738DB8
+
+enemy/EnemyManager.cpp:
+	.text       start:0x80738DB8 end:0x80739D38
+	.rodata     start:0x808A26E8 end:0x808A2718
+	.data       start:0x808CAFC0 end:0x808CAFD8
+	.bss        start:0x809C2BE8 end:0x809C2BF0
+
+enemy/AIObjects.cpp:
+	.text       start:0x80739D38 end:0x8073AB68
+	.rodata     start:0x808A2718 end:0x808A2730
+	.data       start:0x808CAFD8 end:0x808CB008
+
+enemy/EnemyParams.cpp:
+	.text       start:0x8073AB68 end:0x8073B0F8
+	.rodata     start:0x808A2730 end:0x808A27B0
+	.data       start:0x808CB008 end:0x808CB018
+
+enemy/AIPathHandler.cpp:
+	.text       start:0x8073B0F8 end:0x8073C2C0
+	.rodata     start:0x808A27B0 end:0x808A27C0
+	.data       start:0x808CB018 end:0x808CB030
+
+enemy/AIPathManager.cpp:
+	.text       start:0x8073C2C0 end:0x8073C54C
+	.rodata     start:0x808A27C0 end:0x808A28A0
+	.data       start:0x808CB030 end:0x808CB040
+	.bss        start:0x809C2BF0 end:0x809C2C20
+
+enemy/ENPTController.cpp:
+	.text       start:0x8073C54C end:0x8073EDF0
+	.rodata     start:0x808A28A0 end:0x808A28C0
+	.data       start:0x808CB040 end:0x808CB240
+
+enemy/AIProbability.cpp:
+	.text       start:0x8073EDF0 end:0x8073F37C
+	.data       start:0x808CB240 end:0x808CB278
+
+enemy/AIRank.cpp:
+	.text       start:0x8073F37C end:0x80740CC8
+	.rodata     start:0x808A28C0 end:0x808A2918
+	.data       start:0x808CB278 end:0x808CB388
+	.bss        start:0x809C2C20 end:0x809C2C38
+
+enemy/EnemyOS.cpp:
+	.text       start:0x80740CC8 end:0x807437EC
+	.rodata     start:0x808A2918 end:0x808A2B40
+	.data       start:0x808CB388 end:0x808CB4F8
 
 enemy/AISpeed.cpp:
 	.text       start:0x807437EC end:0x80744730
 	.rodata     start:0x808A2B40 end:0x808A2B88
 	.data       start:0x808CB4F8 end:0x808CB5F0
 
+enemy/AIStuck.cpp:
+	.text       start:0x80744730 end:0x80745884
+	.rodata     start:0x808A2B88 end:0x808A2BB8
+	.data       start:0x808CB5F0 end:0x808CB6F8
+
+driver/Driver807459E4.cpp:
+	.text       start:0x80745884 end:0x80747154
+	.rodata     start:0x808A2BB8 end:0x808A2C04
+	.data       start:0x808CB6F8 end:0x808CB7C0
+
+field/obj/AwardSub1.cpp:
+	.text       start:0x80747154 end:0x80747198
+	.ctors      start:0x8088F554 end:0x8088F558
+	.bss        start:0x809C2C38 end:0x809C2C48
+
+geo/PoihanaBase.cpp:
+	.text       start:0x80747198 end:0x8074816C
+	.rodata     start:0x808A2C10 end:0x808A2C38
+	.data       start:0x808CB7C0 end:0x808CB900
+
+geo/ObjPoihana.cpp:
+	.text       start:0x8074816C end:0x8074AE2C
+	.rodata     start:0x808A2C38 end:0x808A2CD0
+	.data       start:0x808CB900 end:0x808CBC00
+
+enemy/AIControlState.cpp:
+	.text       start:0x8074AE2C end:0x8074B0AC
+	.data       start:0x808CBC00 end:0x808CBC48
+
+geo/obj/VectorProjection.cpp:
+	.text       start:0x8074B0AC end:0x8074B19C
+
+driver/Driver8074B19C.cpp:
+	.text       start:0x8074B19C end:0x8074C4A8
+	.rodata     start:0x808A2CD0 end:0x808A2CF8
+	.data       start:0x808CBC48 end:0x808CBCC0
+
+field/obj/AwardCupModel.cpp:
+	.text       start:0x8074C4A8 end:0x8074D5B8
+	.ctors      start:0x8088F558 end:0x8088F55C
+	.rodata     start:0x808A2CF8 end:0x808A2EE0
+	.data       start:0x808CBCC0 end:0x808CBD58
+	.bss        start:0x809C2C48 end:0x809C2C68
+
+field/obj/GlobeMgr.cpp:
+	.text       start:0x8074D5B8 end:0x80750AAC
+	.ctors      start:0x8088F55C end:0x8088F560
+	.rodata     start:0x808A2EE0 end:0x808A3230
+	.data       start:0x808CBD58 end:0x808CBE60
+	.bss        start:0x809C2C68 end:0x809C2CC0
+
+field/obj/GlobeMii.cpp:
+	.text       start:0x80750AAC end:0x807519C8
+	.ctors      start:0x8088F560 end:0x8088F564
+	.rodata     start:0x808A3230 end:0x808A32D8
+	.data       start:0x808CBE60 end:0x808CBEF0
+	.bss        start:0x809C2CC0 end:0x809C2CF0
+
+field/obj/GlobeMiiData.cpp:
+	.rodata     start:0x808A32D8 end:0x808A32E0
+
+geo/ObjAlarm.cpp:
+	.text       start:0x807519C8 end:0x80751C2C
+	.rodata     start:0x808A32E0 end:0x808A32F8
+	.data       start:0x808CBEF0 end:0x808CBFE0
+
+geo/ObjBGteresaSFC.cpp:
+	.text       start:0x80751C2C end:0x80752AB4
+	.rodata     start:0x808A32F8 end:0x808A3368
+	.data       start:0x808CBFE0 end:0x808CC120
+
+geo/ObjBTeresa.cpp:
+	.text       start:0x80752AB4 end:0x80754104
+	.rodata     start:0x808A3368 end:0x808A33E0
+	.data       start:0x808CC120 end:0x808CC490
+	.bss        start:0x809C2CF0 end:0x809C2CF8
+
+geo/ObjBegomanSpike.cpp:
+	.text       start:0x80754104 end:0x80758BDC
+	.rodata     start:0x808A33E0 end:0x808A35B8
+	.data       start:0x808CC490 end:0x808CC898
+
+geo/ObjSanboBig.cpp:
+	.text       start:0x80758BDC end:0x8075DB3C
+	.ctors      start:0x8088F564 end:0x8088F568
+	.rodata     start:0x808A35B8 end:0x808A3800
+	.data       start:0x808CC8D0 end:0x808CCF30
+	.bss        start:0x809C2CF8 end:0x809C2D18
+
+geo/ObjBoble.cpp:
+	.text       start:0x8075DB3C end:0x8075E78C
+	.rodata     start:0x808A3800 end:0x808A3868
+	.data       start:0x808CCF30 end:0x808CD020
+
+geo/ObjDemoJugemu.cpp:
+	.text       start:0x8075E78C end:0x8075EAFC
+	.rodata     start:0x808A3868 end:0x808A38A8
+	.data       start:0x808CD020 end:0x808CD110
+
+geo/ObjDossun.cpp:
+	.text       start:0x8075EAFC end:0x80764CC8
+	.rodata     start:0x808A38A8 end:0x808A3A80
+	.data       start:0x808CD110 end:0x808CD9C0
+
+geo/ObjEpropeller.cpp:
+	.text       start:0x80764CC8 end:0x80765C94
+	.rodata     start:0x808A3A80 end:0x808A3AC8
+	.data       start:0x808CD9C0 end:0x808CDAD0
+
+geo/ObjDKship64.cpp:
+	.text       start:0x80765C94 end:0x80766F4C
+	.ctors      start:0x8088F568 end:0x8088F56C
+	.rodata     start:0x808A3AC8 end:0x808A3B30
+	.data       start:0x808CDAD0 end:0x808CE008
+	.bss        start:0x809C2D18 end:0x809C2D60
+
+geo/ObjKarehayama.cpp:
+	.text       start:0x80766F4C end:0x807678F4
+	.rodata     start:0x808A3B30 end:0x808A3BC8
+	.data       start:0x808CE008 end:0x808CE140
+
+geo/ObjFireBar.cpp:
+	.text       start:0x807678F4 end:0x807689EC
+	.rodata     start:0x808A3BC8 end:0x808A3C20
+	.data       start:0x808CE140 end:0x808CE478
+
+geo/course/ObjHanabi.cpp:
+	.text       start:0x807689EC end:0x80768D20
+	.rodata     start:0x808A3C20 end:0x808A3C40
+	.data       start:0x808CE478 end:0x808CE568
+
+geo/ObjVeniceGondola.cpp:
+	.text       start:0x80768D20 end:0x807696CC
+	.ctors      start:0x8088F56C end:0x8088F570
+	.rodata     start:0x808A3C40 end:0x808A3CB0
+	.data       start:0x808CE568 end:0x808CE778
+	.bss        start:0x809C2D60 end:0x809C2D90
+
+geo/ObjHoneBall.cpp:
+	.text       start:0x807696CC end:0x8076C85C
+	.rodata     start:0x808A3CB0 end:0x808A3D98
+	.data       start:0x808CE778 end:0x808CEB70
+	.bss        start:0x809C2D90 end:0x809C2D98
+
+geo/course/ObjWItembox.cpp:
+	.text       start:0x8076C85C end:0x8076D044
+	.rodata     start:0x808A3D98 end:0x808A3DA8
+	.data       start:0x808CEB70 end:0x808CED78
+
+geo/ObjWItemboxline.cpp:
+	.text       start:0x8076D044 end:0x8076EBE0
+	.rodata     start:0x808A3DA8 end:0x808A3E28
+	.data       start:0x808CED78 end:0x808CF1A0
+
+geo/course/ObjItemDropper.cpp:
+	.text       start:0x8076EBE0 end:0x8076F2E0
+	.rodata     start:0x808A3E28 end:0x808A3E48
+	.data       start:0x808CF1A0 end:0x808CF2C8
+
+geo/ObjDKrockGC.cpp:
+	.text       start:0x8076F2E0 end:0x80770384
+	.rodata     start:0x808A3E48 end:0x808A3E98
+	.data       start:0x808CF2C8 end:0x808CF3C8
+
+geo/ObjKoopaBall.cpp:
+	.text       start:0x80770384 end:0x80771FB0
+	.rodata     start:0x808A3E98 end:0x808A3F80
+	.data       start:0x808CF3C8 end:0x808CF538
+
+geo/ObjKoopaFigure.cpp:
+	.text       start:0x80771FB0 end:0x80772704
+	.rodata     start:0x808A3F80 end:0x808A3FD8
+
+geo/ObjMiiSign.cpp:
+	.text       start:0x80772704 end:0x807730D4
+	.rodata     start:0x808A3FD8 end:0x808A4050
+	.data       start:0x808CF538 end:0x808CF8F0
+
+geo/ObjShMiiObj.cpp:
+	.text       start:0x807730D4 end:0x807736C8
+	.rodata     start:0x808A4050 end:0x808A4078
+	.bss        start:0x809C2DA0 end:0x809C2DB0
+
+geo/ObjMiiposter.cpp:
+	.text       start:0x807736C8 end:0x80773930
+	.rodata     start:0x808A4078 end:0x808A4098
+	.data       start:0x808CF8F0 end:0x808CF9E0
+
+geo/ObjMiiKanban.cpp:
+	.text       start:0x80773930 end:0x80773C5C
+	.rodata     start:0x808A4098 end:0x808A40B8
+	.data       start:0x808CF9E0 end:0x808CFAD0
+
+geo/ObjMonte.cpp:
+	.text       start:0x80773C5C end:0x807743A4
+	.rodata     start:0x808A40B8 end:0x808A40F0
+	.data       start:0x808CFAD0 end:0x808CFBC8
+
+geo/ObjPakkunF.cpp:
+	.text       start:0x807743A4 end:0x80775624
+	.ctors      start:0x8088F570 end:0x8088F574
+	.rodata     start:0x808A40F0 end:0x808A4170
+	.data       start:0x808CFBC8 end:0x808CFD48
+	.bss        start:0x809C2DB0 end:0x809C2DE0
+
+geo/ObjPenguin.cpp:
+	.text       start:0x80775624 end:0x80777564
+	.rodata     start:0x808A4170 end:0x808A4280
+	.data       start:0x808CFD48 end:0x808D0360
+
+geo/ObjPress.cpp:
+	.text       start:0x80777564 end:0x807787F0
+	.rodata     start:0x808A4280 end:0x808A4308
+	.data       start:0x808D0360 end:0x808D04C8
+
+geo/ObjPuchiPakkun.cpp:
+	.text       start:0x807787F0 end:0x8077902C
+	.rodata     start:0x808A4308 end:0x808A4340
+	.data       start:0x808D04C8 end:0x808D05C8
+
+geo/ObjRParasol.cpp:
+	.text       start:0x8077902C end:0x80779F3C
+	.rodata     start:0x808A4340 end:0x808A43A0
+	.data       start:0x808D05C8 end:0x808D06D0
+
+geo/ObjSanbo.cpp:
+	.text       start:0x80779F3C end:0x8077BD80
+	.rodata     start:0x808A43A0 end:0x808A4460
+	.data       start:0x808D06D0 end:0x808D0AE8
+
+geo/ObjSeagull.cpp:
+	.text       start:0x8077BD80 end:0x8077CEC8
+	.rodata     start:0x808A4460 end:0x808A4490
+
+geo/ObjSinItembox.cpp:
+	.text       start:0x8077CEC8 end:0x8077D27C
+	.rodata     start:0x808A4490 end:0x808A44B8
+	.data       start:0x808D0AE8 end:0x808D0FC0
+
+geo/course/ObjInseki.cpp:
+	.text       start:0x8077D27C end:0x8077D4E4
+	.rodata     start:0x808A44B8 end:0x808A44D0
+	.data       start:0x808D0FC0 end:0x808D10B0
+
+geo/course/ObjSteam.cpp:
+	.text       start:0x8077D4E4 end:0x8077D9D8
+	.rodata     start:0x808A44D0 end:0x808A44F0
+	.data       start:0x808D10B0 end:0x808D11A0
+
+geo/course/ObjFall.cpp:
+	.text       start:0x8077D9D8 end:0x8077DF24
+	.rodata     start:0x808A44F0 end:0x808A45A0
+	.data       start:0x808D11A0 end:0x808D1290
+
+geo/ObjWoodbox.cpp:
+	.text       start:0x8077DF24 end:0x8077EE80
+	.rodata     start:0x808A45A0 end:0x808A45D0
+	.data       start:0x808D1290 end:0x808D15E0
+
+driver/Driver8077EE80.cpp:
+	.text       start:0x8077EE80 end:0x8077F22C
+
+driver/Driver8078041C.cpp:
+	.text       start:0x8077F22C end:0x807829C8
+	.ctors      start:0x8088F574 end:0x8088F578
+	.rodata     start:0x808A45D0 end:0x808A47A8
+	.data       start:0x808D15E0 end:0x808D163C
+	.bss        start:0x809C2DF0 end:0x809C2EE8
+
+driver/Driver807829C8.cpp:
+	.text       start:0x807829C8 end:0x80782A2C
+	.data       start:0x808D16F8 end:0x808D1708
+
+driver/Driver807828B0.cpp:
+	.text       start:0x80782A2C end:0x807830F8
+
+driver/Driver807830F8.cpp:
+	.text       start:0x807830F8 end:0x80783254
+
+driver/Driver80783254.cpp:
+	.text       start:0x80783254 end:0x8078371C
+	.bss        start:0x809C2EE8 end:0x809C2EF0
+
+driver/Driver8078371C.cpp:
+	.text       start:0x8078371C end:0x80784640
+	.data       start:0x808D1708 end:0x808D17E8
+
+driver/Driver80784640.cpp:
+	.text       start:0x80784640 end:0x807854E0
+
+driver/Driver807854E0.cpp:
+	.text       start:0x807854E0 end:0x807854E4
+
 geo/BoxColManager.cpp:
-	.text       start:0x80786E60 end:0x80786ED0
+	.text       start:0x807854E4 end:0x80786ED0
+	.rodata     start:0x808A47E8 end:0x808A4800
+	.data       start:0x808D17E8 end:0x808D17F8
+	.bss        start:0x809C2EF0 end:0x809C2EF8
 
 geo/BoxColUnit.cpp:
-	.text       start:0x80786ED0 end:0x80786F98
+	.text       start:0x80786ED0 end:0x80786FC0
 	.rodata     start:0x808A4800 end:0x808A4808
+
+system/ClipInfoMgr.cpp:
+	.text       start:0x80786FC0 end:0x8078707C
+
+driver/Driver8078707C.cpp:
+	.text       start:0x8078707C end:0x80787690
+	.rodata     start:0x808A4808 end:0x808A4818
+	.data       start:0x808D17F8 end:0x808D1808
+	.bss        start:0x809C2EF8 end:0x809C2F00
+
+driver/Driver80787690.cpp:
+	.text       start:0x80787690 end:0x80787BD8
+
+driver/Driver80787BD8.cpp:
+	.text       start:0x80787BD8 end:0x80787D84
+
+model/AwardsMgr.cpp:
+	.text       start:0x80787D84 end:0x8078B5D0
+	.ctors      start:0x8088F578 end:0x8088F57C
+	.rodata     start:0x808A4820 end:0x808A4A80
+	.data       start:0x808D1808 end:0x808D1818
+	.bss        start:0x809C2F00 end:0x809C2F38
+
+race/IKParams.cpp:
+	.text       start:0x8078B5D0 end:0x8078C960
+	.rodata     start:0x808A4A80 end:0x808A4B10
+
+driver/Driver8078CA5C.cpp:
+	.text       start:0x8078C960 end:0x8078DE04
+	.rodata     start:0x808A4B18 end:0x808A4B58
+	.data       start:0x808D1818 end:0x808D1860
+	.bss        start:0x809C2F38 end:0x809C2F40
 
 field/CourseModel.cpp:
 	.text       start:0x8078DE04 end:0x80790AD8
 	.ctors      start:0x8088F57C end:0x8088F580
 	.rodata     start:0x808A4B58 end:0x808A4CC0
-	.data       start:0x808D1860 end:0x808D18C8
+	.data       start:0x808D1860 end:0x808D18D0
 	.bss        start:0x809C2F40 end:0x809C2F48
+
+item/ItemObjParam.cpp:
+	.text       start:0x80790AD8 end:0x80791534
+	.rodata     start:0x808A4CC0 end:0x808A4CC8
+	.bss        start:0x809C2F48 end:0x809C3618
+
+item/ItemMath.cpp:
+	.text       start:0x80791534 end:0x80791760
+	.rodata     start:0x808A4CC8 end:0x808A4CD8
+
+item/ItemPlayerObj.cpp:
+	.text       start:0x80791760 end:0x80795CA0
+	.ctors      start:0x8088F580 end:0x8088F584
+	.rodata     start:0x808A4CD8 end:0x808A4D98
+	.data       start:0x808D18D0 end:0x808D1960
+
+item/ItemObjHolder.cpp:
+	.text       start:0x80795CA0 end:0x8079754C
+	.rodata     start:0x808A4D98 end:0x808A5180
+
+item/ItemPlayer.cpp:
+	.text       start:0x8079754C end:0x80798F9C
+	.rodata     start:0x808A5180 end:0x808A51C0
+
+item/ItemManager.cpp:
+	.text       start:0x80798F9C end:0x8079A778
+	.rodata     start:0x808A51C0 end:0x808A51D8
+	.data       start:0x808D1960 end:0x808D1970
+	.bss        start:0x809C3618 end:0x809C3620
+
+item/ItemNet.cpp:
+	.text       start:0x8079A778 end:0x8079D804
+	.rodata     start:0x808A51D8 end:0x808A5200
+	.data       start:0x808D1970 end:0x808D1980
+	.bss        start:0x809C3620 end:0x809C3628
+
+item/ItemObj.cpp:
+	.text       start:0x8079D804 end:0x807A3A24
+	.rodata     start:0x808A5200 end:0x808A5348
+	.data       start:0x808D1980 end:0x808D1A28
+	.bss        start:0x809C3628 end:0x809C3630
+
+item/ItemObjBanana.cpp:
+	.text       start:0x807A3A24 end:0x807A41C4
+	.rodata     start:0x808A5348 end:0x808A5460
+	.data       start:0x808D1A28 end:0x808D1B18
+
+item/ItemObjBomb.cpp:
+	.text       start:0x807A41C4 end:0x807A6328
+	.ctors      start:0x8088F584 end:0x8088F588
+	.rodata     start:0x808A5460 end:0x808A5640
+	.data       start:0x808D1B18 end:0x808D1C38
+	.bss        start:0x809C3630 end:0x809C3640
+
+item/ItemObjBreak.cpp:
+	.text       start:0x807A6328 end:0x807A69F8
+	.rodata     start:0x808A5640 end:0x808A5660
+	.data       start:0x808D1C38 end:0x808D1CC0
+
+item/ItemObjDisappear.cpp:
+	.text       start:0x807A69F8 end:0x807A6F74
+	.rodata     start:0x808A5660 end:0x808A5678
+	.data       start:0x808D1CC0 end:0x808D1CD8
+
+item/ItemObjDrop.cpp:
+	.text       start:0x807A6F74 end:0x807A78A8
+	.rodata     start:0x808A5678 end:0x808A56C0
+	.data       start:0x808D1CD8 end:0x808D1D20
+
+item/ItemObjFib.cpp:
+	.text       start:0x807A78A8 end:0x807A8138
+	.rodata     start:0x808A56C0 end:0x808A5858
+	.data       start:0x808D1D20 end:0x808D1DA0
+	.bss        start:0x809C3640 end:0x809C3648
+
+item/ItemObjGesso.cpp:
+	.text       start:0x807A8138 end:0x807A9A80
+	.ctors      start:0x8088F588 end:0x8088F58C
+	.rodata     start:0x808A5858 end:0x808A58F0
+	.data       start:0x808D1DA0 end:0x808D1E88
+	.bss        start:0x809C3648 end:0x809C3650
+
+item/ItemObjKiller.cpp:
+	.text       start:0x807A9A80 end:0x807A9CC0
+	.ctors      start:0x8088F58C end:0x8088F590
+	.rodata     start:0x808A58F0 end:0x808A5938
+	.data       start:0x808D1E88 end:0x808D1F38
+
+item/ItemObjKinoko.cpp:
+	.text       start:0x807A9CC0 end:0x807A9DD4
+	.ctors      start:0x8088F590 end:0x8088F594
+	.rodata     start:0x808A5938 end:0x808A5988
+	.data       start:0x808D1F38 end:0x808D1FE8
+
+item/ItemObjKinokoBig.cpp:
+	.text       start:0x807A9DD4 end:0x807A9EE8
+	.ctors      start:0x8088F594 end:0x8088F598
+	.rodata     start:0x808A5988 end:0x808A59C0
+	.data       start:0x808D1FE8 end:0x808D2098
+
+item/ItemObjKinokoPowerful.cpp:
+	.text       start:0x807A9EE8 end:0x807A9FF0
+	.ctors      start:0x8088F598 end:0x8088F59C
+	.rodata     start:0x808A59C0 end:0x808A59F8
+	.data       start:0x808D2098 end:0x808D2148
+
+item/ItemObjKouraRed.cpp:
+	.text       start:0x807A9FF0 end:0x807AB9E0
+	.ctors      start:0x8088F59C end:0x8088F5A0
+	.rodata     start:0x808A59F8 end:0x808A5AF8
+	.data       start:0x808D2148 end:0x808D22F0
+
+item/ItemObjKouraTogezo.cpp:
+	.text       start:0x807AB9E0 end:0x807AEAEC
+	.ctors      start:0x8088F5A0 end:0x8088F5A4
+	.rodata     start:0x808A5AF8 end:0x808A5D00
+	.data       start:0x808D22F0 end:0x808D2430
+	.bss        start:0x809C3650 end:0x809C3660
+
+item/ItemObjKouraGreen.cpp:
+	.text       start:0x807AEAEC end:0x807AF140
+	.rodata     start:0x808A5D00 end:0x808A5DF0
+	.data       start:0x808D2430 end:0x808D2468
+
+item/ItemObjKumo.cpp:
+	.text       start:0x807AF140 end:0x807B1AB0
+	.rodata     start:0x808A5DF0 end:0x808A5F80
+	.data       start:0x808D2468 end:0x808D24B8
+
+item/ItemObjPow.cpp:
+	.text       start:0x807B1AB0 end:0x807B2EF8
+	.ctors      start:0x8088F5A4 end:0x8088F5A8
+	.rodata     start:0x808A5F80 end:0x808A6048
+	.data       start:0x808D24B8 end:0x808D2570
+	.bss        start:0x809C3660 end:0x809C3668
+
+item/ItemObjTracking.cpp:
+	.text       start:0x807B2EF8 end:0x807B3EEC
+	.rodata     start:0x808A6048 end:0x808A60A0
+	.data       start:0x808D2570 end:0x808D25A8
+
+item/ItemObjTarget.cpp:
+	.text       start:0x807B3EEC end:0x807B4878
+	.rodata     start:0x808A60A0 end:0x808A60E8
+	.data       start:0x808D25A8 end:0x808D25E0
+
+item/ItemObjRoute.cpp:
+	.text       start:0x807B4878 end:0x807B5178
+	.rodata     start:0x808A60E8 end:0x808A6118
+
+item/ItemObjSlide.cpp:
+	.text       start:0x807B5178 end:0x807B6910
+	.rodata     start:0x808A6118 end:0x808A6188
+	.data       start:0x808D25E0 end:0x808D2608
+
+item/ItemObjSpread.cpp:
+	.text       start:0x807B6910 end:0x807B6FF0
+	.rodata     start:0x808A6188 end:0x808A61A0
+	.data       start:0x808D2608 end:0x808D2620
+
+item/ItemObjStar.cpp:
+	.text       start:0x807B6FF0 end:0x807B7104
+	.ctors      start:0x8088F5A8 end:0x8088F5AC
+	.rodata     start:0x808A61A0 end:0x808A61D0
+	.data       start:0x808D2620 end:0x808D26D0
+
+item/ItemObjThrow.cpp:
+	.text       start:0x807B7104 end:0x807B7B00
+	.rodata     start:0x808A61D0 end:0x808A6250
+	.data       start:0x808D26D0 end:0x808D26F8
+
+item/ItemObjThunder.cpp:
+	.text       start:0x807B7B00 end:0x807B7D9C
+	.ctors      start:0x8088F5AC end:0x8088F5B0
+	.rodata     start:0x808A6250 end:0x808A6288
+	.data       start:0x808D26F8 end:0x808D27A8
+
+item/ItemObjTurn.cpp:
+	.text       start:0x807B7D9C end:0x807B860C
+	.rodata     start:0x808A6288 end:0x808A62A0
+
+item/ItemPath.cpp:
+	.text       start:0x807B860C end:0x807B9A38
+	.rodata     start:0x808A62A0 end:0x808A62B8
+	.bss        start:0x809C3668 end:0x809C3670
+
+item/ItemQuat.cpp:
+	.text       start:0x807B9A38 end:0x807B9F48
+	.rodata     start:0x808A62B8 end:0x808A62D0
+
+item/ItemRoulette.cpp:
+	.text       start:0x807B9F48 end:0x807BA650
+	.rodata     start:0x808A62D0 end:0x808A62E8
+
+item/ItemSlot.cpp:
+	.text       start:0x807BA650 end:0x807BC0F8
+	.rodata     start:0x808A62E8 end:0x808A6620
+	.data       start:0x808D27A8 end:0x808D27C0
+	.bss        start:0x809C3670 end:0x809C36A0
+
+item/ItemInventory.cpp:
+	.text       start:0x807BC0F8 end:0x807BCAE0
+	.rodata     start:0x808A6620 end:0x808A6690
+
+item/ItemBehavior.cpp:
+	.text       start:0x807BCAE0 end:0x807BD1D0
+	.rodata     start:0x808A6690 end:0x808A6698
+	.bss        start:0x809C36A0 end:0x809C38B8
+
+system/RaceGlobals.cpp:
+	.text       start:0x807BD1D0 end:0x807BD7B4
+	.rodata     start:0x808A6698 end:0x808A66C0
+	.data       start:0x808D27C0 end:0x808D27F8
+	.bss        start:0x809C38B8 end:0x809C38D8
+
+field/StaticRAuto2AD400.cpp:
+	.text       start:0x807BD7B4 end:0x807BD96C
 
 field/CollisionEntries.cpp:
 	.text       start:0x807BD96C end:0x807BDC5C
-	.rodata     start:0x808A66D0 end:0x808A66D8
+	.rodata     start:0x808A66C0 end:0x808A66D8
 	.bss        start:0x809C38D8 end:0x809C3BE8
 
 field/RKGndCol.cpp:
 	.text       start:0x807BDC5C end:0x807C25CC
-	.rodata     start:0x808A66D8 end:0x808A6700
+	.rodata     start:0x808A66D8 end:0x808A66F8
 	.data       start:0x808D27F8 end:0x808D2808
+
+field/StaticRAuto2B2218.cpp:
+	.text       start:0x807C25CC end:0x807C2630
+	.ctors      start:0x8088F5B0 end:0x8088F5B4
+	.bss        start:0x809C3BE8 end:0x809C3BF8
+
+field/VecInfinity.cpp:
+	.text       start:0x807C2630 end:0x807C2660
+	.ctors      start:0x8088F5B4 end:0x8088F5B8
+	.rodata     start:0x808A66F8 end:0x808A6700
+	.bss        start:0x809C3BF8 end:0x809C3C10
+
+field/CollisionInfo.cpp:
+	.text       start:0x807C2660 end:0x807C2824
 
 field/CourseColManager.cpp:
 	.text       start:0x807C2824 end:0x807C4CE8
@@ -284,14 +2612,946 @@ field/ObjColManager.cpp:
 	.text       start:0x807C4CE8 end:0x807C6A0C
 	.rodata     start:0x808A6720 end:0x808A6730
 
-ObjDrivableManager.o:
+driver/DriverController.cpp:
+	.text       start:0x807C6A0C end:0x807D42E8
+	.ctors      start:0x8088F5B8 end:0x8088F5BC
+	.rodata     start:0x808A6730 end:0x808A7400
+	.data       start:0x808D2988 end:0x808D2BB8
+	.bss        start:0x809C3C18 end:0x809C3E48
+
+driver/DriverLimbs.cpp:
+	.text       start:0x807D42E8 end:0x807D976C
+	.ctors      start:0x8088F5BC end:0x8088F5C0
+	.rodata     start:0x808A7400 end:0x808A7598
+	.data       start:0x808D2BB8 end:0x808D2CF8
+	.bss        start:0x809C3E48 end:0x809C3E50
+
+driver/Driver807D974C.cpp:
+	.text       start:0x807D976C end:0x807D99EC
+	.data       start:0x808D2CF8 end:0x808D2D38
+
+driver/Driver807D99EC.cpp:
+	.text       start:0x807D99EC end:0x807D9B98
+
+model/TicoModel.cpp:
+	.text       start:0x807D9B98 end:0x807DA5C0
+	.rodata     start:0x808A75A0 end:0x808A75D8
+
+model/ToadetteHair.cpp:
+	.text       start:0x807DA5C0 end:0x807DBCCC
+	.rodata     start:0x808A75D8 end:0x808A7628
+	.data       start:0x808D2D38 end:0x808D2DB8
+
+driver/MiiHeadsModel.cpp:
+	.text       start:0x807DBCCC end:0x807DC8B8
+	.rodata     start:0x808A7628 end:0x808A7680
+	.data       start:0x808D2DD0 end:0x808D2E38
+
+system/StaticRCtor2CC504.cpp:
+	.text       start:0x807DC8B8 end:0x807DC8C8
+	.ctors      start:0x8088F5C0 end:0x8088F5C4
+	.bss        start:0x809C3E50 end:0x809C3E58
+
+math/QuaternionTransform.cpp:
+	.text       start:0x807DC8C8 end:0x807DC950
+	.rodata     start:0x808A7680 end:0x808A7688
+
+util/MtxUtil.cpp:
+	.text       start:0x807DC950 end:0x807DF808
+	.rodata     start:0x808A7688 end:0x808A7750
+	.data       start:0x808D2E38 end:0x808D2E70
+	.bss        start:0x809C3E58 end:0x809C3F58
+
+race/MinimapMgr.cpp:
+	.text       start:0x807DF808 end:0x807E093C
+	.rodata     start:0x808A7750 end:0x808A77D8
+	.data       start:0x808D2E70 end:0x808D2E88
+	.bss        start:0x809C3F58 end:0x809C3F60
+
+ui/ctrl/Menu/CtrlMenuBattleCup.cpp:
+	.text       start:0x807E093C end:0x807E127C
+	.ctors      start:0x8088F5C4 end:0x8088F5C8
+	.rodata     start:0x808A77D8 end:0x808A7A60
+	.data       start:0x808D2E88 end:0x808D2F00
+	.bss        start:0x809C3F60 end:0x809C3F68
+
+ui/ctrl/Menu/CtrlMenuBattleStage.cpp:
+	.text       start:0x807E127C end:0x807E259C
+	.ctors      start:0x8088F5C8 end:0x8088F5CC
+	.rodata     start:0x808A7A60 end:0x808A7DE0
+	.data       start:0x808D2F00 end:0x808D3038
+	.bss        start:0x809C3F68 end:0x809C3F78
+
+ui/ctrl/Menu/CtrlMenuCharacterSelect.cpp:
+	.text       start:0x807E259C end:0x807E4410
+	.ctors      start:0x8088F5CC end:0x8088F5D0
+	.rodata     start:0x808A7DE0 end:0x808A8088
+	.data       start:0x808D3038 end:0x808D30C0
+	.bss        start:0x809C3F78 end:0x809C3F80
+
+ui/ctrl/Menu/CtrlMenuCourse.cpp:
+	.text       start:0x807E4410 end:0x807E566C
+	.ctors      start:0x8088F5D0 end:0x8088F5D4
+	.rodata     start:0x808A8088 end:0x808A8410
+	.data       start:0x808D30C0 end:0x808D31F8
+	.bss        start:0x809C3F80 end:0x809C3F90
+
+ui/ctrl/Menu/CtrlMenuCup.cpp:
+	.text       start:0x807E566C end:0x807E6408
+	.ctors      start:0x8088F5D4 end:0x8088F5D8
+	.rodata     start:0x808A8410 end:0x808A86F0
+	.data       start:0x808D31F8 end:0x808D3270
+	.bss        start:0x809C3F90 end:0x809C3F98
+
+ui/ctrl/Menu/CtrlMenuMissionLevel.cpp:
+	.text       start:0x807E6408 end:0x807E6D68
+	.ctors      start:0x8088F5D8 end:0x8088F5DC
+	.rodata     start:0x808A86F0 end:0x808A8950
+	.data       start:0x808D3270 end:0x808D32E8
+	.bss        start:0x809C3F98 end:0x809C3FA0
+
+ui/ctrl/Menu/CtrlMenuMRStage.cpp:
+	.text       start:0x807E6D68 end:0x807E7A2C
+	.ctors      start:0x8088F5DC end:0x8088F5E0
+	.rodata     start:0x808A8950 end:0x808A8C30
+	.data       start:0x808D32E8 end:0x808D3420
+	.bss        start:0x809C3FA0 end:0x809C3FB0
+
+ui/ctrl/Menu/CtrlMenuMachineGraph.cpp:
+	.text       start:0x807E7A2C end:0x807E8138
+	.ctors      start:0x8088F5E0 end:0x8088F5E4
+	.rodata     start:0x808A8C30 end:0x808A8D58
+	.data       start:0x808D3420 end:0x808D3498
+	.bss        start:0x809C3FB0 end:0x809C3FB8
+
+ui/ctrl/Menu/CtrlMenuMovie.cpp:
+	.text       start:0x807E8138 end:0x807E9214
+	.ctors      start:0x8088F5E4 end:0x8088F5E8
+	.rodata     start:0x808A8D58 end:0x808A8DE8
+	.data       start:0x808D3498 end:0x808D3620
+	.bss        start:0x809C3FB8 end:0x809C3FC8
+
+ui/ctrl/Menu/CtrlMenuText.cpp:
+	.text       start:0x807E9214 end:0x807E9C44
+	.ctors      start:0x8088F5E8 end:0x8088F5EC
+	.rodata     start:0x808A8DE8 end:0x808A9140
+	.data       start:0x808D3620 end:0x808D3798
+	.bss        start:0x809C3FC8 end:0x809C3FE0
+
+ui/ctrl/Menu/CtrlMenuPressStart.cpp:
+	.text       start:0x807E9C44 end:0x807E9DB0
+	.ctors      start:0x8088F5EC end:0x8088F5F0
+	.rodata     start:0x808A9140 end:0x808A9200
+	.data       start:0x808D3798 end:0x808D37D8
+	.bss        start:0x809C3FE0 end:0x809C3FE8
+
+ui/ctrl/Menu/CtrlMenuTeamConfirmTeam.cpp:
+	.text       start:0x807E9DB0 end:0x807EA270
+	.ctors      start:0x8088F5F0 end:0x8088F5F4
+	.rodata     start:0x808A9200 end:0x808A93A8
+	.data       start:0x808D37D8 end:0x808D3818
+	.bss        start:0x809C3FE8 end:0x809C3FF8
+
+ui/ctrl/CtrlRace/CtrlRace2DMap.cpp:
+	.text       start:0x807EA270 end:0x807EBF14
+	.ctors      start:0x8088F5F4 end:0x8088F5F8
+	.rodata     start:0x808A93A8 end:0x808A9620
+	.data       start:0x808D3818 end:0x808D3A90
+	.bss        start:0x809C3FF8 end:0x809C4010
+
+ui/ctrl/CtrlRace/CtrlRaceBase.cpp:
+	.text       start:0x807EBF14 end:0x807EC90C
+	.ctors      start:0x8088F5F8 end:0x8088F5FC
+	.rodata     start:0x808A9620 end:0x808A9660
+	.data       start:0x808D3A90 end:0x808D3AE8
+	.bss        start:0x809C4010 end:0x809C4018
+
+ui/ctrl/CtrlRace/CtrlRaceBattlePoint.cpp:
+	.text       start:0x807EC90C end:0x807EDD98
+	.ctors      start:0x8088F5FC end:0x8088F600
+	.rodata     start:0x808A9660 end:0x808A9918
+	.data       start:0x808D3AE8 end:0x808D3BD8
+	.bss        start:0x809C4018 end:0x809C4070
+
+ui/ctrl/CtrlRace/CtrlRaceBattleSetPoint.cpp:
+	.text       start:0x807EDD98 end:0x807EE250
+	.ctors      start:0x8088F600 end:0x8088F604
+	.rodata     start:0x808A9918 end:0x808A9A38
+	.data       start:0x808D3BD8 end:0x808D3C18
+	.bss        start:0x809C4070 end:0x809C4078
+
+ui/ctrl/CtrlRace/CtrlRaceCount.cpp:
+	.text       start:0x807EE250 end:0x807EE488
+	.ctors      start:0x8088F604 end:0x8088F608
+	.rodata     start:0x808A9A38 end:0x808A9A88
+	.data       start:0x808D3C18 end:0x808D3C78
+	.bss        start:0x809C4078 end:0x809C4080
+
+ui/ctrl/CtrlRace/CtrlRaceGhostDiffTime.cpp:
+	.text       start:0x807EE488 end:0x807EEA34
+	.ctors      start:0x8088F608 end:0x8088F60C
+	.rodata     start:0x808A9A88 end:0x808A9B08
+	.data       start:0x808D3C78 end:0x808D3CC8
+	.bss        start:0x809C4080 end:0x809C4088
+
+ui/ctrl/CtrlRace/CtrlRaceItemWindow.cpp:
+	.text       start:0x807EEA34 end:0x807EF6DC
+	.ctors      start:0x8088F60C end:0x8088F610
+	.rodata     start:0x808A9B08 end:0x808A9C20
+	.data       start:0x808D3CC8 end:0x808D3D18
+	.bss        start:0x809C4088 end:0x809C4090
+
+ui/ctrl/CtrlRace/CtrlRaceLap.cpp:
+	.text       start:0x807EF6DC end:0x807EF9F4
+	.ctors      start:0x8088F610 end:0x8088F614
+	.rodata     start:0x808A9C20 end:0x808A9CD8
+	.data       start:0x808D3D18 end:0x808D3D68
+	.bss        start:0x809C4090 end:0x809C4098
+
+ui/ctrl/CtrlRace/CtrlRaceLive.cpp:
+	.text       start:0x807EF9F4 end:0x807EFD0C
+	.ctors      start:0x8088F614 end:0x8088F618
+	.rodata     start:0x808A9CD8 end:0x808A9D38
+	.data       start:0x808D3D68 end:0x808D3E10
+	.bss        start:0x809C4098 end:0x809C40A0
+
+ui/ctrl/CtrlRace/CtrlRaceNameBalloon.cpp:
+	.text       start:0x807EFD0C end:0x807F48F0
+	.ctors      start:0x8088F618 end:0x8088F61C
+	.rodata     start:0x808A9D38 end:0x808AA048
+	.data       start:0x808D3E10 end:0x808D3E98
+	.bss        start:0x809C40A0 end:0x809C40C0
+
+ui/ctrl/CtrlRace/CtrlRaceRankNum.cpp:
+	.text       start:0x807F48F0 end:0x807F4E5C
+	.ctors      start:0x8088F61C end:0x8088F620
+	.rodata     start:0x808AA048 end:0x808AA1B8
+	.data       start:0x808D3E98 end:0x808D3EE8
+	.bss        start:0x809C40C0 end:0x809C40C8
+
+ui/ctrl/CtrlRace/CtrlRaceResult.cpp:
+	.text       start:0x807F4E5C end:0x807F6510
+	.ctors      start:0x8088F620 end:0x8088F624
+	.rodata     start:0x808AA1B8 end:0x808AA4F8
+	.data       start:0x808D3EE8 end:0x808D3F30
+	.bss        start:0x809C40C8 end:0x809C4190
+
+ui/ctrl/CtrlRace/CtrlRaceResultTeam.cpp:
+	.text       start:0x807F6510 end:0x807F76EC
+	.ctors      start:0x8088F624 end:0x8088F628
+	.rodata     start:0x808AA4F8 end:0x808AA770
+	.data       start:0x808D3F30 end:0x808D3FC0
+	.bss        start:0x809C4190 end:0x809C4198
+
+ui/ctrl/CtrlRace/CtrlRaceScore.cpp:
+	.text       start:0x807F76EC end:0x807F7BC4
+	.ctors      start:0x8088F628 end:0x8088F62C
+	.rodata     start:0x808AA770 end:0x808AA7C8
+	.data       start:0x808D3FC0 end:0x808D4010
+	.bss        start:0x809C4198 end:0x809C41A0
+
+ui/ctrl/CtrlRace/CtrlRaceTime.cpp:
+	.text       start:0x807F7BC4 end:0x807F8988
+	.ctors      start:0x8088F62C end:0x8088F630
+	.rodata     start:0x808AA7C8 end:0x808AAA10
+	.data       start:0x808D4010 end:0x808D4070
+	.bss        start:0x809C41A0 end:0x809C41A8
+
+ui/ctrl/CtrlRace/CtrlRaceWifi.cpp:
+	.text       start:0x807F8988 end:0x807F9278
+	.ctors      start:0x8088F630 end:0x8088F634
+	.rodata     start:0x808AAA10 end:0x808AAB30
+	.data       start:0x808D4070 end:0x808D4160
+	.bss        start:0x809C41A8 end:0x809C41B8
+
+geo/GeoHitTable.cpp:
+	.text       start:0x807F9278 end:0x807F9388
+	.data       start:0x808D4160 end:0x808D4170
+
+geo/ObjAirblock.cpp:
+	.text       start:0x807F9388 end:0x807FAB58
+	.rodata     start:0x808AAB30 end:0x808AAB58
+	.data       start:0x808D4170 end:0x808D4298
+
+geo/ObjAurora.cpp:
+	.text       start:0x807FAB58 end:0x807FC248
+	.rodata     start:0x808AAB58 end:0x808AABC0
+	.data       start:0x808D4298 end:0x808D43C8
+	.bss        start:0x809C41B8 end:0x809C41C0
+
+geo/obj/ObjBelt.cpp:
+	.text       start:0x807FC248 end:0x807FD938
+	.rodata     start:0x808AABC0 end:0x808AACB0
+	.data       start:0x808D43C8 end:0x808D4898
+
+geo/obj/ObjBulldozer.cpp:
+	.text       start:0x807FD938 end:0x807FE658
+	.ctors      start:0x8088F634 end:0x8088F638
+	.rodata     start:0x808AACB0 end:0x808AAD28
+	.data       start:0x808D4898 end:0x808D49E8
+	.bss        start:0x809C41C0 end:0x809C41C8
+
+geo/ObjCrane.cpp:
+	.text       start:0x807FE658 end:0x807FEB68
+	.rodata     start:0x808AAD28 end:0x808AAD40
+	.data       start:0x808D49E8 end:0x808D4B38
+
+geo/obj/ObjPillar.cpp:
+	.text       start:0x807FEB68 end:0x807FFB20
+	.rodata     start:0x808AAD40 end:0x808AADD0
+	.data       start:0x808D4B38 end:0x808D4EF0
+
+geo/ObjEscalator.cpp:
+	.text       start:0x807FFB20 end:0x80803D40
+	.rodata     start:0x808AADD0 end:0x808AAF00
+	.data       start:0x808D4EF0 end:0x808D5150
+
+geo/ObjBblock.cpp:
+	.text       start:0x80803D40 end:0x80805A4C
+	.rodata     start:0x808AAF00 end:0x808AAF40
+	.data       start:0x808D5150 end:0x808D52B8
+
+geo/ObjTuribashi.cpp:
+	.text       start:0x80805A4C end:0x8080761C
+	.rodata     start:0x808AAF40 end:0x808AAFC8
+	.data       start:0x808D52B8 end:0x808D5430
+
+geo/ObjKinoko.cpp:
+	.text       start:0x8080761C end:0x80807ED0
+	.rodata     start:0x808AAFC8 end:0x808AAFF8
+	.data       start:0x808D5430 end:0x808D5970
+
+geo/ObjAmi.cpp:
+	.text       start:0x80807ED0 end:0x80809448
+	.rodata     start:0x808AAFF8 end:0x808AB068
+	.data       start:0x808D5970 end:0x808D5AD8
+	.bss        start:0x809C41C8 end:0x809C41D8
+
+geo/ObjTownBridge.cpp:
+	.text       start:0x80809448 end:0x8080AD20
+	.rodata     start:0x808AB068 end:0x808AB0C0
+	.data       start:0x808D5AD8 end:0x808D5C30
+
+geo/ObjObakeblock.cpp:
+	.text       start:0x8080AD20 end:0x8080D9A8
+	.ctors      start:0x8088F638 end:0x8088F63C
+	.rodata     start:0x808AB0C0 end:0x808AB268
+	.data       start:0x808D5C30 end:0x808D5E48
+	.bss        start:0x809C41E0 end:0x809C4300
+
+geo/ObjQuicksand.cpp:
+	.text       start:0x8080D9A8 end:0x80811E48
+	.rodata     start:0x808AB268 end:0x808AB348
+	.data       start:0x808D5E48 end:0x808D6178
+	.bss        start:0x809C4300 end:0x809C4310
+
+geo/ObjRmRing.cpp:
+	.text       start:0x80811E48 end:0x80813BD4
+	.rodata     start:0x808AB348 end:0x808AB3D8
+	.data       start:0x808D6178 end:0x808D62E8
+
+geo/ObjTwistedWay.cpp:
+	.text       start:0x80813BD4 end:0x808166D0
+	.rodata     start:0x808AB3D8 end:0x808AB440
+	.data       start:0x808D62E8 end:0x808D6450
+
+geo/ObjHasi.cpp:
+	.text       start:0x808166D0 end:0x80817924
+	.rodata     start:0x808AB440 end:0x808AB498
+	.data       start:0x808D6450 end:0x808D65B0
+
+geo/ObjSaku.cpp:
+	.text       start:0x80817924 end:0x80817DE8
+	.rodata     start:0x808AB498 end:0x808AB4C8
+	.data       start:0x808D65B0 end:0x808D6708
+
+geo/ObjVolcanoPiece.cpp:
+	.text       start:0x80817DE8 end:0x8081A198
+	.rodata     start:0x808AB4C8 end:0x808AB510
+	.data       start:0x808D6708 end:0x808D6868
+
+geo/ObjVolcanoRock.cpp:
+	.text       start:0x8081A198 end:0x8081A6D0
+	.rodata     start:0x808AB510 end:0x808AB528
+	.data       start:0x808D6868 end:0x808D69D8
+
+geo/ObjDrivable.cpp:
+	.text       start:0x8081A6D0 end:0x8081A980
+	.rodata     start:0x808AB528 end:0x808AB530
+	.data       start:0x808D69D8 end:0x808D6AF8
+
+geo/ObjExternKcl.cpp:
+	.text       start:0x8081A980 end:0x8081B324
+	.rodata     start:0x808AB530 end:0x808AB558
+	.data       start:0x808D6AF8 end:0x808D6C48
+
+geo2/ObjDrivableManager.cpp:
 	.text       start:0x8081B324 end:0x8081CAE8
 	.rodata     start:0x808AB558 end:0x808AB560
 	.data       start:0x808D6C48 end:0x808D6C58
 	.bss        start:0x809C4310 end:0x809C4318
 
+system/WeightClass.cpp:
+	.text       start:0x8081CAE8 end:0x8081D090
+	.rodata     start:0x808AB560 end:0x808AB8D8
+	.data       start:0x808D6C58 end:0x808D6D18
+
+field/ObjectCollisionKart.cpp:
+	.text       start:0x8081D090 end:0x8081E284
+	.rodata     start:0x808AB8D8 end:0x808AB9B8
+	.data       start:0x808D6D18 end:0x808D6DC0
+
+system/MenuModelBRRESHandle.cpp:
+	.text       start:0x8081E284 end:0x8081EFEC
+	.rodata     start:0x808AB9B8 end:0x808ABA88
+	.data       start:0x808D6DC0 end:0x808D6DD8
+
+geo/ObjectCollidable.cpp:
+	.text       start:0x8081EFEC end:0x8081F828
+	.rodata     start:0x808ABA88 end:0x808ABAA0
+	.data       start:0x808D6DD8 end:0x808D6EC8
+
+geo/Object.cpp:
+	.text       start:0x8081F828 end:0x80821E14
+	.rodata     start:0x808ABAA0 end:0x808ABAF8
+	.data       start:0x808D6EC8 end:0x808D6F80
+
+geo/MapObjFactory.cpp:
+	.text       start:0x80821E14 end:0x80827E58
+	.rodata     start:0x808ABAF8 end:0x808AC6A0
+	.data       start:0x808D6F80 end:0x808D78D8
+
+geo/ObjStickLift.cpp:
+	.text       start:0x80827E58 end:0x808285B0
+	.rodata     start:0x808AC6A0 end:0x808AC6E0
+	.data       start:0x808D78D8 end:0x808D79C8
+
+geo/course/ObjItembox.cpp:
+	.text       start:0x808285B0 end:0x8082963C
+	.ctors      start:0x8088F63C end:0x8088F640
+	.rodata     start:0x808AC6E0 end:0x808AC738
+	.data       start:0x808D79C8 end:0x808D7CB0
+	.bss        start:0x809C4318 end:0x809C4330
+
+geo/course/ObjHeyho2.cpp:
+	.text       start:0x8082963C end:0x8082A2B4
+	.rodata     start:0x808AC738 end:0x808AC758
+	.data       start:0x808D7CB0 end:0x808D7FE8
+
+geo/MapObjManager.cpp:
+	.text       start:0x8082A2B4 end:0x8082B63C
+	.rodata     start:0x808AC758 end:0x808AC7A0
+	.data       start:0x808D7FE8 end:0x808D80A0
+	.bss        start:0x809C4330 end:0x809C4338
+
+geo/course/ObjMiiStatue.cpp:
+	.text       start:0x8082B63C end:0x8082C10C
+	.ctors      start:0x8088F640 end:0x8088F644
+	.rodata     start:0x808AC7A0 end:0x808AC850
+	.data       start:0x808D80A0 end:0x808D8210
+	.bss        start:0x809C4338 end:0x809C44D8
+
+geo/ObjectParameter.cpp:
+	.text       start:0x8082C10C end:0x8082C234
+	.data       start:0x808D8210 end:0x808D8220
+
+geo/ObjPsea.cpp:
+	.text       start:0x8082C234 end:0x8082CAD8
+	.rodata     start:0x808AC850 end:0x808AC888
+	.data       start:0x808D8220 end:0x808D8860
+
+geo/course/ObjPylon01.cpp:
+	.text       start:0x8082CAD8 end:0x8082E540
+	.rodata     start:0x808AC888 end:0x808AC900
+	.data       start:0x808D8860 end:0x808D8960
+
+geo/course/ObjScreen.cpp:
+	.text       start:0x8082E540 end:0x8082E854
+	.rodata     start:0x808AC900 end:0x808AC920
+	.data       start:0x808D8960 end:0x808D8A50
+	.bss        start:0x809C44D8 end:0x809C44E0
+
+geo/course/ObjVeniceNami.cpp:
+	.text       start:0x8082E854 end:0x8082F408
+	.rodata     start:0x808AC920 end:0x808AC978
+	.data       start:0x808D8A50 end:0x808D8B58
+
+system/BackModelMgr.cpp:
+	.text       start:0x8082F408 end:0x8082F860
+	.rodata     start:0x808AC978 end:0x808AC980
+	.data       start:0x808D8B58 end:0x808D8BA8
+	.bss        start:0x809C44E0 end:0x809C44F0
+
+system/MenuDriverModelMgr.cpp:
+	.text       start:0x8082F860 end:0x80831C1C
+	.rodata     start:0x808AC980 end:0x808AC9A0
+	.data       start:0x808D8BA8 end:0x808D8C80
+
+system/DriverModelAnmCalculator.cpp:
+	.text       start:0x80831C1C end:0x80831F60
+	.rodata     start:0x808AC9A0 end:0x808AC9F8
+
+system/MenuKartModelMgr.cpp:
+	.text       start:0x80831F60 end:0x808334E0
+	.rodata     start:0x808AC9F8 end:0x808ACAE0
+	.data       start:0x808D8C80 end:0x808D8CA8
+
+ui/MessageIds.cpp:
+	.text       start:0x808334E0 end:0x80833840
+	.data       start:0x808D8CA8 end:0x808D8CE8
+
+field/ObjectCollisionBox.cpp:
+	.text       start:0x80833840 end:0x80834348
+	.rodata     start:0x808ACAE0 end:0x808ACAE8
+	.data       start:0x808D8CE8 end:0x808D8D10
+
+field/ObjectCollisionBase.cpp:
+	.text       start:0x80834348 end:0x80836068
+	.ctors      start:0x8088F644 end:0x8088F648
+	.rodata     start:0x808ACAE8 end:0x808ACB10
+	.bss        start:0x809C44F0 end:0x809C4538
+
+field/ObjectCollisionCylinder.cpp:
+	.text       start:0x80836068 end:0x808364E0
+	.data       start:0x808D8D10 end:0x808D8D30
+
+field/ObjectCollisionConvexHull.cpp:
+	.text       start:0x808364E0 end:0x808368D0
+	.rodata     start:0x808ACB10 end:0x808ACB20
+	.data       start:0x808D8D30 end:0x808D8D58
+
+field/ObjectCollisionSphere.cpp:
+	.text       start:0x808368D0 end:0x80836B9C
+	.rodata     start:0x808ACB20 end:0x808ACB28
+	.data       start:0x808D8D58 end:0x808D8D78
+
+ui/page/Menu/Menu.cpp:
+	.text       start:0x80836B9C end:0x80838B2C
+	.ctors      start:0x8088F648 end:0x8088F64C
+	.rodata     start:0x808ACB28 end:0x808ACB60
+	.data       start:0x808D8D78 end:0x808D8E10
+	.bss        start:0x809C4538 end:0x809C4540
+
+ui/page/Menu/MenuBG.cpp:
+	.text       start:0x80838B2C end:0x80838E60
+	.ctors      start:0x8088F64C end:0x8088F650
+	.rodata     start:0x808ACB60 end:0x808ACBC0
+	.data       start:0x808D8E10 end:0x808D8EA8
+	.bss        start:0x809C4540 end:0x809C4548
+
+ui/page/BattleCupSelectPage.cpp:
+	.text       start:0x80838E60 end:0x8083A0D4
+	.ctors      start:0x8088F650 end:0x8088F654
+	.rodata     start:0x808ACBC0 end:0x808ACC40
+	.data       start:0x808D8EA8 end:0x808D8F40
+	.bss        start:0x809C4548 end:0x809C4550
+
+ui/page/BattleKartSelectPage.cpp:
+	.text       start:0x8083A0D4 end:0x8083B0E0
+	.ctors      start:0x8088F654 end:0x8088F658
+	.rodata     start:0x808ACC40 end:0x808ACD30
+	.data       start:0x808D8F40 end:0x808D8FD8
+	.bss        start:0x809C4550 end:0x809C4558
+
+ui/page/Menu/BattleModeSelect.cpp:
+	.text       start:0x8083B0E0 end:0x8083BB4C
+	.ctors      start:0x8088F658 end:0x8088F65C
+	.rodata     start:0x808ACD30 end:0x808ACDD8
+	.data       start:0x808D8FD8 end:0x808D90A0
+	.bss        start:0x809C4558 end:0x809C4560
+
+ui/page/BattleSettingsPage.cpp:
+	.text       start:0x8083BB4C end:0x8083CB58
+	.ctors      start:0x8088F65C end:0x8088F660
+	.rodata     start:0x808ACDD8 end:0x808ACF68
+	.data       start:0x808D90A0 end:0x808D9220
+	.bss        start:0x809C4560 end:0x809C4568
+
+ui/page/Menu/BattleStageSelect.cpp:
+	.text       start:0x8083CB58 end:0x8083D440
+	.ctors      start:0x8088F660 end:0x8088F664
+	.rodata     start:0x808ACF68 end:0x808ACFA8
+	.data       start:0x808D9220 end:0x808D92C0
+	.bss        start:0x809C4568 end:0x809C4570
+
+ui/page/Menu/CharacterSelect.cpp:
+	.text       start:0x8083D440 end:0x8083F398
+	.ctors      start:0x8088F664 end:0x8088F668
+	.rodata     start:0x808ACFA8 end:0x808AD088
+	.data       start:0x808D92C0 end:0x808D9398
+	.bss        start:0x809C4570 end:0x809C4578
+
+ui/page/GPClassSelectPage.cpp:
+	.text       start:0x8083F398 end:0x808401E4
+	.ctors      start:0x8088F668 end:0x8088F66C
+	.rodata     start:0x808AD088 end:0x808AD228
+	.data       start:0x808D9398 end:0x808D9430
+	.bss        start:0x809C4578 end:0x809C4580
+
+ui/page/Menu/CourseSelect.cpp:
+	.text       start:0x808401E4 end:0x80840DEC
+	.ctors      start:0x8088F66C end:0x8088F670
+	.rodata     start:0x808AD228 end:0x808AD320
+	.data       start:0x808D9430 end:0x808D94E8
+	.bss        start:0x809C4580 end:0x809C4588
+
+ui/page/Menu/CupSelect.cpp:
+	.text       start:0x80840DEC end:0x80842354
+	.ctors      start:0x8088F670 end:0x8088F674
+	.rodata     start:0x808AD320 end:0x808AD418
+	.data       start:0x808D94E8 end:0x808D9580
+	.bss        start:0x809C4588 end:0x809C4590
+
+ui/page/Menu/StartRace.cpp:
+	.text       start:0x80842354 end:0x80842A78
+	.ctors      start:0x8088F674 end:0x8088F678
+	.rodata     start:0x808AD418 end:0x808AD538
+	.data       start:0x808D9580 end:0x808D9618
+	.bss        start:0x809C4590 end:0x809C4598
+
+ui/page/Menu/MissionInformationPrompt.cpp:
+	.text       start:0x80842A78 end:0x808437B4
+	.ctors      start:0x8088F678 end:0x8088F67C
+	.rodata     start:0x808AD538 end:0x808AD5C8
+	.data       start:0x808D9618 end:0x808D96B8
+	.bss        start:0x809C4598 end:0x809C45A0
+
+ui/page/Menu/MissionLevelSelect.cpp:
+	.text       start:0x808437B4 end:0x80843CF0
+	.ctors      start:0x8088F67C end:0x8088F680
+	.rodata     start:0x808AD5C8 end:0x808AD5D0
+	.data       start:0x808D96B8 end:0x808D9750
+	.bss        start:0x809C45A0 end:0x809C45A8
+
+ui/page/Menu/MissionDriftSelect.cpp:
+	.text       start:0x80843CF0 end:0x808442B8
+	.ctors      start:0x8088F680 end:0x8088F684
+	.rodata     start:0x808AD5D0 end:0x808AD670
+	.data       start:0x808D9750 end:0x808D97E8
+	.bss        start:0x809C45A8 end:0x809C45B0
+
+ui/page/Menu/MissionSelectSub.cpp:
+	.text       start:0x808442B8 end:0x808447CC
+	.ctors      start:0x8088F684 end:0x8088F688
+	.rodata     start:0x808AD670 end:0x808AD678
+	.data       start:0x808D97E8 end:0x808D9880
+	.bss        start:0x809C45B0 end:0x809C45B8
+
+ui/page/Menu/KartSelect.cpp:
+	.text       start:0x808447CC end:0x80847D24
+	.ctors      start:0x8088F688 end:0x8088F68C
+	.rodata     start:0x808AD678 end:0x808AD990
+	.data       start:0x808D9880 end:0x808D9968
+	.bss        start:0x809C45B8 end:0x809C45C0
+
+ui/page/Menu/MiiSelect.cpp:
+	.text       start:0x80847D24 end:0x80849594
+	.ctors      start:0x8088F68C end:0x8088F690
+	.rodata     start:0x808AD990 end:0x808ADBA0
+	.data       start:0x808D9968 end:0x808D9A98
+	.bss        start:0x809C45C0 end:0x809C45C8
+
+ui/page/MultiKartSelectPage.cpp:
+	.text       start:0x80849594 end:0x8084A9B4
+	.ctors      start:0x8088F690 end:0x8088F694
+	.rodata     start:0x808ADBA0 end:0x808ADCA0
+	.data       start:0x808D9A98 end:0x808D9BC8
+	.bss        start:0x809C45C8 end:0x809C45D0
+
+ui/page/MultiDriftSelectPage.cpp:
+	.text       start:0x8084A9B4 end:0x8084BA24
+	.ctors      start:0x8088F694 end:0x8088F698
+	.rodata     start:0x808ADCA0 end:0x808ADD00
+	.data       start:0x808D9BC8 end:0x808D9C60
+	.bss        start:0x809C45D0 end:0x809C45D8
+
+ui/page/Menu/MultiPlayerTeamSelect.cpp:
+	.text       start:0x8084BA24 end:0x8084D0F0
+	.ctors      start:0x8088F698 end:0x8088F69C
+	.rodata     start:0x808ADD00 end:0x808ADD98
+	.data       start:0x808D9C60 end:0x808D9CF8
+	.bss        start:0x809C45D8 end:0x809C45E0
+
+ui/page/Menu/MultiPlayer.cpp:
+	.text       start:0x8084D0F0 end:0x8084DCEC
+	.ctors      start:0x8088F69C end:0x8088F6A0
+	.rodata     start:0x808ADD98 end:0x808ADE60
+	.data       start:0x808D9CF8 end:0x808D9DA0
+	.bss        start:0x809C45E0 end:0x809C45E8
+
+ui/page/Menu/DriftSelect.cpp:
+	.text       start:0x8084DCEC end:0x8084E85C
+	.ctors      start:0x8088F6A0 end:0x8088F6A4
+	.rodata     start:0x808ADE60 end:0x808ADF18
+	.data       start:0x808D9DA0 end:0x808D9E48
+	.bss        start:0x809C45E8 end:0x809C45F0
+
+ui/page/Menu/TopMenuOverlay.cpp:
+	.text       start:0x8084E85C end:0x8084EE0C
+	.ctors      start:0x8088F6A4 end:0x8088F6A8
+	.rodata     start:0x808ADF18 end:0x808AE140
+	.data       start:0x808D9E48 end:0x808D9EE8
+	.bss        start:0x809C45F0 end:0x809C45F8
+
+ui/page/Menu/SinglePlayer.cpp:
+	.text       start:0x8084EE0C end:0x8084FC9C
+	.ctors      start:0x8088F6A8 end:0x8088F6AC
+	.rodata     start:0x808AE140 end:0x808AE270
+	.data       start:0x808D9EE8 end:0x808D9F98
+	.bss        start:0x809C45F8 end:0x809C4600
+
+ui/page/Menu/VSTeamsView.cpp:
+	.text       start:0x8084FC9C end:0x808502CC
+	.ctors      start:0x8088F6AC end:0x8088F6B0
+	.rodata     start:0x808AE270 end:0x808AE298
+	.data       start:0x808D9F98 end:0x808DA030
+	.bss        start:0x809C4600 end:0x809C4608
+
+ui/page/Menu/MainMenuPage.cpp:
+	.text       start:0x808502CC end:0x80851D4C
+	.ctors      start:0x8088F6B0 end:0x8088F6B4
+	.rodata     start:0x808AE298 end:0x808AE520
+	.data       start:0x808DA030 end:0x808DA138
+	.bss        start:0x809C4608 end:0x809C4610
+
+ui/page/MissionTutorialPage.cpp:
+	.text       start:0x80851D4C end:0x8085212C
+	.ctors      start:0x8088F6B4 end:0x8088F6B8
+	.rodata     start:0x808AE520 end:0x808AE740
+	.data       start:0x808DA138 end:0x808DA208
+	.bss        start:0x809C4610 end:0x809C4618
+
+ui/page/VSModeSelectPage.cpp:
+	.text       start:0x8085212C end:0x80852C80
+	.ctors      start:0x8088F6B8 end:0x8088F6BC
+	.rodata     start:0x808AE740 end:0x808AE7E8
+	.data       start:0x808DA208 end:0x808DA2D0
+	.bss        start:0x809C4618 end:0x809C4620
+
+ui/page/VSSettingsPage.cpp:
+	.text       start:0x80852C80 end:0x80853CB8
+	.ctors      start:0x8088F6BC end:0x8088F6C0
+	.rodata     start:0x808AE7E8 end:0x808AE978
+	.data       start:0x808DA2D0 end:0x808DA460
+	.bss        start:0x809C4620 end:0x809C4628
+
+ui/page/UnlockPage.cpp:
+	.text       start:0x80853CB8 end:0x80855200
+	.ctors      start:0x8088F6C0 end:0x8088F6C4
+	.rodata     start:0x808AE978 end:0x808AEB40
+	.data       start:0x808DA460 end:0x808DA568
+	.bss        start:0x809C4628 end:0x809C4630
+
+ui/page/RaceIntroPage.cpp:
+	.text       start:0x80855200 end:0x808556E4
+	.ctors      start:0x8088F6C4 end:0x8088F6C8
+	.rodata     start:0x808AEB40 end:0x808AEBE8
+	.data       start:0x808DA568 end:0x808DA5D0
+	.bss        start:0x809C4630 end:0x809C4638
+
+ui/page/TimeAttackSplitsPage.cpp:
+	.text       start:0x808556E4 end:0x80856278
+	.ctors      start:0x8088F6C8 end:0x8088F6CC
+	.rodata     start:0x808AEBE8 end:0x808AEC48
+	.data       start:0x808DA5D0 end:0x808DA650
+	.bss        start:0x809C4638 end:0x809C4640
+
+ui/page/RaceHUDPage.cpp:
+	.text       start:0x80856278 end:0x80858CA4
+	.ctors      start:0x8088F6CC end:0x8088F6D0
+	.rodata     start:0x808AEC48 end:0x808AED50
+	.data       start:0x808DA650 end:0x808DA7A8
+	.bss        start:0x809C4640 end:0x809C4688
+
+ui/page/RaceMenuPage.cpp:
+	.text       start:0x80858CA4 end:0x8085BC10
+	.rodata     start:0x808AED50 end:0x808AF1F8
+	.data       start:0x808DA7A8 end:0x808DA9C0
+
+ui/page/Page8085BC10.cpp:
+	.text       start:0x8085BC10 end:0x8085BDC4
+
+system/StaticRCtor34BA10.cpp:
+	.text       start:0x8085BDC4 end:0x8085BE44
+	.ctors      start:0x8088F6D0 end:0x8088F6D4
+	.bss        start:0x809C4688 end:0x809C46F0
+
+ui/page/Leaderboard/Leaderboard.cpp:
+	.text       start:0x8085BE44 end:0x8085C3E0
+	.ctors      start:0x8088F6D4 end:0x8088F6D8
+	.rodata     start:0x808AF1F8 end:0x808AF200
+	.data       start:0x808DA9C0 end:0x808DAA48
+	.bss        start:0x809C46F0 end:0x809C46F8
+
+ui/page/Leaderboard/ResultLeaderboards.cpp:
+	.text       start:0x8085C3E0 end:0x8085E674
+	.ctors      start:0x8088F6D8 end:0x8088F6DC
+	.rodata     start:0x808AF200 end:0x808AF388
+	.data       start:0x808DAA48 end:0x808DAD00
+	.bss        start:0x809C46F8 end:0x809C4710
+
+ui/page/Leaderboard/TeamLeaderboard.cpp:
+	.text       start:0x8085E674 end:0x8085F0AC
+	.ctors      start:0x8088F6DC end:0x8088F6E0
+	.rodata     start:0x808AF388 end:0x808AF3A0
+	.data       start:0x808DAD00 end:0x808DAEB0
+	.bss        start:0x809C4710 end:0x809C4728
+
+ui/page/Menu/LicenseRecords.cpp:
+	.text       start:0x8085F0AC end:0x8085FFD4
+	.ctors      start:0x8088F6E0 end:0x8088F6E4
+	.rodata     start:0x808AF3A0 end:0x808AF430
+	.data       start:0x808DAEB0 end:0x808DAF48
+	.bss        start:0x809C4728 end:0x809C4730
+
+ui/SectionUtils.cpp:
+	.text       start:0x8085FFD4 end:0x80860ACC
+	.data       start:0x808DAF48 end:0x808DB380
+	.bss        start:0x809C4730 end:0x809C4738
+
+ui/IconPaneNames.cpp:
+	.text       start:0x80860ACC end:0x80860F2C
+	.rodata     start:0x808AF430 end:0x808AFB40
+
+system/UnlockRequirements.cpp:
+	.text       start:0x80860F2C end:0x80862E24
+	.data       start:0x808DB380 end:0x808DB6D0
+
+math/ClosestPointOnTriangle.cpp:
+	.text       start:0x80862E24 end:0x80863234
+	.rodata     start:0x808AFB40 end:0x808AFB50
+
+system/IdRemap.cpp:
+	.text       start:0x80863234 end:0x80863928
+	.data       start:0x808DB6D0 end:0x808DB9F0
+
+sound/CharacterVoiceActor.cpp:
+	.text       start:0x80863928 end:0x80866D44
+	.rodata     start:0x808AFB50 end:0x808B1B40
+	.data       start:0x808DB9F0 end:0x808DBDF0
+
+sound/RandomAudioMgr.cpp:
+	.text       start:0x80866D44 end:0x8086708C
+	.data       start:0x808DBDF0 end:0x808DBE08
+
+sound/RandomSoundPicker.cpp:
+	.text       start:0x8086708C end:0x808676E0
+	.data       start:0x808DBE08 end:0x808DBE18
+
+sound/RandomCharacterPicker.cpp:
+	.text       start:0x808676E0 end:0x80867B3C
+	.data       start:0x808DBE18 end:0x808DBE38
+
+sound/CharacterSoundMgr.cpp:
+	.text       start:0x80867B3C end:0x808697BC
+	.rodata     start:0x808B1B40 end:0x808B1FE0
+	.data       start:0x808DBE38 end:0x808DBE88
+
+battle/BalloonManager.cpp:
+	.text       start:0x808697BC end:0x8086A254
+
+battle/BattleGraph.cpp:
+	.text       start:0x8086A254 end:0x8086AC20
+	.rodata     start:0x808B2028 end:0x808B2050
+	.bss        start:0x809C4750 end:0x809C4758
+
+geo/ObjCasinoRoulette.cpp:
+	.text       start:0x8086AC20 end:0x8086BC1C
+	.rodata     start:0x808B2050 end:0x808B20A8
+	.data       start:0x808DBE88 end:0x808DBFD8
+
+geo/obj/WLwallGC.cpp:
+	.text       start:0x8086BC1C end:0x8086C68C
+	.rodata     start:0x808B20A8 end:0x808B20E0
+	.data       start:0x808DBFD8 end:0x808DC130
+	.bss        start:0x809C4760 end:0x809C4768
+
+geo/ObjStarGate.cpp:
+	.text       start:0x8086C68C end:0x8086E224
+	.rodata     start:0x808B20E0 end:0x808B2218
+	.data       start:0x808DC130 end:0x808DC350
+	.bss        start:0x809C4768 end:0x809C4770
+
+battle/ObjBattleBalloon.cpp:
+	.text       start:0x8086E224 end:0x80872CA4
+	.ctors      start:0x8088F6E4 end:0x8088F6E8
+	.rodata     start:0x808B2218 end:0x808B22C0
+	.data       start:0x808DC350 end:0x808DC5B8
+	.bss        start:0x809C4770 end:0x809C47C0
+
+battle/ObjBattleCoin.cpp:
+	.text       start:0x80872CA4 end:0x8087B3DC
+	.ctors      start:0x8088F6E8 end:0x8088F6EC
+	.rodata     start:0x808B22C0 end:0x808B2550 align:32
+	.data       start:0x808DC5B8 end:0x808DC928
+	.bss        start:0x809C47C0 end:0x809C4968 align:32
+
+battle/CoinManager.cpp:
+	.text       start:0x8087B3DC end:0x8088344C
+	.rodata     start:0x808B2550 end:0x808B25A0
+	.data       start:0x808DC928 end:0x808DCBC0
+	.bss        start:0x809C4968 end:0x809C4970
+
+geo/course/ObjCrab.cpp:
+	.text       start:0x8088344C end:0x80886574
+	.ctors      start:0x8088F6EC end:0x8088F6F0
+	.rodata     start:0x808B25A0 end:0x808B2630
+	.data       start:0x808DCBD8 end:0x808DCD10
+	.bss        start:0x809C4978 end:0x809C49B8
+
+geo/course/ObjCruiserR.cpp:
+	.text       start:0x80886574 end:0x80887A58
+	.ctors      start:0x8088F6F0 end:0x8088F6F4
+	.rodata     start:0x808B2630 end:0x808B26A0
+	.data       start:0x808DCD10 end:0x808DCE48
+	.bss        start:0x809C49B8 end:0x809C49D8
+
+geo/course/ObjMoray.cpp:
+	.text       start:0x80887A58 end:0x80887D8C
+	.rodata     start:0x808B26A0 end:0x808B26E0
+	.data       start:0x808DCE48 end:0x808DCF48
+	.bss        start:0x809C49D8 end:0x809C49DC
+
+geo/course/ObjPileCoin.cpp:
+	.text       start:0x80887D8C end:0x80888620
+	.rodata     start:0x808B26E0 end:0x808B2748
+	.data       start:0x808DCF48 end:0x808DD068
+
+geo/course/ObjPileCoin2D.cpp:
+	.text       start:0x80888620 end:0x80889744
+	.ctors      start:0x8088F6F4 end:0x8088F6F8
+	.rodata     start:0x808B2748 end:0x808B27E0
+	.data       start:0x808DD068 end:0x808DD1B0
+	.bss        start:0x809C49E8 end:0x809C4AF8
+
+geo/course/ObjPukupuku.cpp:
+	.text       start:0x80889744 end:0x8088A3B0
+	.ctors      start:0x8088F6F8 end:0x8088F6FC
+	.rodata     start:0x808B27E0 end:0x808B2828
+	.data       start:0x808DD1B0 end:0x808DD2D0
+	.bss        start:0x809C4B00 end:0x809C4B38
+
+geo/course/ObjTwanwan.cpp:
+	.text       start:0x8088A3B0 end:0x8088BE00
+	.ctors      start:0x8088F6FC end:0x8088F700
+	.rodata     start:0x808B2828 end:0x808B2968
+	.data       start:0x808DD2D0 end:0x808DD3C0
+	.bss        start:0x809C4B38 end:0x809C4B58
+
+geo/MapObjectMarkers.cpp:
+	.text       start:0x8088BE00 end:0x8088CB74
+	.rodata     start:0x808B2968 end:0x808B2BA8
+	.data       start:0x808DD3C0 end:0x808DD3C8
+	.bss        start:0x809C4B58 end:0x809C4C80
+
+enemy/InfluenceMap.cpp:
+	.text       start:0x8088CB74 end:0x8088F334
+	.rodata     start:0x808B2BA8 end:0x808B2BD0
+	.data       start:0x808DD3C8 end:0x808DD3D4
+	.bss        start:0x809C4C80 end:0x809C4C88
+
 Runtime.PPCEABI.H/global_destructor_chain.c:
 	.text       start:0x8088F334 end:0x8088F400
 	.dtors      start:0x8088F704 end:0x8088F708 rename:.dtors$10
 	.dtors      start:0x8088F708 end:0x8088F70C skip
-	.bss        start:0x809C4C88 end:0x809C4C90
+	.bss        start:0x809C4C88 end:0x809C4F90

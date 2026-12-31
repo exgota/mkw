@@ -1,11 +1,15 @@
 #pragma once
 
 #include "system/CourseMap.hpp"
-#include "system/KPadController.hpp"
 #include "util/State.hpp"
+
+namespace System {
+    struct KPadRaceInputState;
+}
 
 namespace Enemy {
 
+    struct AI;
     struct AIInfo;
     struct AIControlBase;
     struct AISpeedBase;
@@ -13,14 +17,34 @@ namespace Enemy {
     struct AILookAt;
     struct AITrickHandler;
 
-    struct AIEngine: public Util::StateSequencer<AIEngine> {
+    // All sequencers of the enemies share the code of this one.
+    struct AIEngine: public Util::StateSequencer<AIControlBase> {
         AIEngine(const AI&);
         virtual ~AIEngine();
         virtual void init();
         virtual void update(const System::MapdataEnemyPathAccessor*);
         virtual void onOutOfBounds(const System::MapdataJugemPoint&);
+        virtual void stateInitReady();
+        virtual void stateReady();
+        virtual void stateInitRunCPU();
+        virtual void stateRunCPU();
+        virtual void stateInitRunHuman();
+        virtual void stateRunHuman();
+        virtual void stateInitGhostIdle();
+        virtual void stateGhostIdle();
+        virtual void stateInitAfterGoal();
+        virtual void stateAfterGoal();
+        virtual void stateInitStop();
+        virtual void stateStop();
         void endRace();
         void forceRecalculation(bool);
+        void resetInput();
+        void applyInput();
+        void updateForceRecalculation();
+        void stateExitAfterGoal();
+        void setNextState(Util::State<AIEngine>* state) {
+            Util::StateSequencer<AIControlBase>::setNextState(reinterpret_cast<Util::State<AIControlBase>*>(state));
+        }
 
         Util::State<AIEngine> mStateReady;
         Util::State<AIEngine> mStateRunCPU;
@@ -45,11 +69,21 @@ namespace Enemy {
     struct AIEngineKart: public AIEngine {
         AIEngineKart(const AI&);
         ~AIEngineKart();
+        void init();
+        void update(const System::MapdataEnemyPathAccessor*);
+        void onOutOfBounds(const System::MapdataJugemPoint&);
+        void stateInitRunCPU();
+        void stateRunCPU();
     };
 
     struct AIEngineBike: public AIEngine {
         AIEngineBike(const AI&);
         ~AIEngineBike();
+        void init();
+        void update(const System::MapdataEnemyPathAccessor*);
+        void onOutOfBounds(const System::MapdataJugemPoint&);
+        void stateInitRunCPU();
+        void stateRunCPU();
     };
 
 } // namespace Enemy

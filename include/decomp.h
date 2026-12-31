@@ -25,7 +25,7 @@ typedef struct ps_f32 {
   SECTION_GARBAGE static void __garbage_ordering_hints(void)
 #define order_hint_access(var) (void)(var)
 
-#elif defined (__INTELLISENSE__)
+#else
 
 #define sdata_ps_f32 ps_f32
 #define sdata2_ps_f32 ps_f32
@@ -36,8 +36,4 @@ typedef struct ps_f32 {
 #define static_order_hints
 #define order_hint_access(var) (void)(var)
 
-#endif
-
-#ifdef __clang__
-#define __cntlzw(x) __builtin_clz(x)
 #endif

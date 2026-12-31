@@ -19,41 +19,34 @@ static int gQueueInitialized;
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
-/*
-static const char * GOAGetUniqueID_Internal(void)
-{
-        static char keyval[17];
-        u8 aMac[6];
-        int aMacLen;
+const char* GOAGetUniqueID_Internal(void) {
+  static char keyval[17];
+  u8 aMac[6];
+  int aMacLen;
 
-        // check if we already have the Unique ID
-        if(keyval[0])
-                return keyval;
+  // check if we already have the Unique ID
+  if (keyval[0])
+    return keyval;
 
-        aMacLen = 6;
-        SOGetInterfaceOpt (NULL, SO_SOL_CONFIG, SO_CONFIG_MAC_ADDRESS,
-                           aMac, &aMacLen);
+  aMacLen = 6;
+  SOGetInterfaceOpt(NULL, SO_SOL_CONFIG, SO_CONFIG_MAC_ADDRESS, aMac, &aMacLen);
 
-        // format it
-        sprintf(keyval, "%02X%02X%02X%02X%02X%02X0000",
-                aMac[0] & 0xFF,
-                aMac[1] & 0xFF,
-                aMac[2] & 0xFF,
-                aMac[3] & 0xFF,
-                aMac[4] & 0xFF,
-                aMac[5] & 0xFF);
+  // format it
+  sprintf(keyval, "%02X%02X%02X%02X%02X%02X0000", aMac[0] & 0xFF, aMac[1] & 0xFF,
+          aMac[2] & 0xFF, aMac[3] & 0xFF, aMac[4] & 0xFF, aMac[5] & 0xFF);
 
-        return keyval;
+  return keyval;
 }
-*/
+
+// GetUniqueIDFunction GOAGetUniqueID = GOAGetUniqueID_Internal;
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 // Time Functions
-// static char GSIMonthNames[12][3] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-//                                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-// static char GSIWeekDayNames[7][3] = {"Sun", "Mon", "Tue", "Wed",
-//                                     "Thu", "Fri", "Sat"};
+static char GSIMonthNames[12][3] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+static char GSIWeekDayNames[7][3] = {"Sun", "Mon", "Tue", "Wed",
+                                     "Thu", "Fri", "Sat"};
 
 time_t gsiTimeInSec(time_t* timer) {
   time_t t = 0;
@@ -65,10 +58,9 @@ time_t gsiTimeInSec(time_t* timer) {
   return t;
 }
 
-/*
 struct tm* gsiGetGmTime(time_t* theTime) {
   static struct tm aTimeStruct;
-  static struct tm* aRetVal = &aTimeStruct;
+  struct tm* aRetVal = &aTimeStruct;
   OSCalendarTime aCalTimeStruct;
 
   OSTicksToCalendarTime(*theTime, &aCalTimeStruct);
@@ -85,21 +77,17 @@ struct tm* gsiGetGmTime(time_t* theTime) {
   return aRetVal;
 }
 
-char *gsiCTime(time_t *theTime)
-{
-        static char str[26];
-        struct tm *ptm = gsiGetGmTime(theTime);
+char* gsiCTime(time_t* theTime) {
+  static char str[26];
+  struct tm* ptm = gsiGetGmTime(theTime);
 
-        // e.g.: "Wed Jan 02 02:03:55 1980\n\0"
-        sprintf(str, "%s %s %02d %02d:%02d:%02d %d\n",
-                GSIWeekDayNames[ptm->tm_wday],
-                GSIMonthNames[ptm->tm_mon], ptm->tm_mday,
-                ptm->tm_hour, ptm->tm_min, ptm->tm_sec,
-                ptm->tm_year + 1900);
+  // e.g.: "Wed Jan 02 02:03:55 1980\n\0"
+  sprintf(str, "%s %s %02d %02d:%02d:%02d %d\n", GSIWeekDayNames[ptm->tm_wday],
+          GSIMonthNames[ptm->tm_mon], ptm->tm_mday, ptm->tm_hour, ptm->tm_min,
+          ptm->tm_sec, ptm->tm_year + 1900);
 
-        return str;
+  return str;
 }
-*/
 
 /*
 gsi_i64 gsiStringToInt64(const char *theNumberStr)

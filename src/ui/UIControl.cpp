@@ -1,11 +1,21 @@
-#include "UIControl.hpp"
+#include <ui/UIControl.hpp>
+
+#include <ui/Page.hpp>
+#include <ui/Sound.hpp>
+#include <ui/ctrl/UIControl.hpp>
+#include <ui/mii/MiiGroup.hpp>
+#include <ui/section/SectionMgr.hpp>
 
 namespace UI {
 
+#define SOUND_ID_NONE 0xFFFFFFFF
+
+const f32 UIControl::sDefaultDrawPriority = 0.0f;
+
 UIControl::UIControl()
-    : mGroup(nullptr), mZIndex(0.0f), mHidden(false), mDrawPass(0),
-      mAnimated(true), mAnimStartFrame(0.0f), mOnShowSfxId(-1),
-      mOnHideSfxId(-1) {}
+    : mParentGroup(nullptr), mDrawPriority(0.0f), mIsHidden(false),
+      mDrawPass(0), mAnimated(true), mAnimationDelay(0.0f),
+      mOnEntranceSoundId(-1), mOnExitSoundId(-1) {}
 
 struct UnkStruct {
   ~UnkStruct();
@@ -15,109 +25,79 @@ UnkStruct::~UnkStruct() {}
 
 UIControl::~UIControl() {}
 
-void UIControl::debug() { mChildren.debug(); }
+void UIControl::debug() { mChildrenGroup.debug(); }
 
 void UIControl::init() {
   initSelf();
-  mChildren.init();
+  mChildrenGroup.init();
 }
 
-void UIControl::calc() {
-  calcSelf();
-  mChildren.calc();
+void UIControl::update() {
+  onUpdate();
+  mChildrenGroup.calc();
 }
 
-void UIControl::draw(int draw_pass) {
-  if (getParent() == nullptr && mDrawPass != draw_pass)
+void UIControl::draw(int drawPass) {
+  if (getParent() == nullptr && drawPass != mDrawPass) {
     return;
-
-  if (mHidden)
+  }
+  if (mIsHidden) {
     return;
-
-  mChildren.draw(draw_pass);
+  }
+  mChildrenGroup.draw(drawPass);
 }
 
-void UIControl::solve(float frame) {
-  if (!mAnimated)
+void UIControl::setPosition(f32 frame) {
+  if (!mAnimated) {
     frame = 0.0f;
-
-  solveAnim(elem(POS_FIXED).trans.x, frame);
-}
-
-extern void SpawnSfx(s32 id, s32, void*); // 807146A8
-#define SFX_ID_NULL (~0u)
-
-void UIControl::onPageEvent(PageEventTrigger event, u32 page_id) {
-  if (event == EVENT_PAGE_OPEN && mOnShowSfxId != SFX_ID_NULL) {
-    SpawnSfx(mOnShowSfxId, -1, getGroup()->getPage());
-  } else if (event == EVENT_PAGE_CLOSE && mOnHideSfxId != SFX_ID_NULL) {
-    SpawnSfx(mOnHideSfxId, -1, getGroup()->getPage());
   }
-
-  onPageEventSelf(event, page_id);
+  setPositionAnim(mAnimPosition, frame);
 }
 
-extern float*** spMenuData_; // 809C1E38
+void UIControl::playAnimSound(u32 isActivating, u32 animDirection) {
+  if (isActivating == true && mOnEntranceSoundId != SOUND_ID_NONE) {
+    playSound(mOnEntranceSoundId, -1);
+  } else if (isActivating == false && mOnExitSoundId != SOUND_ID_NONE) {
+    playSound(mOnExitSoundId, -1);
+  }
+  onPlayAnimSound(isActivating, animDirection);
+}
 
-#define BLEND_COLORS(a, b) ((((a) + 1) * ((b) + 1) - 1) >> 8)
+void UIControl::setPositionAnim(Element& element, f32 frame) {
+  element.trans.x =
+      -SectionMgr::sInstance->mCurSection->mPointerTranslationBoxSize.x * frame;
+  updateScreenPosition();
+}
 
-void UIControl::solveAnim(float& page_anim_x, float frame) {
-  page_anim_x = -spMenuData_[0][0][0x3F0 / 4] * frame;
+void UIControl::initControlGroup(u32 controlCount) {
+  mChildrenGroup.create(this, controlCount);
+}
 
+void UIControl::addControl(u32 childId, UIControl* child) {
+  mChildrenGroup.insert(childId, child, mDrawPass);
+}
+
+f32 UIControl::getAnimationDelay() const {
+  f32 delay = mAnimationDelay;
   UIControl* parent = getParent();
-  if (parent) {
-    elem(POS_SCREENSPACE).trans.x =
-        elem(POS_ARTIST_REL).trans.x +
-        elem(POS_FIXED).trans.x * parent->elem(POS_ARTIST_REL).scale.x;
-    elem(POS_SCREENSPACE).trans.y =
-        elem(POS_ARTIST_REL).trans.y +
-        elem(POS_FIXED).trans.y * parent->elem(POS_ARTIST_REL).scale.y;
-    //  mScreenSpace.translate.x =
-    //      artistPos.translate.x + (fixedPos.translate.x *
-    //      parent.artistPos.scale.x);
-    //  mScreenSpace.translate.y =
-    //      artistPos.translate.y + fixedPos.translate.y *
-    //      parent.artistPos.scale.y;
-  } else {
-    elem(POS_SCREENSPACE).trans.x =
-        elem(POS_ARTIST_REL).trans.x + elem(POS_FIXED).trans.x;
-    elem(POS_SCREENSPACE).trans.y =
-        elem(POS_ARTIST_REL).trans.y + elem(POS_FIXED).trans.y;
-    //  mScreenSpace.translate.x = artistPos.translate.x + fixedPos.translate.x;
-    //  mScreenSpace.translate.y = artistPos.translate.y + fixedPos.translate.y;
+  if (parent != nullptr) {
+    delay += parent->getAnimationDelay();
   }
-
-  elem(POS_SCREENSPACE).trans.z =
-      elem(POS_ARTIST_REL).trans.z + elem(POS_FIXED).trans.z;
-  // mScreenSpace.translate.z = artistPos.translate.z + fixedPos.translate.z;
-
-  elem(POS_SCREENSPACE).scale.x =
-      elem(POS_ARTIST_REL).scale.x * elem(POS_FIXED).scale.x;
-  elem(POS_SCREENSPACE).scale.y =
-      elem(POS_ARTIST_REL).scale.y * elem(POS_FIXED).scale.y;
-  // mScreenSpace.scale.x = artistPos.scale.x * fixedPos.scale.x;
-  // mScreenSpace.scale.y = artistPos.scale.y * fixedPos.scale.y;
-
-  elem(POS_SCREENSPACE).opacity =
-      BLEND_COLORS(elem(POS_ARTIST_REL).opacity, elem(POS_FIXED).opacity);
-  // mScreenSpace.alpha = ((artistPos.alpha + 1) * (fixedPos.alpha + 1) - 1) >>
-  // 8;
+  if (delay < 0.0f) {
+    delay = 0.0f;
+  }
+  return delay;
 }
 
-void UIControl::initChildren(u32 capacity) { mChildren.create(this, capacity); }
-
-void UIControl::insertChild(u32 index, UIControl* child) {
-  mChildren.insert(index, child, mDrawPass);
+void UIControl::setParentControlGroup(ControlGroup* controlGroup,
+                                      u32 drawPass) {
+  mParentGroup = controlGroup;
+  mDrawPass = drawPass;
 }
 
-void UIControl::onGroupAttached(ControlGroup* group, u32 draw_pass) {
-  mGroup = group;
-  mDrawPass = draw_pass;
-}
-
-void UIControl::setSfxIds(u32 on_show, u32 on_hide) {
-  mOnShowSfxId = on_show;
-  mOnHideSfxId = on_hide;
+void UIControl::setSoundIds(u32 onEntranceSoundId, u32 onExitSoundId) {
+  mOnEntranceSoundId = onEntranceSoundId;
+  mOnExitSoundId = onExitSoundId;
 }
 
 const char* UIControl::getTypeName_Public() const { return getTypeName(); }
@@ -127,133 +107,268 @@ const char* UIControl::getTypeName() const { return "UIControl"; }
 void UIControl::solve_propagate() {
   UIControl* parent = getParent();
   if (parent) {
-    elem(POS_ARTIST_REL).trans.x =
-        parent->elem(POS_ARTIST_REL).trans.x +
-        elem(POS_PROGRAMMER_REL).trans.x * parent->elem(POS_ARTIST_REL).scale.x;
-    elem(POS_ARTIST_REL).trans.y =
-        parent->elem(POS_ARTIST_REL).trans.y +
-        elem(POS_PROGRAMMER_REL).trans.y * parent->elem(POS_ARTIST_REL).scale.y;
-    //  artistPos.translate.x =
-    //      parent->artistPos.translate.x +
-    //      (programmerPos.translate.x * parent->artistPos.scale.x);
-    //  artistPos.translate.y =
-    //      parent->artistPos.translate.y +
-    //      (programmerPos.translate.y * parent->artistPos.scale.y);
+    mAbsolutePosition.trans.x =
+        parent->mAbsolutePosition.trans.x +
+        mPosition.trans.x * parent->mAbsolutePosition.scale.x;
+    mAbsolutePosition.trans.y =
+        parent->mAbsolutePosition.trans.y +
+        mPosition.trans.y * parent->mAbsolutePosition.scale.y;
 
-    elem(POS_ARTIST_REL).trans.z =
-        elem(POS_PROGRAMMER_REL).trans.z + parent->elem(POS_ARTIST_REL).trans.z;
-    //  artistPos.translate.z =
-    //      programmerPos.translate.z + parent->artistPos.translate.z;
+    mAbsolutePosition.trans.z =
+        mPosition.trans.z + parent->mAbsolutePosition.trans.z;
 
-    elem(POS_ARTIST_REL).scale.x =
-        elem(POS_PROGRAMMER_REL).scale.x * parent->elem(POS_ARTIST_REL).scale.x;
-    elem(POS_ARTIST_REL).scale.y =
-        elem(POS_PROGRAMMER_REL).scale.y * parent->elem(POS_ARTIST_REL).scale.y;
-    // artistPos.scale.x = programmerPos.scale.x * parent->artistPos.scale.x;
-    // artistPos.scale.y = programmerPos.scale.y * parent->artistPos.scale.y;
+    mAbsolutePosition.scale.x =
+        mPosition.scale.x * parent->mAbsolutePosition.scale.x;
+    mAbsolutePosition.scale.y =
+        mPosition.scale.y * parent->mAbsolutePosition.scale.y;
 
-    elem(POS_ARTIST_REL).opacity = BLEND_COLORS(
-        elem(POS_PROGRAMMER_REL).opacity, parent->elem(POS_ARTIST_REL).opacity);
-    // artistPos.alpha =
-    //     ((programmerPos.alpha + 1) * (grp->mParent->artistPos.alpha + 1) - 1)
-    //     >> 8;
+    mAbsolutePosition.opacity = BLEND_COLORS(
+        mPosition.opacity, getParent()->mAbsolutePosition.opacity);
   } else {
-    elem(POS_ARTIST_REL) = elem(POS_PROGRAMMER_REL);
-    // artistPos.translate.x = programmerPos.translate.x;
-    // artistPos.translate.y = programmerPos.translate.y;
-    // artistPos.translate.z = programmerPos.translate.z;
-    // artistPos.scale.x = programmerPos.scale.x;
-    // artistPos.scale.y = programmerPos.scale.y;
-    // artistPos.alpha = programmerPos.alpha
-  }
-  parent = getParent();
-  if (parent) {
-    elem(POS_SCREENSPACE).trans.x =
-        elem(POS_ARTIST_REL).trans.x +
-        elem(POS_FIXED).trans.x * parent->elem(POS_ARTIST_REL).scale.x;
-    elem(POS_SCREENSPACE).trans.y =
-        elem(POS_ARTIST_REL).trans.y +
-        elem(POS_FIXED).trans.y * parent->elem(POS_ARTIST_REL).scale.y;
-    //  mScreenSpace.translate.x =
-    //      artistPos.translate.x +
-    //      (fixedPos.translate.x * parent->artistPos.scale.x);
-    //  mScreenSpace.translate.y =
-    //      (artistPos.translate.y +
-    //       (fixedPos.translate.y * parent->artistPos.scale.y));
-  } else {
-    elem(POS_SCREENSPACE).trans.x =
-        elem(POS_ARTIST_REL).trans.x + elem(POS_FIXED).trans.x;
-    elem(POS_SCREENSPACE).trans.y =
-        elem(POS_ARTIST_REL).trans.y + elem(POS_FIXED).trans.y;
-    //  mScreenSpace.translate.x = artistPos.translate.x + fixedPos.translate.x;
-    //  mScreenSpace.translate.y = artistPos.translate.y + fixedPos.translate.y;
+    mAbsolutePosition.trans.x = mPosition.trans.x;
+    mAbsolutePosition.trans.y = mPosition.trans.y;
+    mAbsolutePosition.trans.z = mPosition.trans.z;
+    mAbsolutePosition.scale.x = mPosition.scale.x;
+    mAbsolutePosition.scale.y = mPosition.scale.y;
+    mAbsolutePosition.opacity = mPosition.opacity;
   }
 
-  elem(POS_SCREENSPACE).trans.z =
-      elem(POS_ARTIST_REL).trans.z + elem(POS_FIXED).trans.z;
-  // mScreenSpace.translate.z = artistPos.translate.z + fixedPos.translate.z;
-
-  elem(POS_SCREENSPACE).scale.x =
-      elem(POS_ARTIST_REL).scale.x * elem(POS_FIXED).scale.x;
-  elem(POS_SCREENSPACE).scale.y =
-      elem(POS_ARTIST_REL).scale.y * elem(POS_FIXED).scale.y;
-  // mScreenSpace.scale.x = artistPos.scale.x * fixedPos.scale.x;
-  // mScreenSpace.scale.y = artistPos.scale.y * fixedPos.scale.y;
-
-  elem(POS_SCREENSPACE).opacity =
-      BLEND_COLORS(elem(POS_ARTIST_REL).opacity, elem(POS_FIXED).opacity);
-  // mScreenSpace.alpha = ((artistPos.alpha + 1) * (fixedPos.alpha + 1) - 1) >>
-  // 8;
-
-  //
-  // Recurse down to children
-  //
-  mChildren.solve();
+  updateScreenPosition();
+  mChildrenGroup.solve();
 }
 
-void UIControl::solve_screenSpace() {
-  UIControl* parent = getParent();
+void UIControl::solve_screenSpace() { updateScreenPosition(); }
 
-  if (parent) {
-    elem(POS_SCREENSPACE).trans.x =
-        elem(POS_ARTIST_REL).trans.x +
-        elem(POS_FIXED).trans.x * parent->elem(POS_ARTIST_REL).scale.x;
-    elem(POS_SCREENSPACE).trans.y =
-        elem(POS_ARTIST_REL).trans.y +
-        elem(POS_FIXED).trans.y * parent->elem(POS_ARTIST_REL).scale.y;
-    //  mScreenSpace.translate.x =
-    //      artistPos.translate.x +
-    //      (fixedPos.translate.x * parent->artistPos.scale.x);
-    //  mScreenSpace.translate.y =
-    //      (artistPos.translate.y +
-    //       (fixedPos.translate.y * parent->artistPos.scale.y));
-  } else {
-    elem(POS_SCREENSPACE).trans.x =
-        elem(POS_ARTIST_REL).trans.x + elem(POS_FIXED).trans.x;
-    elem(POS_SCREENSPACE).trans.y =
-        elem(POS_ARTIST_REL).trans.y + elem(POS_FIXED).trans.y;
-    //  mScreenSpace.translate.x = artistPos.translate.x + fixedPos.translate.x;
-    //  mScreenSpace.translate.y = (artistPos.translate.y +
-    //      fixedPos.translate.y);
-  }
-
-  elem(POS_SCREENSPACE).trans.z =
-      elem(POS_ARTIST_REL).trans.z + elem(POS_FIXED).trans.z;
-  // mScreenSpace.translate.z = artistPos.translate.z + fixedPos.translate.z;
-
-  elem(POS_SCREENSPACE).scale.x =
-      elem(POS_ARTIST_REL).scale.x * elem(POS_FIXED).scale.x;
-  elem(POS_SCREENSPACE).scale.y =
-      elem(POS_ARTIST_REL).scale.y * elem(POS_FIXED).scale.y;
-  // mScreenSpace.scale.x = artistPos.scale.x * fixedPos.scale.x;
-  // mScreenSpace.scale.y = artistPos.scale.y * fixedPos.scale.y;
-
-  elem(POS_SCREENSPACE).opacity =
-      BLEND_COLORS(elem(POS_ARTIST_REL).opacity, elem(POS_FIXED).opacity);
-  // mScreenSpace.alpha = ((artistPos.alpha + 1) * (fixedPos.alpha + 1) - 1) >>
-  // 8;
+void UIControl::vf30() {
+  visitParents();
+  vf34();
 }
 
-#undef BLEND_COLORS
+// Leftover of a debug print that showed the path to the control
+void UIControl::visitParents() {
+  if (mParentGroup == nullptr) {
+    return;
+  }
+  int depth = 1;
+  UIControl* control = this;
+  while ((control = control->getParent()) != nullptr) {
+    depth++;
+  }
+  int i = depth - 1;
+  if (i < 0) {
+    return;
+  }
+  for (; i >= 0; i--) {
+    UIControl* control = this;
+    for (int j = 0; j < i; j++) {
+      control = control->getParent();
+    }
+  }
+}
+
+void UIControl::playSound(u32 soundId, u32 r5) {
+  Audio::RSARPlayer::playSoundById(soundId, r5, getPage());
+}
+
+void UIControl::stopSound(u32 soundId, int fadeFrames) {
+  Audio::RSARPlayer::stopSoundById(soundId, fadeFrames);
+}
+
+void UIControl::holdSound(u32 soundId, u32 r5) {
+  Audio::RSARPlayer::holdSoundById(soundId, r5, getPage());
+}
+
+const char* LayoutUIControl::getTypeName() const { return "LayoutUIControl"; }
+
+LayoutUIControl::LayoutUIControl()
+    : mPictureLayout(nullptr), mRootPane(nullptr) {}
+
+LayoutUIControl::~LayoutUIControl() {}
+
+void LayoutUIControl::loadLayout(const char* folderName,
+                                 const char* layoutName) {
+  mLayout.createResourceAcccessor(folderName);
+  mLayout.build(layoutName);
+  mAnimator.setLayout(&mLayout, mLayout.getRootPane());
+  mLayout.getRootPane()->SetInfluencedAlpha(true);
+}
+
+void LayoutUIControl::loadPictureLayout(const char* folderName,
+                                        const char* layoutName) {
+  mPictureLayout =
+      SectionMgr::sInstance->mCurSection->mPictureLayoutList->attach(
+          folderName, layoutName);
+}
+
+void LayoutUIControl::setRootPane(const char* paneName) {
+  LayoutUIControl* parent = dynamicCast<LayoutUIControl>(getParent());
+  mRootPane = parent->mLayout.getPaneByName(paneName);
+}
+
+void LayoutUIControl::init() {
+  initSelf();
+  mChildrenGroup.init();
+}
+
+void LayoutUIControl::update() {
+  onUpdate();
+  mChildrenGroup.calc();
+  mAnimator.update();
+  mLayout.getRootPane()->SetTranslate(mScreenPosition.trans);
+  mLayout.getRootPane()->SetScale(mScreenPosition.scale);
+  mLayout.getRootPane()->SetAlpha(mScreenPosition.opacity);
+}
+
+void LayoutUIControl::draw(int drawPass) {
+  if (getParent() == nullptr && drawPass != mDrawPass) {
+    return;
+  }
+  if (mIsHidden) {
+    return;
+  }
+  if (mRootPane != nullptr) {
+    mLayout.getRootPane()->SetGlobalMtx(mRootPane->GetGlobalMtx());
+    mLayout.getRootPane()->SetGlobalAlpha(mRootPane->GetGlobalAlpha());
+  }
+  mLayout.animate();
+  mLayout.calculateMtx(mRootPane != nullptr);
+  mLayout.draw();
+  UIControl::draw(drawPass);
+}
+
+void LayoutUIControl::setTextBoxMessage(const char* textBoxName, u32 bmgId,
+                                        const Text::Info* text) {
+  Text::PaneHandler* handler = mLayout.getTextPaneHandlerByName(textBoxName);
+  if (handler != nullptr) {
+    handler->setMessage(mCurFileBmgs, mCommonBmgs, bmgId, text);
+  } else {
+    PaneManager::setTextBoxMessage(
+        dynamicCast<nw4r::lyt::TextBox>(mLayout.getPaneByName(textBoxName)),
+        mCurFileBmgs, mCommonBmgs, bmgId);
+  }
+}
+
+void LayoutUIControl::setMessage(u32 bmgId, const Text::Info* text) {
+  MessageRequester requester(this, bmgId, text);
+  PaneManager::doAction(mLayout.getRootPane(), requester);
+}
+
+void LayoutUIControl::MessageRequester::operator()(nw4r::lyt::Pane* pane) {
+  nw4r::lyt::TextBox* textBox = derivedCast<nw4r::lyt::TextBox>(pane);
+  if (textBox == nullptr) {
+    return;
+  }
+  if (!PaneManager::checkForUserInfo(pane, 'L')) {
+    Text::PaneHandler* handler =
+        mControl->mLayout.getTextPaneHandlerByPane(textBox);
+    handler->setMessage(mControl->mCurFileBmgs, mControl->mCommonBmgs, mBmgId,
+                        mInfo);
+  } else {
+    PaneManager::setTextBoxMessage(textBox, mControl->mCurFileBmgs,
+                                   mControl->mCommonBmgs, mBmgId);
+  }
+}
+
+void LayoutUIControl::resetTextBoxMessage(const char* textBoxName) {
+  Text::PaneHandler* handler = mLayout.getTextPaneHandlerByName(textBoxName);
+  if (handler != nullptr) {
+    handler->resetMessage();
+  } else {
+    dynamicCast<nw4r::lyt::TextBox>(mLayout.getPaneByName(textBoxName))
+        ->SetString(L"");
+  }
+}
+
+void LayoutUIControl::resetMsg() {
+  MessageResetter resetter(this);
+  PaneManager::doAction(mLayout.getRootPane(), resetter);
+}
+
+void LayoutUIControl::MessageResetter::operator()(nw4r::lyt::Pane* pane) {
+  nw4r::lyt::TextBox* textBox = derivedCast<nw4r::lyt::TextBox>(pane);
+  if (textBox == nullptr) {
+    return;
+  }
+  if (!PaneManager::checkForUserInfo(pane, 'L')) {
+    mControl->mLayout.getTextPaneHandlerByPane(textBox)->resetMessage();
+  } else {
+    textBox->SetString(L"");
+  }
+}
+
+void LayoutUIControl::setPicturePane(const char* mainPane,
+                                     const char* picturePane) {
+  nw4r::lyt::Picture* target =
+      dynamicCast<nw4r::lyt::Picture>(mLayout.getPaneByName(mainPane));
+  nw4r::lyt::Picture* source =
+      dynamicCast<nw4r::lyt::Picture>(mPictureLayout->getPaneByName(picturePane));
+  for (u8 i = 0; i < target->GetMaterial()->GetTextureNum(); i++) {
+    const nw4r::lyt::TexMap& texMap = source->GetMaterial()->GetTexMap(i);
+    target->GetMaterial()->SetTexMap(i, texMap);
+  }
+}
+
+bool LayoutUIControl::picturePaneExists(const char* paneName) {
+  if (mPictureLayout == nullptr) {
+    return false;
+  }
+  return dynamicCast<nw4r::lyt::Picture>(
+             mPictureLayout->getPaneByName(paneName)) != nullptr;
+}
+
+void LayoutUIControl::setMiiPane(const char* paneName, const MiiGroup& miiGroup,
+                                 u32 miiIdx, u32 textureIdx) {
+  nw4r::lyt::Picture* pane =
+      dynamicCast<nw4r::lyt::Picture>(mLayout.getPaneByName(paneName));
+  const GXTexObj* texObj = miiGroup.getMiiTexObj(miiIdx, textureIdx);
+  if (texObj != nullptr) {
+    nw4r::lyt::TexMap texMap;
+    texMap.Set(*texObj);
+    texMap.SetPalette(nullptr);
+    pane->GetMaterial()->SetTexMap(0, texMap);
+  }
+}
+
+void LayoutUIControl::setPaneVisibility(const char* paneName, bool isVisible) {
+  nw4r::lyt::Pane* pane = mLayout.getPaneByName(paneName);
+  pane->mFlag = (pane->mFlag & 0xFE) | (isVisible ? 1 : 0);
+}
+
+void LayoutUIControl::cropMovie(const char* paneName,
+                                const nw4r::ut::Rect& rect) {
+  mLayout.getMoviePaneHandlerByName(paneName)->crop(rect);
+}
+
+void LayoutUIControl::cropMovie(const char* paneName, f32 left, f32 top,
+                                f32 right, f32 bottom) {
+  mLayout.getMoviePaneHandlerByName(paneName)->crop(left, top, right, bottom);
+}
+
+void LayoutUIControl::vf30() {
+  visitParents();
+  mAnimator.debug();
+  vf34();
+}
+
+const char* LayoutUIControlScaleFade::getTypeName() const {
+  return "LayoutUIControlScaleFade";
+}
+
+LayoutUIControlScaleFade::LayoutUIControlScaleFade() {}
+
+LayoutUIControlScaleFade::~LayoutUIControlScaleFade() {}
+
+void LayoutUIControlScaleFade::setPositionAnim(Element& element, f32 frame) {
+  f32 scale = 1.0f - (frame > 0.0f ? frame : -frame);
+  element.scale.x = scale;
+  element.scale.y = scale;
+  updateScreenPosition();
+}
+
+const f32 UIControl::sSelectedDrawPriority = 10.0f;
+
+NW4R_UT_RTTI_DEF_BASE(UIControl);
+NW4R_UT_RTTI_DEF_DERIVED(LayoutUIControl, UIControl);
+NW4R_UT_RTTI_DEF_DERIVED(LayoutUIControlScaleFade, LayoutUIControl);
 
 } // namespace UI

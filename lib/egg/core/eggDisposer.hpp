@@ -63,4 +63,15 @@ private:
   nw4r::ut::Node mLink;
 };
 
+template <typename T>
+class TDisposer : public Disposer {
+public:
+  virtual ~TDisposer();
+};
+
+template <typename T>
+TDisposer<T>::~TDisposer() {
+  T::destroyInstance();
+}
+
 } // namespace EGG

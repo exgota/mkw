@@ -11,24 +11,22 @@ namespace Enemy {
                 mStartBoostLevel = 0;
             }
 
-            virtual ~AIProbabilityBase() = 0;
-            virtual void determineIfCanMiniturbo() = 0;
-            virtual void getStartBoost();
-            virtual void setDoTrick(bool);
-            virtual s32 getStartBoostLevel();
-            virtual bool getDrift(bool) = 0;
-            virtual bool getMiniturbo() = 0;
-            virtual bool getTrick() = 0;
-            virtual bool getWheelie() = 0;
-            virtual bool vf_0x2C() = 0;
-            virtual bool isLaunchBlockLine() = 0;
+            virtual ~AIProbabilityBase() {}
+            virtual void determineIfCanMiniturbo() {}
+            virtual void getStartBoost() {}
+            virtual void setDoTrick(bool) {}
+            virtual s32 getStartBoostLevel() { return mStartBoostLevel; }
+            virtual bool getDrift(bool) { return true; }
+            virtual bool getMiniturbo() { return false; }
+            virtual bool getTrick() { return false; }
+            virtual bool getWheelie() { return false; }
+            virtual bool vf_0x2C() { return false; }
+            virtual bool isLaunchBlockLine() { return false; }
 
         protected:
             s32 mGroupKind;
             s32 mStartBoostLevel;
     };
-
-    inline AIProbabilityBase::~AIProbabilityBase() {}
 
     class AIProbabilityRace: public AIProbabilityBase {
         public:
@@ -50,25 +48,18 @@ namespace Enemy {
             bool mbCanMiniturbo;
     };
 
-    // Unknown vtable at 0x808CA060
-    class AIProbabilityBattleBase: public AIProbabilityBase {
+    class AIProbabilityBattle: public AIProbabilityBase {
         public:
-            inline AIProbabilityBattleBase() {}
-            virtual ~AIProbabilityBattleBase();
-            virtual void determineIfCanMiniturbo();
-            virtual bool getDrift(bool);
-            virtual bool getMiniturbo();
-            virtual bool getTrick();
-            virtual bool getWheelie();
-            virtual bool vf_0x2C();
-            virtual bool isLaunchBlockLine();
-    };
-
-    class AIProbabilityBattle: public AIProbabilityBattleBase {
-        public:
-            inline AIProbabilityBattle() {}
-            void setDoTrick(bool);
-            virtual bool vf_0x2C();
+            inline AIProbabilityBattle() { mbDoTrick = true; }
+            ~AIProbabilityBattle() {}
+            void determineIfCanMiniturbo() {}
+            void setDoTrick(bool doTrick) { mbDoTrick = doTrick; }
+            bool getDrift(bool) { return true; }
+            bool getMiniturbo() { return false; }
+            bool getTrick() { return mbDoTrick; }
+            bool getWheelie() { return true; }
+            bool vf_0x2C() { return false; }
+            bool isLaunchBlockLine() { return false; }
 
         private:
             bool mbDoTrick;

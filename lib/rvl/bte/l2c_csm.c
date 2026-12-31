@@ -1,1504 +1,853 @@
-#include "l2c_csm.h"
+#include <l2c_int.h>
 
-#include "gki_buffer.h"
-#include "bte_logmsg.h"
-#include "bte_task1.h"
-#include "btm_sec.h"
-#include "l2c_link.h"
-#include "l2c_utils.h"
+/* Original source:
+ * bluedroid <android.googlesource.com/platform/external/bluetooth/bluedroid>
+ * stack/l2cap/l2c_csm.c
+ */
 
-// Symbol: l2c_csm_execute
-// PAL: 0x8014ac2c..0x8014ac78
-MARK_BINARY_BLOB(l2c_csm_execute, 0x8014ac2c, 0x8014ac78);
-asm UNKNOWN_FUNCTION(l2c_csm_execute) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 4(r3);
-  cmplwi r0, 8;
-  bgtlr;
-  lis r6, 0x8028;
-  slwi r0, r0, 2;
-  addi r6, r6, 0x5c30;
-  lwzx r6, r6, r0;
-  mtctr r6;
-  bctr;
-  b l2c_csm_closed;
-  b l2c_csm_orig_w4_sec_comp;
-  b l2c_csm_term_w4_sec_comp;
-  b l2c_csm_w4_l2cap_connect_rsp;
-  b l2c_csm_w4_l2ca_connect_rsp;
-  b l2c_csm_config;
-  b l2c_csm_open;
-  b l2c_csm_w4_l2cap_disconnect_rsp;
-  b l2c_csm_w4_l2ca_disconnect_rsp;
-  blr;
-  // clang-format on
+/******************************************************************************
+ *
+ *  Copyright (C) 1999-2012 Broadcom Corporation
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at:
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ ******************************************************************************/
+
+/* Includes changes by muff1n1634 */
+
+/*******************************************************************************
+ * headers
+ */
+
+#include <stddef.h>
+
+#include <bt_trace.h>
+#include <bt_types.h>
+#include <data_types.h>
+
+#include <btm_api.h>
+#include <btm_int.h>
+#include <btu.h>
+#include <gki.h>
+#include <hcidefs.h>
+#include <l2c_api.h>
+#include <l2cdefs.h>
+
+/*******************************************************************************
+ * local function declarations
+ */
+
+static void l2c_csm_closed(tL2C_CCB *p_ccb, UINT16 event, void *p_data);
+static void l2c_csm_orig_w4_sec_comp(tL2C_CCB *p_ccb, UINT16 event,
+                                     void *p_data);
+static void l2c_csm_term_w4_sec_comp(tL2C_CCB *p_ccb, UINT16 event,
+                                     void *p_data);
+static void l2c_csm_w4_l2cap_connect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                         void *p_data);
+static void l2c_csm_w4_l2ca_connect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                        void *p_data);
+static void l2c_csm_config(tL2C_CCB *p_ccb, UINT16 event, void *p_data);
+static void l2c_csm_open(tL2C_CCB *p_ccb, UINT16 event, void *p_data);
+static void l2c_csm_w4_l2cap_disconnect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                            void *p_data);
+static void l2c_csm_w4_l2ca_disconnect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                           void *p_data);
+
+/*******************************************************************************
+ * functions
+ */
+
+void l2c_csm_execute(tL2C_CCB *p_ccb, UINT16 event, void *p_data)
+{
+	switch (p_ccb->chnl_state)
+	{
+	case CST_CLOSED:
+		l2c_csm_closed(p_ccb, event, p_data);
+		break;
+
+	case CST_ORIG_W4_SEC_COMP:
+		l2c_csm_orig_w4_sec_comp(p_ccb, event, p_data);
+		break;
+
+	case CST_TERM_W4_SEC_COMP:
+		l2c_csm_term_w4_sec_comp(p_ccb, event, p_data);
+		break;
+
+	case CST_W4_L2CAP_CONNECT_RSP:
+		l2c_csm_w4_l2cap_connect_rsp(p_ccb, event, p_data);
+		break;
+
+	case CST_W4_L2CA_CONNECT_RSP:
+		l2c_csm_w4_l2ca_connect_rsp(p_ccb, event, p_data);
+		break;
+
+	case CST_CONFIG:
+		l2c_csm_config(p_ccb, event, p_data);
+		break;
+
+	case CST_OPEN:
+		l2c_csm_open(p_ccb, event, p_data);
+		break;
+
+	case CST_W4_L2CAP_DISCONNECT_RSP:
+		l2c_csm_w4_l2cap_disconnect_rsp(p_ccb, event, p_data);
+		break;
+
+	case CST_W4_L2CA_DISCONNECT_RSP:
+		l2c_csm_w4_l2ca_disconnect_rsp(p_ccb, event, p_data);
+		break;
+
+	default:
+		break;
+	}
 }
 
-// Symbol: l2c_csm_closed
-// PAL: 0x8014ac78..0x8014af0c
-MARK_BINARY_BLOB(l2c_csm_closed, 0x8014ac78, 0x8014af0c);
-asm UNKNOWN_FUNCTION(l2c_csm_closed) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x30(r1);
-  mflr r0;
-  stw r0, 0x34(r1);
-  addi r11, r1, 0x30;
-  bl _savegpr_25;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  lis r31, 0x8028;
-  lwz r27, 0x18(r7);
-  mr r28, r3;
-  cmplwi r0, 4;
-  lwz r30, 8(r7);
-  lhz r29, 0x14(r3);
-  mr r25, r4;
-  mr r26, r5;
-  addi r31, r31, 0x5c30;
-  blt lbl_8014acd4;
-  lis r3, 8;
-  mr r5, r25;
-  addi r3, r3, 3;
-  addi r4, r31, 0x24;
-  bl LogMsg_1;
-lbl_8014acd4:
-  cmplwi r25, 0x1e;
-  bgt lbl_8014aef4;
-  lis r3, 0x8028;
-  slwi r0, r25, 2;
-  addi r3, r3, 0x5cf0;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014ad18;
-  lis r3, 8;
-  lhz r5, 0x14(r28);
-  addi r3, r3, 2;
-  addi r4, r31, 0x40;
-  bl LogMsg_1;
-lbl_8014ad18:
-  mr r3, r28;
-  bl l2cu_release_ccb;
-  mr r12, r27;
-  mr r3, r29;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014aef4;
-  li r0, 1;
-  lwz r5, 0x10(r28);
-  stw r0, 4(r28);
-  lis r7, 0x8015;
-  lwz r4, 0x30(r28);
-  addi r3, r5, 0x2a;
-  lhz r5, 0x28(r5);
-  addi r7, r7, -15212;
-  lhz r4, 2(r4);
-  li r6, 1;
-  bl btm_sec_l2cap_access_req;
-  b lbl_8014aef4;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014ad90;
-  lis r3, 8;
-  lhz r5, 0x14(r28);
-  lbz r6, 6(r26);
-  addi r3, r3, 2;
-  addi r4, r31, 0x84;
-  bl LogMsg_2;
-lbl_8014ad90:
-  mr r3, r28;
-  bl l2cu_release_ccb;
-  mr r12, r30;
-  mr r3, r29;
-  lbz r4, 6(r26);
-  mtctr r12;
-  bctrl;
-  b lbl_8014aef4;
-  lwz r3, 0x10(r28);
-  lis r7, 0x8015;
-  lwz r4, 0x30(r28);
-  addi r7, r7, -15212;
-  lhz r5, 0x28(r3);
-  addi r3, r3, 0x2a;
-  lhz r4, 2(r4);
-  li r6, 1;
-  bl btm_sec_l2cap_access_req;
-  clrlwi r0, r3, 0x18;
-  cmplwi r0, 1;
-  bne lbl_8014aef4;
-  li r0, 1;
-  stw r0, 4(r28);
-  b lbl_8014aef4;
-  mr r3, r28;
-  bl l2cu_send_peer_connect_req;
-  li r0, 3;
-  addi r3, r28, 0x18;
-  stw r0, 4(r28);
-  li r4, 3;
-  li r5, 0x3c;
-  bl btu_start_timer;
-  b lbl_8014aef4;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014ae3c;
-  lis r3, 8;
-  lis r6, 1;
-  lhz r5, 0x14(r28);
-  addi r3, r3, 2;
-  addi r4, r31, 0x84;
-  addi r6, r6, -4370;
-  bl LogMsg_2;
-lbl_8014ae3c:
-  mr r3, r28;
-  bl l2cu_release_ccb;
-  mr r12, r30;
-  mr r3, r29;
-  li r4, 3;
-  mtctr r12;
-  bctrl;
-  b lbl_8014aef4;
-  li r0, 2;
-  lwz r5, 0x10(r28);
-  stw r0, 4(r28);
-  lis r7, 0x8015;
-  lwz r4, 0x30(r28);
-  addi r3, r5, 0x2a;
-  lhz r5, 0x28(r5);
-  addi r7, r7, -15212;
-  lhz r4, 2(r4);
-  li r6, 0;
-  bl btm_sec_l2cap_access_req;
-  b lbl_8014aef4;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014aeb8;
-  lis r3, 8;
-  lis r6, 1;
-  lhz r5, 0x14(r28);
-  addi r3, r3, 2;
-  addi r4, r31, 0x84;
-  addi r6, r6, -4370;
-  bl LogMsg_2;
-lbl_8014aeb8:
-  mr r3, r28;
-  bl l2cu_release_ccb;
-  lis r3, 1;
-  mr r12, r30;
-  addi r0, r3, -4370;
-  mr r3, r29;
-  clrlwi r4, r0, 0x10;
-  mtctr r12;
-  bctrl;
-  b lbl_8014aef4;
-  mr r3, r26;
-  bl GKI_freebuf;
-  b lbl_8014aef4;
-  mr r3, r28;
-  bl l2cu_release_ccb;
-lbl_8014aef4:
-  addi r11, r1, 0x30;
-  bl _restgpr_25;
-  lwz r0, 0x34(r1);
-  mtlr r0;
-  addi r1, r1, 0x30;
-  blr;
-  // clang-format on
+static void l2c_csm_closed(tL2C_CCB *p_ccb, UINT16 event, void *p_data)
+{
+	tL2C_CONN_INFO *p_ci = p_data;
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	tL2CA_CONNECT_CFM_CB *connect_cfm = p_ccb->p_rcb->api.pL2CA_ConnectCfm_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: CLOSED evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_LP_CONNECT_CFM:
+		p_ccb->chnl_state = CST_ORIG_W4_SEC_COMP;
+		btm_sec_l2cap_access_req(p_ccb->p_lcb->remote_bd_addr,
+		                         p_ccb->p_rcb->psm, p_ccb->p_lcb->handle, TRUE,
+		                         &l2c_link_sec_comp);
+		break;
+
+	case L2CEVT_LP_CONNECT_CFM_NEG:
+		L2CAP_TRACE(API,
+		            "L2CAP - Calling ConnectCfm_Cb(), CID: 0x%04x  Status: %d",
+		            p_ccb->local_cid, p_ci->status);
+		l2cu_release_ccb(p_ccb);
+		(*connect_cfm)(local_cid, p_ci->status);
+
+		break;
+
+	case L2CEVT_L2CA_CONNECT_REQ:
+		if (btm_sec_l2cap_access_req(p_ccb->p_lcb->remote_bd_addr,
+		                             p_ccb->p_rcb->psm, p_ccb->p_lcb->handle,
+		                             TRUE, &l2c_link_sec_comp)
+		    == BTM_CMD_STARTED)
+		{
+			p_ccb->chnl_state = CST_ORIG_W4_SEC_COMP;
+		}
+
+		break;
+
+	case L2CEVT_SEC_COMP:
+		l2cu_send_peer_connect_req(p_ccb);
+
+		p_ccb->chnl_state = CST_W4_L2CAP_CONNECT_RSP;
+
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CONNECT_TOUT);
+
+		break;
+
+	case L2CEVT_SEC_COMP_NEG:
+		L2CAP_TRACE(API,
+		            "L2CAP - Calling ConnectCfm_Cb(), CID: 0x%04x  Status: %d",
+		            p_ccb->local_cid, L2CAP_CONN_TIMEOUT);
+		l2cu_release_ccb(p_ccb);
+		(*connect_cfm)(local_cid, L2CAP_CONN_SECURITY_BLOCK);
+		break;
+
+	case L2CEVT_L2CAP_CONNECT_REQ:
+		p_ccb->chnl_state = CST_TERM_W4_SEC_COMP;
+		btm_sec_l2cap_access_req(p_ccb->p_lcb->remote_bd_addr,
+		                             p_ccb->p_rcb->psm, p_ccb->p_lcb->handle,
+		                             FALSE, &l2c_link_sec_comp);
+		break;
+
+	case L2CEVT_TIMEOUT:
+		L2CAP_TRACE(API,
+		            "L2CAP - Calling ConnectCfm_Cb(), CID: 0x%04x  Status: %d",
+		            p_ccb->local_cid, L2CAP_CONN_TIMEOUT);
+		l2cu_release_ccb(p_ccb);
+		(*connect_cfm)(local_cid, L2CAP_CONN_TIMEOUT);
+		break;
+
+	case L2CEVT_L2CAP_DATA:
+	case L2CEVT_L2CA_DATA_WRITE:
+		GKI_freebuf(p_data);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_REQ:
+		l2cu_release_ccb(p_ccb);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_orig_w4_sec_comp
-// PAL: 0x8014af0c..0x8014b07c
-MARK_BINARY_BLOB(l2c_csm_orig_w4_sec_comp, 0x8014af0c, 0x8014b07c);
-asm UNKNOWN_FUNCTION(l2c_csm_orig_w4_sec_comp) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x30(r1);
-  mflr r0;
-  stw r0, 0x34(r1);
-  addi r11, r1, 0x30;
-  bl _savegpr_25;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  lis r30, 0x8028;
-  lwz r29, 0x18(r7);
-  mr r31, r3;
-  cmplwi r0, 4;
-  lwz r28, 8(r7);
-  lhz r27, 0x14(r3);
-  mr r25, r4;
-  mr r26, r5;
-  addi r30, r30, 0x5c30;
-  blt lbl_8014af68;
-  lis r3, 8;
-  mr r5, r25;
-  addi r3, r3, 3;
-  addi r4, r30, 0x13c;
-  bl LogMsg_1;
-lbl_8014af68:
-  addi r0, r25, -3;
-  cmplwi r0, 0x1a;
-  bgt lbl_8014b064;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x5d94;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014afb0;
-  lis r3, 8;
-  lhz r5, 0x14(r31);
-  addi r3, r3, 2;
-  addi r4, r30, 0x40;
-  bl LogMsg_1;
-lbl_8014afb0:
-  mr r3, r31;
-  bl l2cu_release_ccb;
-  mr r12, r29;
-  mr r3, r27;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014b064;
-  li r0, 3;
-  addi r3, r31, 0x18;
-  stw r0, 4(r31);
-  li r4, 3;
-  li r5, 0x3c;
-  bl btu_start_timer;
-  mr r3, r31;
-  bl l2cu_send_peer_connect_req;
-  li r0, 0;
-  stb r0, 0x37(r31);
-  b lbl_8014b064;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b024;
-  lis r3, 8;
-  lhz r5, 0x14(r31);
-  addi r3, r3, 2;
-  addi r4, r30, 0x84;
-  li r6, 5;
-  bl LogMsg_2;
-lbl_8014b024:
-  mr r3, r31;
-  bl l2cu_release_ccb;
-  mr r12, r28;
-  mr r3, r27;
-  li r4, 5;
-  mtctr r12;
-  bctrl;
-  b lbl_8014b064;
-  mr r3, r26;
-  bl GKI_freebuf;
-  b lbl_8014b064;
-  lwz r3, 0x10(r31);
-  addi r3, r3, 0x2a;
-  bl btm_sec_abort_access_req;
-  mr r3, r31;
-  bl l2cu_release_ccb;
-lbl_8014b064:
-  addi r11, r1, 0x30;
-  bl _restgpr_25;
-  lwz r0, 0x34(r1);
-  mtlr r0;
-  addi r1, r1, 0x30;
-  blr;
-  // clang-format on
+static void l2c_csm_orig_w4_sec_comp(tL2C_CCB *p_ccb, UINT16 event,
+                                     void *p_data)
+{
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	tL2CA_CONNECT_CFM_CB *connect_cfm = p_ccb->p_rcb->api.pL2CA_ConnectCfm_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: ORIG_W4_SEC_COMP evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_SEC_COMP:
+		p_ccb->chnl_state = CST_W4_L2CAP_CONNECT_RSP;
+
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CONNECT_TOUT);
+		l2cu_send_peer_connect_req(p_ccb);
+
+		p_ccb->rtry_flag = FALSE;
+
+		break;
+
+	case L2CEVT_SEC_COMP_NEG:
+		L2CAP_TRACE(API,
+		            "L2CAP - Calling ConnectCfm_Cb(), CID: 0x%04x  Status: %d",
+		            p_ccb->local_cid, HCI_ERR_AUTH_FAILURE);
+
+		l2cu_release_ccb(p_ccb);
+		(*connect_cfm)(local_cid, HCI_ERR_AUTH_FAILURE);
+		break;
+
+	case L2CEVT_L2CA_DATA_WRITE:
+	case L2CEVT_L2CAP_DATA:
+		GKI_freebuf(p_data);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_REQ:
+		btm_sec_abort_access_req(p_ccb->p_lcb->remote_bd_addr);
+
+		l2cu_release_ccb(p_ccb);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_term_w4_sec_comp
-// PAL: 0x8014b07c..0x8014b1e4
-MARK_BINARY_BLOB(l2c_csm_term_w4_sec_comp, 0x8014b07c, 0x8014b1e4);
-asm UNKNOWN_FUNCTION(l2c_csm_term_w4_sec_comp) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  lis r6, 0x8034;
-  stw r0, 0x24(r1);
-  stw r31, 0x1c(r1);
-  mr r31, r5;
-  stw r30, 0x18(r1);
-  mr r30, r4;
-  stw r29, 0x14(r1);
-  mr r29, r3;
-  lbz r0, -0x6cc0(r6);
-  cmplwi r0, 4;
-  blt lbl_8014b0c8;
-  lis r3, 8;
-  lis r4, 0x8028;
-  mr r5, r30;
-  addi r3, r3, 3;
-  addi r4, r4, 0x5e00;
-  bl LogMsg_1;
-lbl_8014b0c8:
-  addi r0, r30, -3;
-  cmplwi r0, 0x1a;
-  bgt lbl_8014b1c8;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x5e58;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lwz r3, 0x10(r29);
-  addi r3, r3, 0x2a;
-  bl btm_sec_abort_access_req;
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  b lbl_8014b1c8;
-  li r0, 4;
-  addi r3, r29, 0x18;
-  stw r0, 4(r29);
-  li r4, 3;
-  li r5, 0x3c;
-  bl btu_start_timer;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b144;
-  lis r3, 8;
-  lis r4, 0x8028;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r4, 0x5e28;
-  bl LogMsg_1;
-lbl_8014b144:
-  lwz r5, 0x30(r29);
-  lwz r3, 0x10(r29);
-  lwz r12, 4(r5);
-  addi r3, r3, 0x2a;
-  lhz r4, 0x14(r29);
-  lhz r5, 2(r5);
-  lbz r6, 0x36(r29);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b1c8;
-  mr r3, r29;
-  li r4, 3;
-  li r5, 0;
-  bl l2cu_send_peer_connect_rsp;
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  b lbl_8014b1c8;
-  mr r3, r31;
-  bl GKI_freebuf;
-  b lbl_8014b1c8;
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  b lbl_8014b1c8;
-  lwz r3, 0x10(r29);
-  lbz r4, 0x36(r29);
-  lhz r5, 0x14(r29);
-  lhz r6, 0x16(r29);
-  bl l2cu_send_peer_disc_rsp;
-  lwz r3, 0x10(r29);
-  addi r3, r3, 0x2a;
-  bl btm_sec_abort_access_req;
-  mr r3, r29;
-  bl l2cu_release_ccb;
-lbl_8014b1c8:
-  lwz r0, 0x24(r1);
-  lwz r31, 0x1c(r1);
-  lwz r30, 0x18(r1);
-  lwz r29, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+static void l2c_csm_term_w4_sec_comp(tL2C_CCB *p_ccb, UINT16 event,
+                                     void *p_data)
+{
+	L2CAP_TRACE(EVENT, "L2CAP - st: TERM_W4_SEC_COMP evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		btm_sec_abort_access_req(p_ccb->p_lcb->remote_bd_addr);
+
+		l2cu_release_ccb(p_ccb);
+		break;
+
+	case L2CEVT_SEC_COMP:
+		p_ccb->chnl_state = CST_W4_L2CA_CONNECT_RSP;
+
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CONNECT_TOUT);
+		L2CAP_TRACE(API, "L2CAP - Calling Connect_Ind_Cb(), CID: 0x%04x",
+		            p_ccb->local_cid);
+
+		(*p_ccb->p_rcb->api.pL2CA_ConnectInd_Cb)(
+			p_ccb->p_lcb->remote_bd_addr, p_ccb->local_cid, p_ccb->p_rcb->psm,
+			p_ccb->remote_id);
+		break;
+
+	case L2CEVT_SEC_COMP_NEG:
+		l2cu_send_peer_connect_rsp(p_ccb, L2CAP_CONN_SECURITY_BLOCK, 0);
+		l2cu_release_ccb(p_ccb);
+		break;
+
+	case L2CEVT_L2CA_DATA_WRITE:
+	case L2CEVT_L2CAP_DATA:
+		GKI_freebuf(p_data);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_REQ:
+		l2cu_release_ccb(p_ccb);
+		break;
+
+	case L2CEVT_L2CAP_DISCONNECT_REQ:
+		l2cu_send_peer_disc_rsp(p_ccb->p_lcb, p_ccb->remote_id,
+		                        p_ccb->local_cid, p_ccb->remote_cid);
+
+		btm_sec_abort_access_req(p_ccb->p_lcb->remote_bd_addr);
+
+		l2cu_release_ccb(p_ccb);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_w4_l2cap_connect_rsp
-// PAL: 0x8014b1e4..0x8014b428
-MARK_BINARY_BLOB(l2c_csm_w4_l2cap_connect_rsp, 0x8014b1e4, 0x8014b428);
-asm UNKNOWN_FUNCTION(l2c_csm_w4_l2cap_connect_rsp) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x30(r1);
-  mflr r0;
-  stw r0, 0x34(r1);
-  addi r11, r1, 0x30;
-  bl _savegpr_25;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  lis r31, 0x8028;
-  lwz r28, 0x18(r7);
-  mr r29, r3;
-  cmplwi r0, 4;
-  lwz r27, 8(r7);
-  lhz r30, 0x14(r3);
-  mr r25, r4;
-  mr r26, r5;
-  addi r31, r31, 0x5c30;
-  blt lbl_8014b240;
-  lis r3, 8;
-  mr r5, r25;
-  addi r3, r3, 3;
-  addi r4, r31, 0x294;
-  bl LogMsg_1;
-lbl_8014b240:
-  addi r0, r25, -3;
-  cmplwi r0, 0x1b;
-  bgt lbl_8014b410;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x5fc0;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  li r0, 0;
-  lis r3, 0x8034;
-  stw r0, 4(r29);
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b290;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x40;
-  bl LogMsg_1;
-lbl_8014b290:
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  mr r12, r28;
-  mr r3, r30;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014b410;
-  lhz r5, 0xe(r26);
-  li r0, 5;
-  addi r3, r29, 0x18;
-  li r4, 3;
-  sth r5, 0x16(r29);
-  li r5, 0x1e;
-  stw r0, 4(r29);
-  bl btu_start_timer;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b2f4;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x2bc;
-  bl LogMsg_1;
-lbl_8014b2f4:
-  lwz r5, 0x30(r29);
-  li r4, 0;
-  lhz r3, 0x14(r29);
-  lwz r12, 8(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b410;
-  addi r3, r29, 0x18;
-  li r4, 3;
-  li r5, 0x78;
-  bl btu_start_timer;
-  lwz r3, 0x30(r29);
-  lwz r0, 0xc(r3);
-  cmpwi r0, 0;
-  beq lbl_8014b410;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b350;
-  lis r3, 8;
-  addi r4, r31, 0x2f4;
-  addi r3, r3, 2;
-  bl LogMsg_0;
-lbl_8014b350:
-  lwz r4, 0x30(r29);
-  li r3, 0;
-  lwz r12, 0xc(r4);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b410;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b390;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  lhz r6, 0xa(r26);
-  addi r3, r3, 2;
-  addi r4, r31, 0x318;
-  bl LogMsg_2;
-lbl_8014b390:
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  mr r12, r27;
-  mr r3, r30;
-  lhz r4, 0xa(r26);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b410;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b3d4;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x358;
-  bl LogMsg_1;
-lbl_8014b3d4:
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  lis r3, 1;
-  mr r12, r27;
-  addi r0, r3, -4370;
-  mr r3, r30;
-  clrlwi r4, r0, 0x10;
-  mtctr r12;
-  bctrl;
-  b lbl_8014b410;
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  b lbl_8014b410;
-  mr r3, r26;
-  bl GKI_freebuf;
-lbl_8014b410:
-  addi r11, r1, 0x30;
-  bl _restgpr_25;
-  lwz r0, 0x34(r1);
-  mtlr r0;
-  addi r1, r1, 0x30;
-  blr;
-  // clang-format on
+static void l2c_csm_w4_l2cap_connect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                         void *p_data)
+{
+	tL2C_CONN_INFO *p_ci = (tL2C_CONN_INFO *)p_data;
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	tL2CA_CONNECT_CFM_CB *connect_cfm = p_ccb->p_rcb->api.pL2CA_ConnectCfm_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: W4_L2CAP_CON_RSP evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		p_ccb->chnl_state = CST_CLOSED;
+		L2CAP_TRACE(API,
+		            "L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x "
+		            " No Conf Needed",
+		            p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_L2CAP_CONNECT_RSP:
+		p_ccb->remote_cid = p_ci->remote_cid;
+		p_ccb->chnl_state = CST_CONFIG;
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CFG_TOUT);
+		L2CAP_TRACE(API,
+		            "L2CAP - Calling Connect_Cfm_Cb(), CID: 0x%04x, Success",
+		            p_ccb->local_cid);
+
+		(*p_ccb->p_rcb->api.pL2CA_ConnectCfm_Cb)(p_ccb->local_cid,
+		                                         L2CAP_CONN_OK);
+		break;
+
+	case L2CEVT_L2CAP_CONNECT_RSP_PND:
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CONNECT_TOUT_EXT);
+		if (p_ccb->p_rcb->api.pL2CA_ConnectPnd_Cb)
+		{
+			L2CAP_TRACE(API, "L2CAP - Calling Connect_Pnd_Cb()");
+			(*p_ccb->p_rcb->api.pL2CA_ConnectPnd_Cb)(0);
+		}
+		break;
+
+	case L2CEVT_L2CAP_CONNECT_RSP_NEG:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Connect_Cfm_Cb(), CID: 0x%04x, Failure Code: %d",
+			p_ccb->local_cid, p_ci->l2cap_result);
+		l2cu_release_ccb(p_ccb);
+		(*connect_cfm)(local_cid, p_ci->l2cap_result);
+		break;
+
+	case L2CEVT_TIMEOUT:
+		L2CAP_TRACE(API,
+		            "L2CAP - Calling Connect_Cfm_Cb(), CID: 0x%04x, Timeout",
+		            p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*connect_cfm)(local_cid, L2CAP_CONN_TIMEOUT);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_REQ:
+		l2cu_release_ccb(p_ccb);
+
+		break;
+
+	case L2CEVT_L2CA_DATA_WRITE:
+	case L2CEVT_L2CAP_DATA:
+		GKI_freebuf(p_data);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_w4_l2ca_connect_rsp
-// PAL: 0x8014b428..0x8014b600
-MARK_BINARY_BLOB(l2c_csm_w4_l2ca_connect_rsp, 0x8014b428, 0x8014b600);
-asm UNKNOWN_FUNCTION(l2c_csm_w4_l2ca_connect_rsp) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  addi r11, r1, 0x20;
-  bl _savegpr_27;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  mr r31, r3;
-  lwz r30, 0x18(r7);
-  mr r27, r4;
-  cmplwi r0, 4;
-  lhz r29, 0x14(r3);
-  mr r28, r5;
-  blt lbl_8014b47c;
-  lis r3, 8;
-  lis r4, 0x8028;
-  mr r5, r27;
-  addi r3, r3, 3;
-  addi r4, r4, 0x6030;
-  bl LogMsg_1;
-lbl_8014b47c:
-  addi r0, r27, -3;
-  cmplwi r0, 0x1b;
-  bgt lbl_8014b5e8;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x6054;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b4c8;
-  lis r3, 8;
-  lis r4, 0x8028;
-  lhz r5, 0x14(r31);
-  addi r3, r3, 2;
-  addi r4, r4, 0x5c70;
-  bl LogMsg_1;
-lbl_8014b4c8:
-  mr r3, r31;
-  bl l2cu_release_ccb;
-  mr r12, r30;
-  mr r3, r29;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014b5e8;
-  cmpwi r28, 0;
-  beq lbl_8014b4fc;
-  lhz r4, 0xa(r28);
-  cmpwi r4, 0;
-  bne lbl_8014b528;
-lbl_8014b4fc:
-  mr r3, r31;
-  li r4, 0;
-  li r5, 0;
-  bl l2cu_send_peer_connect_rsp;
-  li r0, 5;
-  addi r3, r31, 0x18;
-  stw r0, 4(r31);
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-  b lbl_8014b5e8;
-lbl_8014b528:
-  lhz r5, 0xc(r28);
-  mr r3, r31;
-  bl l2cu_send_peer_connect_rsp;
-  addi r3, r31, 0x18;
-  li r4, 3;
-  li r5, 0x78;
-  bl btu_start_timer;
-  b lbl_8014b5e8;
-  lhz r4, 0xa(r28);
-  mr r3, r31;
-  lhz r5, 0xc(r28);
-  bl l2cu_send_peer_connect_rsp;
-  mr r3, r31;
-  bl l2cu_release_ccb;
-  b lbl_8014b5e8;
-  mr r3, r31;
-  li r4, 2;
-  li r5, 0;
-  bl l2cu_send_peer_connect_rsp;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b59c;
-  lis r3, 8;
-  lis r4, 0x8028;
-  lhz r5, 0x14(r31);
-  addi r3, r3, 2;
-  addi r4, r4, 0x5c70;
-  bl LogMsg_1;
-lbl_8014b59c:
-  mr r3, r31;
-  bl l2cu_release_ccb;
-  mr r12, r30;
-  mr r3, r29;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014b5e8;
-  mr r3, r28;
-  bl GKI_freebuf;
-  b lbl_8014b5e8;
-  mr r3, r31;
-  bl l2cu_send_peer_disc_req;
-  li r0, 7;
-  addi r3, r31, 0x18;
-  stw r0, 4(r31);
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-lbl_8014b5e8:
-  addi r11, r1, 0x20;
-  bl _restgpr_27;
-  lwz r0, 0x24(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+static void l2c_csm_w4_l2ca_connect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                        void *p_data)
+{
+	tL2C_CONN_INFO *p_ci;
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: W4_L2CA_CON_RSP evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_L2CA_CONNECT_RSP:
+		p_ci = p_data;
+
+		if (!p_ci || p_ci->l2cap_result == L2CAP_CONN_OK)
+		{
+			l2cu_send_peer_connect_rsp(p_ccb, L2CAP_CONN_OK, 0);
+			p_ccb->chnl_state = CST_CONFIG;
+			btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+			                L2CAP_CHNL_CFG_TOUT);
+		}
+		else
+		{
+			l2cu_send_peer_connect_rsp(p_ccb, p_ci->l2cap_result,
+			                           p_ci->l2cap_status);
+			btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+			                L2CAP_CHNL_CONNECT_TOUT_EXT);
+		}
+		break;
+
+	case L2CEVT_L2CA_CONNECT_RSP_NEG:
+		p_ci = p_data;
+		l2cu_send_peer_connect_rsp(p_ccb, p_ci->l2cap_result,
+		                           p_ci->l2cap_status);
+		l2cu_release_ccb(p_ccb);
+		break;
+
+	case L2CEVT_TIMEOUT:
+		l2cu_send_peer_connect_rsp(p_ccb, L2CAP_CONN_NO_PSM, 0);
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_L2CA_DATA_WRITE:
+	case L2CEVT_L2CAP_DATA:
+		GKI_freebuf(p_data);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_REQ:
+		l2cu_send_peer_disc_req(p_ccb);
+		p_ccb->chnl_state = CST_W4_L2CAP_DISCONNECT_RSP;
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_DISCONNECT_TOUT);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_config
-// PAL: 0x8014b600..0x8014b9c8
-MARK_BINARY_BLOB(l2c_csm_config, 0x8014b600, 0x8014b9c8);
-asm UNKNOWN_FUNCTION(l2c_csm_config) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  addi r11, r1, 0x20;
-  bl _savegpr_26;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  lis r31, 0x8028;
-  lwz r28, 0x18(r7);
-  mr r30, r5;
-  cmplwi r0, 4;
-  lhz r27, 0x14(r3);
-  mr r29, r3;
-  mr r26, r4;
-  addi r31, r31, 0x5c30;
-  blt lbl_8014b658;
-  lis r3, 8;
-  mr r5, r26;
-  addi r3, r3, 3;
-  addi r4, r31, 0x494;
-  bl LogMsg_1;
-lbl_8014b658:
-  addi r0, r26, -3;
-  cmplwi r0, 0x1b;
-  bgt lbl_8014b9b0;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x61e8;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b6a0;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x40;
-  bl LogMsg_1;
-lbl_8014b6a0:
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  mr r12, r28;
-  mr r3, r27;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014b9b0;
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_process_peer_cfg_req;
-  clrlwi. r0, r3, 0x18;
-  beq lbl_8014b714;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b6f8;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x4b0;
-  bl LogMsg_1;
-lbl_8014b6f8:
-  lwz r5, 0x30(r29);
-  mr r4, r30;
-  lhz r3, 0x14(r29);
-  lwz r12, 0x10(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b9b0;
-lbl_8014b714:
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_send_peer_config_rsp;
-  b lbl_8014b9b0;
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_process_peer_cfg_rsp;
-  lbz r0, 0x34(r29);
-  ori r3, r0, 2;
-  clrlwi. r0, r3, 0x1f;
-  stb r3, 0x34(r29);
-  beq lbl_8014b760;
-  li r0, 6;
-  addi r3, r29, 0x18;
-  stw r0, 4(r29);
-  bl btu_stop_timer;
-  mr r3, r29;
-  li r4, 0;
-  bl forward_peer_data;
-lbl_8014b760:
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b784;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x4e0;
-  bl LogMsg_1;
-lbl_8014b784:
-  lwz r5, 0x30(r29);
-  mr r4, r30;
-  lhz r3, 0x14(r29);
-  lwz r12, 0x14(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b9b0;
-  addi r3, r29, 0x18;
-  bl btu_stop_timer;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b7d0;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  lhz r6, 0(r30);
-  addi r3, r3, 2;
-  addi r4, r31, 0x510;
-  bl LogMsg_2;
-lbl_8014b7d0:
-  lwz r5, 0x30(r29);
-  mr r4, r30;
-  lhz r3, 0x14(r29);
-  lwz r12, 0x14(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b9b0;
-  addi r3, r29, 0x18;
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-  li r0, 8;
-  lis r3, 0x8034;
-  stw r0, 4(r29);
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b828;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x54c;
-  bl LogMsg_1;
-lbl_8014b828:
-  lwz r5, 0x30(r29);
-  li r4, 1;
-  lhz r3, 0x14(r29);
-  lwz r12, 0x18(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b9b0;
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_process_our_cfg_req;
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_send_peer_config_req;
-  addi r3, r29, 0x18;
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-  b lbl_8014b9b0;
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_process_our_cfg_rsp;
-  lbz r0, 0x34(r29);
-  ori r3, r0, 1;
-  rlwinm. r0, r3, 0, 0x1e, 0x1e;
-  stb r3, 0x34(r29);
-  beq lbl_8014b8ac;
-  li r0, 6;
-  addi r3, r29, 0x18;
-  stw r0, 4(r29);
-  bl btu_stop_timer;
-  mr r3, r29;
-  li r4, 0;
-  bl forward_peer_data;
-lbl_8014b8ac:
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_send_peer_config_rsp;
-  b lbl_8014b9b0;
-  mr r3, r29;
-  mr r4, r30;
-  bl l2cu_send_peer_config_rsp;
-  addi r3, r29, 0x18;
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-  b lbl_8014b9b0;
-  mr r3, r29;
-  bl l2cu_send_peer_disc_req;
-  li r0, 7;
-  addi r3, r29, 0x18;
-  stw r0, 4(r29);
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-  b lbl_8014b9b0;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b924;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x58c;
-  bl LogMsg_1;
-lbl_8014b924:
-  lwz r5, 0x30(r29);
-  mr r4, r30;
-  lhz r3, 0x14(r29);
-  lwz r12, 0x24(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014b9b0;
-  lbz r0, 0x34(r29);
-  rlwinm. r0, r0, 0, 0x1e, 0x1e;
-  beq lbl_8014b95c;
-  mr r4, r30;
-  addi r3, r29, 0x70;
-  bl GKI_enqueue;
-  b lbl_8014b9b0;
-lbl_8014b95c:
-  mr r3, r30;
-  bl GKI_freebuf;
-  b lbl_8014b9b0;
-  mr r3, r29;
-  bl l2cu_send_peer_disc_req;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014b994;
-  lis r3, 8;
-  lhz r5, 0x14(r29);
-  addi r3, r3, 2;
-  addi r4, r31, 0x40;
-  bl LogMsg_1;
-lbl_8014b994:
-  mr r3, r29;
-  bl l2cu_release_ccb;
-  mr r12, r28;
-  mr r3, r27;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-lbl_8014b9b0:
-  addi r11, r1, 0x20;
-  bl _restgpr_26;
-  lwz r0, 0x24(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+static void l2c_csm_config(tL2C_CCB *p_ccb, UINT16 event, void *p_data)
+{
+	tL2CAP_CFG_INFO *p_cfg = p_data;
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: CONFIG evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_L2CAP_CONFIG_REQ:
+		if (l2cu_process_peer_cfg_req(p_ccb, p_cfg) != 0)
+		{
+			L2CAP_TRACE(API, "L2CAP - Calling Config_Req_Cb(), CID: 0x%04x",
+			            p_ccb->local_cid);
+			(*p_ccb->p_rcb->api.pL2CA_ConfigInd_Cb)(p_ccb->local_cid, p_cfg);
+		}
+		else
+		{
+			l2cu_send_peer_config_rsp(p_ccb, p_cfg);
+		}
+		break;
+
+	case L2CEVT_L2CAP_CONFIG_RSP:
+		l2cu_process_peer_cfg_rsp(p_ccb, p_cfg);
+
+		p_ccb->config_done |= OB_CFG_DONE;
+
+		if (p_ccb->config_done & IB_CFG_DONE)
+		{
+			p_ccb->chnl_state = CST_OPEN;
+
+			btu_stop_timer(&p_ccb->timer_entry);
+			forward_peer_data(p_ccb, 0);
+		}
+
+		L2CAP_TRACE(API, "L2CAP - Calling Config_Rsp_Cb(), CID: 0x%04x",
+		            p_ccb->local_cid);
+		(*p_ccb->p_rcb->api.pL2CA_ConfigCfm_Cb)(p_ccb->local_cid, p_cfg);
+		break;
+
+	case L2CEVT_L2CAP_CONFIG_RSP_NEG:
+		btu_stop_timer(&p_ccb->timer_entry);
+
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Config_Rsp_Cb(), CID: 0x%04x, Failure: %d",
+			p_ccb->local_cid, p_cfg->result);
+		(*p_ccb->p_rcb->api.pL2CA_ConfigCfm_Cb)(p_ccb->local_cid, p_cfg);
+
+		break;
+
+	case L2CEVT_L2CAP_DISCONNECT_REQ:
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_DISCONNECT_TOUT);
+		p_ccb->chnl_state = CST_W4_L2CA_DISCONNECT_RSP;
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  Conf Needed",
+			p_ccb->local_cid);
+		(*p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb)(p_ccb->local_cid, TRUE);
+		break;
+
+	case L2CEVT_L2CA_CONFIG_REQ:
+		l2cu_process_our_cfg_req(p_ccb, p_cfg);
+		l2cu_send_peer_config_req(p_ccb, p_cfg);
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CFG_TOUT);
+		break;
+
+	case L2CEVT_L2CA_CONFIG_RSP:
+		l2cu_process_our_cfg_rsp(p_ccb, p_cfg);
+
+		p_ccb->config_done |= IB_CFG_DONE;
+
+		if (p_ccb->config_done & OB_CFG_DONE)
+		{
+			p_ccb->chnl_state = CST_OPEN;
+			btu_stop_timer(&p_ccb->timer_entry);
+			forward_peer_data(p_ccb, 0);
+		}
+
+		l2cu_send_peer_config_rsp(p_ccb, p_cfg);
+
+		break;
+
+	case L2CEVT_L2CA_CONFIG_RSP_NEG:
+		l2cu_send_peer_config_rsp(p_ccb, p_cfg);
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CFG_TOUT);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_REQ:
+		l2cu_send_peer_disc_req(p_ccb);
+		p_ccb->chnl_state = CST_W4_L2CAP_DISCONNECT_RSP;
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_DISCONNECT_TOUT);
+		break;
+
+	case L2CEVT_L2CAP_DATA:
+		L2CAP_TRACE(API, "L2CAP - Calling DataInd_Cb(), CID: 0x%04x",
+		            p_ccb->local_cid);
+
+		(*p_ccb->p_rcb->api.pL2CA_DataInd_Cb)(p_ccb->local_cid, p_data);
+		break;
+
+	case L2CEVT_L2CA_DATA_WRITE:
+		if (p_ccb->config_done & OB_CFG_DONE)
+			GKI_enqueue(&p_ccb->xmit_hold_q, p_data);
+		else
+			GKI_freebuf(p_data);
+
+		break;
+
+	case L2CEVT_TIMEOUT:
+		l2cu_send_peer_disc_req(p_ccb);
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_open
-// PAL: 0x8014b9c8..0x8014bc24
-MARK_BINARY_BLOB(l2c_csm_open, 0x8014b9c8, 0x8014bc24);
-asm UNKNOWN_FUNCTION(l2c_csm_open) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  addi r11, r1, 0x20;
-  bl _savegpr_26;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  lis r30, 0x8028;
-  lwz r29, 0x18(r7);
-  mr r31, r3;
-  cmplwi r0, 4;
-  lhz r28, 0x14(r3);
-  mr r26, r4;
-  mr r27, r5;
-  addi r30, r30, 0x5c30;
-  blt lbl_8014ba20;
-  lis r3, 8;
-  mr r5, r26;
-  addi r3, r3, 3;
-  addi r4, r30, 0x628;
-  bl LogMsg_1;
-lbl_8014ba20:
-  addi r0, r26, -3;
-  cmplwi r0, 0x1a;
-  bgt lbl_8014bc0c;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x6274;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014ba68;
-  lis r3, 8;
-  lhz r5, 0x14(r31);
-  addi r3, r3, 2;
-  addi r4, r30, 0x40;
-  bl LogMsg_1;
-lbl_8014ba68:
-  mr r3, r31;
-  bl l2cu_release_ccb;
-  mr r12, r29;
-  mr r3, r28;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bc0c;
-  lwz r3, 0x30(r31);
-  lwz r12, 0x20(r3);
-  cmpwi r12, 0;
-  beq lbl_8014bc0c;
-  lwz r3, 0x10(r31);
-  addi r3, r3, 0x2a;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bc0c;
-  lwz r28, 4(r31);
-  li r3, 5;
-  lbz r29, 0x34(r31);
-  li r0, 0;
-  stw r3, 4(r31);
-  addi r3, r31, 0x18;
-  li r4, 3;
-  li r5, 0x1e;
-  stb r0, 0x34(r31);
-  bl btu_start_timer;
-  mr r3, r31;
-  mr r4, r27;
-  bl l2cu_process_peer_cfg_req;
-  clrlwi. r0, r3, 0x18;
-  beq lbl_8014bb04;
-  lwz r5, 0x30(r31);
-  mr r4, r27;
-  lhz r3, 0x14(r31);
-  lwz r12, 0x10(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014bc0c;
-lbl_8014bb04:
-  addi r3, r31, 0x18;
-  bl btu_stop_timer;
-  stw r28, 4(r31);
-  mr r3, r31;
-  mr r4, r27;
-  stb r29, 0x34(r31);
-  bl l2cu_send_peer_config_rsp;
-  b lbl_8014bc0c;
-  li r0, 8;
-  addi r3, r31, 0x18;
-  stw r0, 4(r31);
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014bb60;
-  lis r3, 8;
-  lhz r5, 0x14(r31);
-  addi r3, r3, 2;
-  addi r4, r30, 0x54c;
-  bl LogMsg_1;
-lbl_8014bb60:
-  lwz r5, 0x30(r31);
-  li r4, 1;
-  lhz r3, 0x14(r31);
-  lwz r12, 0x18(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014bc0c;
-  lwz r5, 0x30(r31);
-  mr r4, r27;
-  lhz r3, 0x14(r31);
-  lwz r12, 0x24(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_8014bc0c;
-  mr r3, r31;
-  bl l2cu_send_peer_disc_req;
-  li r0, 7;
-  addi r3, r31, 0x18;
-  stw r0, 4(r31);
-  li r4, 3;
-  li r5, 0x1e;
-  bl btu_start_timer;
-  b lbl_8014bc0c;
-  lhz r0, 0x14(r31);
-  mr r3, r31;
-  mr r4, r27;
-  sth r0, 0(r27);
-  bl forward_peer_data;
-  b lbl_8014bc0c;
-  mr r3, r31;
-  mr r4, r27;
-  bl l2cu_process_our_cfg_req;
-  mr r3, r31;
-  mr r4, r27;
-  bl l2cu_send_peer_config_req;
-  li r3, 5;
-  li r0, 0;
-  stw r3, 4(r31);
-  addi r3, r31, 0x18;
-  li r4, 3;
-  li r5, 0x1e;
-  stb r0, 0x34(r31);
-  bl btu_start_timer;
-lbl_8014bc0c:
-  addi r11, r1, 0x20;
-  bl _restgpr_26;
-  lwz r0, 0x24(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+static void l2c_csm_open(tL2C_CCB *p_ccb, UINT16 event, void *p_data)
+{
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+	tL2CAP_CFG_INFO *p_cfg;
+	tL2C_CHNL_STATE tempstate;
+	UINT8 tempcfgdone;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: OPEN evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_LP_QOS_VIOLATION_IND:
+		if (p_ccb->p_rcb->api.pL2CA_QoSViolationInd_Cb)
+		{
+			(*p_ccb->p_rcb->api.pL2CA_QoSViolationInd_Cb)(
+				p_ccb->p_lcb->remote_bd_addr);
+		}
+
+		break;
+
+	case L2CEVT_L2CAP_CONFIG_REQ:
+		p_cfg = p_data;
+		tempstate = p_ccb->chnl_state;
+		tempcfgdone = p_ccb->config_done;
+		p_ccb->chnl_state = CST_CONFIG;
+		p_ccb->config_done = 0;
+
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CFG_TOUT);
+
+		if (l2cu_process_peer_cfg_req(p_ccb, p_cfg))
+		{
+			(*p_ccb->p_rcb->api.pL2CA_ConfigInd_Cb)(p_ccb->local_cid, p_cfg);
+		}
+		else
+		{
+			btu_stop_timer(&p_ccb->timer_entry);
+			p_ccb->chnl_state = tempstate;
+			p_ccb->config_done = tempcfgdone;
+			l2cu_send_peer_config_rsp(p_ccb, p_cfg);
+		}
+
+		break;
+
+	case L2CEVT_L2CAP_DISCONNECT_REQ:
+		p_ccb->chnl_state = CST_W4_L2CA_DISCONNECT_RSP;
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_DISCONNECT_TOUT);
+
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  Conf Needed",
+			p_ccb->local_cid);
+		(*p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb)(p_ccb->local_cid, TRUE);
+		break;
+
+	case L2CEVT_L2CAP_DATA:
+		(*p_ccb->p_rcb->api.pL2CA_DataInd_Cb)(p_ccb->local_cid,
+		                                      p_data);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_REQ:
+		l2cu_send_peer_disc_req(p_ccb);
+		p_ccb->chnl_state = CST_W4_L2CAP_DISCONNECT_RSP;
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_DISCONNECT_TOUT);
+		break;
+
+	case L2CEVT_L2CA_DATA_WRITE:
+		((BT_HDR *)p_data)->event = p_ccb->local_cid;
+		forward_peer_data(p_ccb, p_data);
+		break;
+
+	case L2CEVT_L2CA_CONFIG_REQ:
+		l2cu_process_our_cfg_req(p_ccb, p_data);
+		l2cu_send_peer_config_req(p_ccb, p_data);
+
+		p_ccb->chnl_state = CST_CONFIG;
+		p_ccb->config_done = 0;
+
+		btu_start_timer(&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL,
+		                L2CAP_CHNL_CFG_TOUT);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_w4_l2cap_disconnect_rsp
-// PAL: 0x8014bc24..0x8014be08
-MARK_BINARY_BLOB(l2c_csm_w4_l2cap_disconnect_rsp, 0x8014bc24, 0x8014be08);
-asm UNKNOWN_FUNCTION(l2c_csm_w4_l2cap_disconnect_rsp) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x30(r1);
-  mflr r0;
-  stw r0, 0x34(r1);
-  addi r11, r1, 0x30;
-  bl _savegpr_25;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  lis r31, 0x8028;
-  lwz r30, 0x1c(r7);
-  mr r25, r3;
-  cmplwi r0, 4;
-  lwz r28, 0x18(r7);
-  lhz r29, 0x14(r3);
-  mr r26, r4;
-  mr r27, r5;
-  addi r31, r31, 0x5c30;
-  blt lbl_8014bc80;
-  lis r3, 8;
-  mr r5, r26;
-  addi r3, r3, 3;
-  addi r4, r31, 0x6b0;
-  bl LogMsg_1;
-lbl_8014bc80:
-  addi r0, r26, -3;
-  cmplwi r0, 0x1b;
-  bgt lbl_8014bdf0;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x6338;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014bcc8;
-  lis r3, 8;
-  lhz r5, 0x14(r25);
-  addi r3, r3, 2;
-  addi r4, r31, 0x40;
-  bl LogMsg_1;
-lbl_8014bcc8:
-  mr r3, r25;
-  bl l2cu_release_ccb;
-  mr r12, r28;
-  mr r3, r29;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bdf0;
-  mr r3, r25;
-  bl l2cu_release_ccb;
-  cmpwi r30, 0;
-  beq lbl_8014bdf0;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014bd1c;
-  lis r3, 8;
-  mr r5, r29;
-  addi r3, r3, 2;
-  addi r4, r31, 0x6d8;
-  bl LogMsg_1;
-lbl_8014bd1c:
-  mr r12, r30;
-  mr r3, r29;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bdf0;
-  lwz r3, 0x10(r25);
-  lbz r4, 0x36(r25);
-  lhz r5, 0x14(r25);
-  lhz r6, 0x16(r25);
-  bl l2cu_send_peer_disc_rsp;
-  mr r3, r25;
-  bl l2cu_release_ccb;
-  cmpwi r30, 0;
-  beq lbl_8014bdf0;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014bd7c;
-  lis r3, 8;
-  mr r5, r29;
-  addi r3, r3, 2;
-  addi r4, r31, 0x6d8;
-  bl LogMsg_1;
-lbl_8014bd7c:
-  mr r12, r30;
-  mr r3, r29;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bdf0;
-  mr r3, r25;
-  bl l2cu_release_ccb;
-  cmpwi r30, 0;
-  beq lbl_8014bdf0;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014bdc8;
-  lis r3, 8;
-  mr r5, r29;
-  addi r3, r3, 2;
-  addi r4, r31, 0x6d8;
-  bl LogMsg_1;
-lbl_8014bdc8:
-  lis r3, 1;
-  mr r12, r30;
-  addi r0, r3, -4370;
-  mr r3, r29;
-  clrlwi r4, r0, 0x10;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bdf0;
-  mr r3, r27;
-  bl GKI_freebuf;
-lbl_8014bdf0:
-  addi r11, r1, 0x30;
-  bl _restgpr_25;
-  lwz r0, 0x34(r1);
-  mtlr r0;
-  addi r1, r1, 0x30;
-  blr;
-  // clang-format on
+static void l2c_csm_w4_l2cap_disconnect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                            void *p_data)
+{
+	tL2CA_DISCONNECT_CFM_CB *disconnect_cfm =
+		p_ccb->p_rcb->api.pL2CA_DisconnectCfm_Cb;
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: W4_L2CAP_DISC_RSP evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_L2CAP_DISCONNECT_RSP:
+		l2cu_release_ccb(p_ccb);
+
+		if (disconnect_cfm)
+		{
+			L2CAP_TRACE(API, "L2CAP - Calling DisconnectCfm_Cb(), CID: 0x%04x",
+			            local_cid);
+			(*disconnect_cfm)(local_cid, L2CAP_DISC_OK);
+		}
+
+		break;
+
+	case L2CEVT_L2CAP_DISCONNECT_REQ:
+		l2cu_send_peer_disc_rsp(p_ccb->p_lcb, p_ccb->remote_id,
+		                        p_ccb->local_cid, p_ccb->remote_cid);
+		l2cu_release_ccb(p_ccb);
+
+		if (disconnect_cfm)
+		{
+			L2CAP_TRACE(API, "L2CAP - Calling DisconnectCfm_Cb(), CID: 0x%04x",
+			            local_cid);
+			(*disconnect_cfm)(local_cid, L2CAP_DISC_OK);
+		}
+
+		break;
+
+	case L2CEVT_TIMEOUT:
+		l2cu_release_ccb(p_ccb);
+
+		if (disconnect_cfm)
+		{
+			L2CAP_TRACE(API, "L2CAP - Calling DisconnectCfm_Cb(), CID: 0x%04x",
+			            local_cid);
+			(*disconnect_cfm)(local_cid, L2CAP_DISC_TIMEOUT);
+		}
+
+		break;
+
+	case L2CEVT_L2CAP_DATA:
+	case L2CEVT_L2CA_DATA_WRITE:
+		GKI_freebuf(p_data);
+		break;
+	}
 }
 
-// Symbol: l2c_csm_w4_l2ca_disconnect_rsp
-// PAL: 0x8014be08..0x8014bf64
-MARK_BINARY_BLOB(l2c_csm_w4_l2ca_disconnect_rsp, 0x8014be08, 0x8014bf64);
-asm UNKNOWN_FUNCTION(l2c_csm_w4_l2ca_disconnect_rsp) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  addi r11, r1, 0x20;
-  bl _savegpr_27;
-  lis r6, 0x8034;
-  lwz r7, 0x30(r3);
-  lbz r0, -0x6cc0(r6);
-  mr r27, r3;
-  lwz r31, 0x18(r7);
-  mr r28, r4;
-  cmplwi r0, 4;
-  lhz r30, 0x14(r3);
-  mr r29, r5;
-  blt lbl_8014be5c;
-  lis r3, 8;
-  lis r4, 0x8028;
-  mr r5, r28;
-  addi r3, r3, 3;
-  addi r4, r4, 0x63a8;
-  bl LogMsg_1;
-lbl_8014be5c:
-  addi r0, r28, -3;
-  cmplwi r0, 0x1b;
-  bgt lbl_8014bf4c;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x63d0;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014bea8;
-  lis r3, 8;
-  lis r4, 0x8028;
-  lhz r5, 0x14(r27);
-  addi r3, r3, 2;
-  addi r4, r4, 0x5c70;
-  bl LogMsg_1;
-lbl_8014bea8:
-  mr r3, r27;
-  bl l2cu_release_ccb;
-  mr r12, r31;
-  mr r3, r30;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bf4c;
-  lwz r3, 0x10(r27);
-  lbz r4, 0x36(r27);
-  lhz r5, 0x14(r27);
-  lhz r6, 0x16(r27);
-  bl l2cu_send_peer_disc_rsp;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 3;
-  blt lbl_8014bf04;
-  lis r3, 8;
-  lis r4, 0x8028;
-  lhz r5, 0x14(r27);
-  addi r3, r3, 2;
-  addi r4, r4, 0x5c70;
-  bl LogMsg_1;
-lbl_8014bf04:
-  mr r3, r27;
-  bl l2cu_release_ccb;
-  mr r12, r31;
-  mr r3, r30;
-  li r4, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014bf4c;
-  lwz r3, 0x10(r27);
-  lbz r4, 0x36(r27);
-  lhz r5, 0x14(r27);
-  lhz r6, 0x16(r27);
-  bl l2cu_send_peer_disc_rsp;
-  mr r3, r27;
-  bl l2cu_release_ccb;
-  b lbl_8014bf4c;
-  mr r3, r29;
-  bl GKI_freebuf;
-lbl_8014bf4c:
-  addi r11, r1, 0x20;
-  bl _restgpr_27;
-  lwz r0, 0x24(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+static void l2c_csm_w4_l2ca_disconnect_rsp(tL2C_CCB *p_ccb, UINT16 event,
+                                           void *p_data)
+{
+	tL2CA_DISCONNECT_IND_CB *disconnect_ind =
+		p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
+	UINT16 local_cid = p_ccb->local_cid;
+
+	L2CAP_TRACE(EVENT, "L2CAP - st: W4_L2CA_DISC_RSP evt: %d", event);
+
+	switch (event)
+	{
+	case L2CEVT_LP_DISCONNECT_IND:
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_TIMEOUT:
+		l2cu_send_peer_disc_rsp(p_ccb->p_lcb, p_ccb->remote_id,
+		                        p_ccb->local_cid, p_ccb->remote_cid);
+		L2CAP_TRACE(
+			API,
+			"L2CAP - Calling Disconnect_Ind_Cb(), CID: 0x%04x  No Conf Needed",
+			p_ccb->local_cid);
+		l2cu_release_ccb(p_ccb);
+		(*disconnect_ind)(local_cid, FALSE);
+		break;
+
+	case L2CEVT_L2CA_DISCONNECT_RSP:
+		l2cu_send_peer_disc_rsp(p_ccb->p_lcb, p_ccb->remote_id,
+		                        p_ccb->local_cid, p_ccb->remote_cid);
+		l2cu_release_ccb(p_ccb);
+		break;
+
+	case L2CEVT_L2CAP_DATA:
+	case L2CEVT_L2CA_DATA_WRITE:
+		GKI_freebuf(p_data);
+		break;
+	}
 }
 
-// Symbol: forward_peer_data
-// PAL: 0x8014bf64..0x8014c108
-MARK_BINARY_BLOB(forward_peer_data, 0x8014bf64, 0x8014c108);
-asm UNKNOWN_FUNCTION(forward_peer_data) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  addi r11, r1, 0x20;
-  bl _savegpr_27;
-  cmpwi r4, 0;
-  mr r27, r3;
-  mr r28, r4;
-  beq lbl_8014bfac;
-  lhz r0, 0x78(r3);
-  cmpwi r0, 0;
-  beq lbl_8014bfac;
-  addi r3, r3, 0x70;
-  bl GKI_enqueue;
-  addi r3, r27, 0x70;
-  bl GKI_dequeue;
-  mr r28, r3;
-  b lbl_8014bfc0;
-lbl_8014bfac:
-  cmpwi r4, 0;
-  bne lbl_8014bfc0;
-  addi r3, r3, 0x70;
-  bl GKI_dequeue;
-  mr r28, r3;
-lbl_8014bfc0:
-  lis r31, 0x8033;
-  lis r30, 0x8028;
-  addi r31, r31, 0x5d50;
-  lis r29, 0x8034;
-  b lbl_8014c0e8;
-lbl_8014bfd4:
-  lhz r5, 4(r28);
-  cmplwi r5, 9;
-  bge lbl_8014c010;
-  lbz r0, -0x6cc0(r29);
-  cmplwi r0, 1;
-  blt lbl_8014bff8;
-  addi r4, r30, 0x6440;
-  lis r3, 8;
-  bl LogMsg_1;
-lbl_8014bff8:
-  mr r3, r28;
-  bl GKI_freebuf;
-  addi r3, r27, 0x70;
-  bl GKI_dequeue;
-  mr r28, r3;
-  b lbl_8014c0e8;
-lbl_8014c010:
-  addi r0, r5, -8;
-  sth r0, 4(r28);
-  clrlwi r0, r0, 0x10;
-  add r5, r28, r0;
-  lhz r4, 2(r28);
-  addi r3, r5, 0xa;
-  addi r0, r4, 4;
-  sth r0, 2(r28);
-  lwz r4, 0x10(r27);
-  lhz r0, 0x28(r4);
-  ori r0, r0, 0x2000;
-  stb r0, 8(r5);
-  lwz r4, 0x10(r27);
-  lhz r0, 0x28(r4);
-  ori r0, r0, 0x2000;
-  srawi r0, r0, 8;
-  stb r0, 9(r5);
-  lhz r0, 0x7c(r31);
-  lhz r4, 2(r28);
-  cmplw r4, r0;
-  ble lbl_8014c07c;
-  stb r0, 0(r3);
-  lhz r0, 0x7c(r31);
-  srawi r0, r0, 8;
-  stb r0, 1(r3);
-  addi r3, r3, 2;
-  b lbl_8014c090;
-lbl_8014c07c:
-  stb r4, 0(r3);
-  lhz r0, 2(r28);
-  srawi r0, r0, 8;
-  stb r0, 1(r3);
-  addi r3, r3, 2;
-lbl_8014c090:
-  lhz r6, 2(r28);
-  mr r5, r28;
-  li r4, 0;
-  addi r0, r6, -4;
-  stb r0, 0(r3);
-  lhz r6, 2(r28);
-  addi r0, r6, -4;
-  srawi r0, r0, 8;
-  stb r0, 1(r3);
-  lhz r0, 0x16(r27);
-  stb r0, 2(r3);
-  lhz r0, 0x16(r27);
-  srawi r0, r0, 8;
-  stb r0, 3(r3);
-  lhz r3, 2(r28);
-  addi r0, r3, 4;
-  sth r0, 2(r28);
-  lwz r3, 0x10(r27);
-  bl l2c_link_check_send_pkts;
-  addi r3, r27, 0x70;
-  bl GKI_dequeue;
-  mr r28, r3;
-lbl_8014c0e8:
-  cmpwi r28, 0;
-  bne lbl_8014bfd4;
-  addi r11, r1, 0x20;
-  bl _restgpr_27;
-  lwz r0, 0x24(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+void forward_peer_data(tL2C_CCB *p_ccb, BT_HDR *p_buf)
+{
+	UINT8 *p;
+
+	if (p_buf && p_ccb->xmit_hold_q.count)
+	{
+		GKI_enqueue(&p_ccb->xmit_hold_q, p_buf);
+		p_buf = GKI_dequeue(&p_ccb->xmit_hold_q);
+	}
+	else if (!p_buf)
+	{
+		p_buf = GKI_dequeue(&p_ccb->xmit_hold_q);
+	}
+
+	while (p_buf)
+	{
+		if (p_buf->offset < 9)
+		{
+			L2CAP_TRACE(ERROR, "L2CAP - cannot send buffer, offset: %d",
+			            p_buf->offset);
+
+			GKI_freebuf(p_buf);
+
+			p_buf = GKI_dequeue(&p_ccb->xmit_hold_q);
+		}
+		else
+		{
+			p_buf->offset -= 8;
+			p_buf->len += 4;
+
+			p = (UINT8 *)(p_buf + 1) + p_buf->offset;
+
+			UINT16_TO_STREAM(p, 0x2000 | p_ccb->p_lcb->handle);
+
+			if (p_buf->len > btu_cb.hcit_acl_data_size)
+				UINT16_TO_STREAM(p, btu_cb.hcit_acl_data_size);
+			else
+				UINT16_TO_STREAM(p, p_buf->len);
+
+			UINT16_TO_STREAM(p, p_buf->len - 4);
+			UINT16_TO_STREAM(p, p_ccb->remote_cid);
+
+			p_buf->len += 4;
+			l2c_link_check_send_pkts(p_ccb->p_lcb, NULL, p_buf);
+
+			p_buf = GKI_dequeue(&p_ccb->xmit_hold_q);
+		}
+
+	}
 }

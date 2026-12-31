@@ -1,426 +1,365 @@
-#include "bta_hh_main.h"
+#include <bta_hh_int.h>
 
-#include <string.h>
+/* Original source:
+ * bluedroid <android.googlesource.com/platform/external/bluetooth/bluedroid>
+ * bta/hh/bta_hh_main.c
+ */
 
-#include "bte_logmsg.h"
-#include "bd.h"
-#include "bta_hh_api.h"
-#include "bta_hh_act.h"
-#include "bta_hh_utils.h"
+/******************************************************************************
+ *
+ *  Copyright (C) 2005-2012 Broadcom Corporation
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at:
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ ******************************************************************************/
 
-// Symbol: bta_hh_sm_execute
-// PAL: 0x8013735c..0x801376b0
-MARK_BINARY_BLOB(bta_hh_sm_execute, 0x8013735c, 0x801376b0);
-asm UNKNOWN_FUNCTION(bta_hh_sm_execute) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x40(r1);
-  mflr r0;
-  stw r0, 0x44(r1);
-  addi r11, r1, 0x40;
-  bl _savegpr_26;
-  lis r31, 0x8028;
-  mr r27, r3;
-  mr r28, r4;
-  mr r29, r5;
-  addi r31, r31, 0x2f80;
-  addi r3, r1, 8;
-  li r30, 0;
-  li r4, 0;
-  li r5, 0x20;
-  bl memset;
-  cmpwi r27, 0;
-  bne lbl_801374f4;
-  lis r3, 0x8033;
-  addi r3, r3, 0x6048;
-  lwz r0, 0x224(r3);
-  cmpwi r0, 0;
-  beq lbl_80137698;
-  cmpwi r28, 0x1708;
-  beq lbl_80137448;
-  bge lbl_801373d8;
-  cmpwi r28, 0x1701;
-  beq lbl_8013749c;
-  bge lbl_801374b4;
-  cmpwi r28, 0x1700;
-  bge lbl_801373e4;
-  b lbl_801374b4;
-lbl_801373d8:
-  cmpwi r28, 0x170a;
-  beq lbl_80137408;
-  b lbl_801374b4;
-lbl_801373e4:
-  addi r3, r1, 8;
-  addi r4, r29, 8;
-  li r30, 2;
-  bl bdcpy;
-  li r3, 9;
-  li r0, 0xff;
-  stb r3, 0xe(r1);
-  stb r0, 0xf(r1);
-  b lbl_801374d0;
-lbl_80137408:
-  lhz r30, 0x10(r29);
-  cmplwi r30, 0xb;
-  bne lbl_80137434;
-  addi r3, r1, 8;
-  addi r4, r29, 8;
-  bl bdcpy;
-  li r3, 9;
-  li r0, 0xff;
-  stb r3, 0xe(r1);
-  stb r0, 0xf(r1);
-  b lbl_801374d0;
-lbl_80137434:
-  li r0, 0xd;
-  stb r0, 0xe(r1);
-  lhz r0, 6(r29);
-  stb r0, 0xf(r1);
-  b lbl_801374d0;
-lbl_80137448:
-  lbz r30, 8(r29);
-  cmplwi r30, 7;
-  beq lbl_80137464;
-  cmplwi r30, 5;
-  beq lbl_80137464;
-  cmplwi r30, 9;
-  bne lbl_80137478;
-lbl_80137464:
-  li r0, 0xd;
-  stb r0, 8(r1);
-  lhz r0, 6(r29);
-  stb r0, 9(r1);
-  b lbl_801374d0;
-lbl_80137478:
-  cmplwi r30, 0xa;
-  beq lbl_801374d0;
-  cmplwi r30, 1;
-  beq lbl_801374d0;
-  lhz r3, 6(r29);
-  li r0, 0xd;
-  stb r3, 9(r1);
-  stb r0, 8(r1);
-  b lbl_801374d0;
-lbl_8013749c:
-  li r0, 0xd;
-  li r30, 3;
-  stb r0, 8(r1);
-  lhz r0, 6(r29);
-  stb r0, 9(r1);
-  b lbl_801374d0;
-lbl_801374b4:
-  lbz r0, -0x6610(r13);
-  cmplwi r0, 1;
-  blt lbl_801374d0;
-  lhz r5, 6(r29);
-  addi r4, r31, 0;
-  li r3, 0x500;
-  bl LogMsg_1;
-lbl_801374d0:
-  clrlwi. r3, r30, 0x10;
-  beq lbl_80137698;
-  lis r5, 0x8033;
-  addi r4, r1, 8;
-  addi r5, r5, 0x6048;
-  lwz r12, 0x224(r5);
-  mtctr r12;
-  bctrl;
-  b lbl_80137698;
-lbl_801374f4:
-  lbz r0, -0x6610(r13);
-  lbz r30, 0x1c(r27);
-  cmplwi r0, 4;
-  blt lbl_80137570;
-  cmpwi r30, 2;
-  beq lbl_8013753c;
-  bge lbl_80137520;
-  cmpwi r30, 0;
-  beq lbl_8013752c;
-  bge lbl_80137534;
-  b lbl_8013754c;
-lbl_80137520:
-  cmpwi r30, 4;
-  bge lbl_8013754c;
-  b lbl_80137544;
-lbl_8013752c:
-  addi r26, r31, 0x1c;
-  b lbl_80137550;
-lbl_80137534:
-  addi r26, r31, 0x2c;
-  b lbl_80137550;
-lbl_8013753c:
-  addi r26, r31, 0x3c;
-  b lbl_80137550;
-lbl_80137544:
-  addi r26, r31, 0x50;
-  b lbl_80137550;
-lbl_8013754c:
-  addi r26, r31, 0x60;
-lbl_80137550:
-  mr r3, r28;
-  bl bta_hh_evt_code;
-  mr r7, r3;
-  mr r5, r30;
-  mr r6, r26;
-  addi r4, r31, 0x78;
-  li r3, 0x503;
-  bl LogMsg_3;
-lbl_80137570:
-  lbz r4, 0x1c(r27);
-  lis r3, 0x8025;
-  addi r3, r3, -13856;
-  clrlwi r28, r28, 0x18;
-  addi r0, r4, -1;
-  slwi r0, r0, 2;
-  slwi r4, r28, 1;
-  lwzx r5, r3, r0;
-  add r3, r5, r4;
-  lbz r0, 1(r3);
-  stb r0, 0x1c(r27);
-  lbzx r0, r5, r4;
-  cmplwi r0, 0xc;
-  beq lbl_801375c8;
-  lis r4, 0x8025;
-  rlwinm r0, r0, 2, 0x16, 0x1d;
-  addi r4, r4, -13976;
-  mr r3, r27;
-  lwzx r12, r4, r0;
-  mr r4, r29;
-  mtctr r12;
-  bctrl;
-lbl_801375c8:
-  lbz r3, 0x1c(r27);
-  cmplw r30, r3;
-  beq lbl_80137698;
-  lbz r0, -0x6610(r13);
-  cmplwi r0, 5;
-  blt lbl_80137698;
-  cmpwi r30, 2;
-  beq lbl_80137618;
-  bge lbl_801375fc;
-  cmpwi r30, 0;
-  beq lbl_80137608;
-  bge lbl_80137610;
-  b lbl_80137628;
-lbl_801375fc:
-  cmpwi r30, 4;
-  bge lbl_80137628;
-  b lbl_80137620;
-lbl_80137608:
-  addi r26, r31, 0x1c;
-  b lbl_8013762c;
-lbl_80137610:
-  addi r26, r31, 0x2c;
-  b lbl_8013762c;
-lbl_80137618:
-  addi r26, r31, 0x3c;
-  b lbl_8013762c;
-lbl_80137620:
-  addi r26, r31, 0x50;
-  b lbl_8013762c;
-lbl_80137628:
-  addi r26, r31, 0x60;
-lbl_8013762c:
-  cmpwi r3, 2;
-  beq lbl_80137664;
-  bge lbl_80137648;
-  cmpwi r3, 0;
-  beq lbl_80137654;
-  bge lbl_8013765c;
-  b lbl_80137674;
-lbl_80137648:
-  cmpwi r3, 4;
-  bge lbl_80137674;
-  b lbl_8013766c;
-lbl_80137654:
-  addi r27, r31, 0x1c;
-  b lbl_80137678;
-lbl_8013765c:
-  addi r27, r31, 0x2c;
-  b lbl_80137678;
-lbl_80137664:
-  addi r27, r31, 0x3c;
-  b lbl_80137678;
-lbl_8013766c:
-  addi r27, r31, 0x50;
-  b lbl_80137678;
-lbl_80137674:
-  addi r27, r31, 0x60;
-lbl_80137678:
-  mr r3, r28;
-  bl bta_hh_evt_code;
-  mr r7, r3;
-  mr r5, r26;
-  mr r6, r27;
-  addi r4, r31, 0xac;
-  li r3, 0x504;
-  bl LogMsg_3;
-lbl_80137698:
-  addi r11, r1, 0x40;
-  bl _restgpr_26;
-  lwz r0, 0x44(r1);
-  mtlr r0;
-  addi r1, r1, 0x40;
-  blr;
-  // clang-format on
+/* Includes changes by muff1n1634 */
+
+/*******************************************************************************
+ * headers
+ */
+
+#include "revolution/types.h"
+#include <cstring>
+
+#include <bt_trace.h>
+#include <bt_types.h>  // BT_HDR
+#include <data_types.h>
+
+#include <bd.h>  // bdcpy
+#include <bta_hh_api.h>
+#include <hiddefs.h>
+
+/*******************************************************************************
+ * macros
+ */
+
+#define BTA_HH_NUM_COLS 2
+
+#define BTA_HH_IGNORE BTA_HH_MAX_ACTION
+
+#define BTA_HH_ACTION_INDEX 0
+#define BTA_HH_NEXT_STATE_INDEX 1
+
+/*******************************************************************************
+ * types
+ */
+
+/* typedef UINT8 tBTA_HH_ACTION_TYPE; */
+enum {
+    BTA_HH_API_DISC_ACT,
+    BTA_HH_OPEN_ACT,
+    BTA_HH_CLOSE_ACT,
+    BTA_HH_DATA_ACT,
+    BTA_HH_CTRL_DAT_ACT,
+    BTA_HH_HANDSK_ACT,
+    BTA_HH_START_SDP,
+    BTA_HH_SDP_CMPL,
+    BTA_HH_WRITE_DEV_ACT,
+    BTA_HH_GET_DSCP_ACT,
+    BTA_HH_MAINT_DEV_ACT,
+    BTA_HH_OPEN_CMPL_ACT,
+
+    BTA_HH_MAX_ACTION
+};
+
+// NOTE: state table typedef is not an array to match dwarf
+
+typedef void tBTA_HH_ACTION(tBTA_HH_DEV_CB* p_cb, tBTA_HH_DATA* p_data);
+typedef UINT8 tBTA_HH_STATE_TABLE_ENTRY[BTA_HH_NUM_COLS];
+
+#if 0
+typedef tBTA_HH_STATE_TABLE_ENTRY tBTA_HH_STATE_TABLE[];
+#else
+typedef tBTA_HH_STATE_TABLE_ENTRY tBTA_HH_STATE_TABLE;
+#endif
+
+/*******************************************************************************
+ * local function declarations
+ */
+
+static char const* bta_hh_evt_code(tBTA_HH_INT_EVT evt_code);
+static char const* bta_hh_state_code(tBTA_HH_STATE state_code);
+
+/*******************************************************************************
+ * variables
+ */
+
+// .rodata
+tBTA_HH_ACTION* const bta_hh_action[] = {
+    &bta_hh_api_disc_act, &bta_hh_open_act, &bta_hh_close_act,     &bta_hh_data_act,     &bta_hh_ctrl_dat_act,  &bta_hh_handsk_act,
+    &bta_hh_start_sdp,    &bta_hh_sdp_cmpl, &bta_hh_write_dev_act, &bta_hh_get_dscp_act, &bta_hh_maint_dev_act, &bta_hh_open_cmpl_act,
+};
+
+// clang-format off
+tBTA_HH_STATE_TABLE_ENTRY const bta_hh_st_idle[] =
+{
+	{BTA_HH_START_SDP,     BTA_HH_W4_CONN_ST},
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_OPEN_ACT,      BTA_HH_W4_CONN_ST},
+	{BTA_HH_CLOSE_ACT,     BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_MAINT_DEV_ACT, BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+};
+
+tBTA_HH_STATE_TABLE_ENTRY const bta_hh_st_w4_conn[] =
+{
+	{BTA_HH_IGNORE,        BTA_HH_W4_CONN_ST},
+	{BTA_HH_IGNORE,        BTA_HH_IDLE_ST   },
+	{BTA_HH_OPEN_ACT,      BTA_HH_W4_CONN_ST},
+	{BTA_HH_CLOSE_ACT,     BTA_HH_IDLE_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_W4_CONN_ST},
+	{BTA_HH_IGNORE,        BTA_HH_W4_CONN_ST},
+	{BTA_HH_IGNORE,        BTA_HH_W4_CONN_ST},
+	{BTA_HH_SDP_CMPL,      BTA_HH_W4_CONN_ST},
+	{BTA_HH_IGNORE,        BTA_HH_W4_CONN_ST},
+	{BTA_HH_IGNORE,        BTA_HH_W4_CONN_ST},
+	{BTA_HH_MAINT_DEV_ACT, BTA_HH_IDLE_ST   },
+	{BTA_HH_OPEN_CMPL_ACT, BTA_HH_CONN_ST   },
+};
+
+tBTA_HH_STATE_TABLE_ENTRY const bta_hh_st_connected[] =
+{
+	{BTA_HH_IGNORE,        BTA_HH_CONN_ST   },
+	{BTA_HH_API_DISC_ACT,  BTA_HH_CONN_ST   },
+	{BTA_HH_OPEN_ACT,      BTA_HH_CONN_ST   },
+	{BTA_HH_CLOSE_ACT,     BTA_HH_IDLE_ST   },
+	{BTA_HH_DATA_ACT,      BTA_HH_CONN_ST   },
+	{BTA_HH_CTRL_DAT_ACT,  BTA_HH_CONN_ST   },
+	{BTA_HH_HANDSK_ACT,    BTA_HH_CONN_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_CONN_ST   },
+	{BTA_HH_WRITE_DEV_ACT, BTA_HH_CONN_ST   },
+	{BTA_HH_GET_DSCP_ACT,  BTA_HH_CONN_ST   },
+	{BTA_HH_MAINT_DEV_ACT, BTA_HH_CONN_ST   },
+	{BTA_HH_IGNORE,        BTA_HH_CONN_ST   },
+};
+// clang-format on
+
+tBTA_HH_STATE_TABLE const* const bta_hh_st_tbl[] = {
+    bta_hh_st_idle,
+    bta_hh_st_w4_conn,
+    bta_hh_st_connected,
+};
+
+// .bss
+tBTA_HH_CB bta_hh_cb;
+
+/*******************************************************************************
+ * functions
+ */
+
+void bta_hh_sm_execute(tBTA_HH_DEV_CB* p_cb, UINT16 event, tBTA_HH_DATA* p_data) {
+    tBTA_HH_STATE_TABLE const* state_table;
+    UINT8 action;
+    tBTA_HH cback_data;
+    tBTA_HH_EVT cback_event = 0;
+    tBTA_HH_STATE in_state;
+
+    memset(&cback_data, 0, sizeof cback_data);
+
+    if (!p_cb) {
+        if (bta_hh_cb.p_cback) {
+            switch (event) {
+            case BTA_HH_API_OPEN_EVT:
+                cback_event = BTA_HH_OPEN_EVT;
+
+                bdcpy(cback_data.conn.bda, p_data->api_conn.bd_addr);
+                cback_data.conn.status = BTA_HH_ERR_DB_FULL;
+                cback_data.conn.handle = BTA_HH_INVALID_HANDLE;
+                break;
+
+            case BTA_HH_API_MAINT_DEV_EVT:
+                cback_event = p_data->api_maintdev.sub_event;
+
+                if (p_data->api_maintdev.sub_event == BTA_HH_ADD_DEV_EVT) {
+                    bdcpy(cback_data.dev_info.bda, p_data->api_maintdev.bda);
+                    cback_data.dev_info.status = BTA_HH_ERR_DB_FULL;
+                    cback_data.dev_info.handle = BTA_HH_INVALID_HANDLE;
+                } else {
+                    cback_data.dev_info.status = BTA_HH_ERR_HDL;
+                    cback_data.dev_info.handle = p_data->api_maintdev.hdr.layer_specific;
+                }
+
+                break;
+
+            case BTA_HH_API_WRITE_DEV_EVT:
+                cback_event = (p_data->api_sndcmd.t_type - BTA_HH_FST_BTE_TRANS_EVT) + BTA_HH_FST_TRANS_CB_EVT;
+
+                if (p_data->api_sndcmd.t_type == HID_TRANS_SET_PROTOCOL || p_data->api_sndcmd.t_type == HID_TRANS_SET_REPORT ||
+                    p_data->api_sndcmd.t_type == HID_TRANS_SET_IDLE) {
+                    cback_data.dev_status.status = BTA_HH_ERR_HDL;
+                    cback_data.dev_status.handle = p_data->api_sndcmd.hdr.layer_specific;
+                } else if (p_data->api_sndcmd.t_type != HID_TRANS_DATA && p_data->api_sndcmd.t_type != HID_TRANS_CONTROL) {
+                    cback_data.hs_data.handle = p_data->api_sndcmd.hdr.layer_specific;
+                    cback_data.hs_data.status = BTA_HH_ERR_HDL;
+                }
+
+                break;
+
+            case BTA_HH_API_CLOSE_EVT:
+                cback_event = BTA_HH_CLOSE_EVT;
+
+                cback_data.dev_status.status = BTA_HH_ERR_HDL;
+                cback_data.dev_status.handle = p_data->api_sndcmd.hdr.layer_specific;
+                break;
+
+            default:
+                APPL_TRACE(ERROR, "wrong device handle: [%d]", p_data->hdr.layer_specific);
+                break;
+            }
+            if (cback_event)
+                (*bta_hh_cb.p_cback)(cback_event, &cback_data);
+        }
+    } else {
+        in_state = p_cb->state;
+        APPL_TRACE(EVENT, "bta_hh_sm_execute: State 0x%02x [%s], Event [%s]", in_state, bta_hh_state_code(in_state), bta_hh_evt_code(event));
+
+        state_table = bta_hh_st_tbl[p_cb->state - 1];
+
+        event &= 0xff;
+
+        p_cb->state = state_table[event][BTA_HH_NEXT_STATE_INDEX];
+
+        if ((action = state_table[event][BTA_HH_ACTION_INDEX]) != BTA_HH_IGNORE)
+            (*bta_hh_action[action])(p_cb, p_data);
+
+        if (in_state != p_cb->state) {
+            APPL_TRACE(DEBUG, "HH State Change: [%s] -> [%s] after Event [%s]", bta_hh_state_code(in_state), bta_hh_state_code(p_cb->state),
+                       bta_hh_evt_code(event));
+        }
+    }
 }
 
-// Symbol: bta_hh_hdl_event
-// PAL: 0x801376b0..0x801377fc
-MARK_BINARY_BLOB(bta_hh_hdl_event, 0x801376b0, 0x801377fc);
-asm UNKNOWN_FUNCTION(bta_hh_hdl_event) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  mflr r0;
-  li r6, 0x10;
-  stw r0, 0x14(r1);
-  stw r31, 0xc(r1);
-  li r31, 0;
-  stw r30, 8(r1);
-  mr r30, r3;
-  lhz r0, 0(r3);
-  cmpwi r0, 0x170e;
-  beq lbl_80137714;
-  bge lbl_801376f0;
-  cmpwi r0, 0x170c;
-  beq lbl_801376fc;
-  bge lbl_80137704;
-  b lbl_8013771c;
-lbl_801376f0:
-  cmpwi r0, 0x1710;
-  bge lbl_8013771c;
-  b lbl_8013770c;
-lbl_801376fc:
-  bl bta_hh_api_enable;
-  b lbl_801377e0;
-lbl_80137704:
-  bl bta_hh_api_disable;
-  b lbl_801377e0;
-lbl_8013770c:
-  bl bta_hh_disc_cmpl;
-  b lbl_801377e0;
-lbl_80137714:
-  bl bta_hh_get_acl_q_info;
-  b lbl_801377e0;
-lbl_8013771c:
-  cmplwi r0, 0x1700;
-  bne lbl_80137734;
-  addi r3, r3, 8;
-  bl bta_hh_find_cb;
-  mr r6, r3;
-  b lbl_8013778c;
-lbl_80137734:
-  cmplwi r0, 0x170a;
-  bne lbl_80137770;
-  lhz r0, 0x10(r3);
-  cmplwi r0, 0xb;
-  bne lbl_80137758;
-  addi r3, r3, 8;
-  bl bta_hh_find_cb;
-  mr r6, r3;
-  b lbl_8013778c;
-lbl_80137758:
-  lis r4, 0x8033;
-  lhz r0, 6(r3);
-  addi r4, r4, 0x6048;
-  add r3, r4, r0;
-  lbz r6, 0x214(r3);
-  b lbl_8013778c;
-lbl_80137770:
-  lhz r0, 6(r3);
-  cmplwi r0, 0x10;
-  bge lbl_8013778c;
-  lis r3, 0x8033;
-  addi r3, r3, 0x6048;
-  add r3, r3, r0;
-  lbz r6, 0x214(r3);
-lbl_8013778c:
-  clrlwi r0, r6, 0x18;
-  cmplwi r0, 0x10;
-  beq lbl_801377ac;
-  lis r3, 0x8033;
-  rlwinm r0, r6, 5, 0x13, 0x1a;
-  addi r3, r3, 0x6048;
-  add r3, r3, r0;
-  addi r31, r3, 0x10;
-lbl_801377ac:
-  lbz r0, -0x6610(r13);
-  cmplwi r0, 5;
-  blt lbl_801377d0;
-  lis r4, 0x8028;
-  lhz r5, 6(r30);
-  addi r4, r4, 0x305c;
-  clrlwi r6, r6, 0x18;
-  li r3, 0x504;
-  bl LogMsg_2;
-lbl_801377d0:
-  lhz r4, 0(r30);
-  mr r3, r31;
-  mr r5, r30;
-  bl bta_hh_sm_execute;
-lbl_801377e0:
-  lwz r31, 0xc(r1);
-  li r3, 1;
-  lwz r30, 8(r1);
-  lwz r0, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+BOOLEAN bta_hh_hdl_event(BT_HDR* p_msg) {
+    UINT8 index = BTA_HH_MAX_KNOWN;
+    tBTA_HH_DEV_CB* p_cb = NULL;
+
+    switch (p_msg->event) {
+    case BTA_HH_API_ENABLE_EVT:
+        bta_hh_api_enable((tBTA_HH_DATA*)p_msg);
+        break;
+
+    case BTA_HH_API_DISABLE_EVT:
+        bta_hh_api_disable();
+        break;
+
+    case BTA_HH_DISC_CMPL_EVT:
+        bta_hh_disc_cmpl();
+        break;
+
+    case BTA_HH_API_GET_ACL_Q_EVT:
+        bta_hh_get_acl_q_info();
+        break;
+
+    default:
+        if (p_msg->event == BTA_HH_API_OPEN_EVT) {
+            index = bta_hh_find_cb(((tBTA_HH_API_CONN*)p_msg)->bd_addr);
+        } else if (p_msg->event == BTA_HH_API_MAINT_DEV_EVT) {
+            if (((tBTA_HH_MAINT_DEV*)p_msg)->sub_event == BTA_HH_ADD_DEV_EVT)
+                index = bta_hh_find_cb(((tBTA_HH_MAINT_DEV*)p_msg)->bda);
+            else
+                index = bta_hh_cb.cb_index[p_msg->layer_specific];
+        } else if (p_msg->layer_specific < BTA_HH_MAX_KNOWN) {
+            index = bta_hh_cb.cb_index[p_msg->layer_specific];
+        }
+
+        if (index != BTA_HH_MAX_KNOWN)
+            p_cb = &bta_hh_cb.kdev[index];
+
+        APPL_TRACE(DEBUG, "bta_hh_hdl_event:: handle = %d dev_cb[%d] ", p_msg->layer_specific, index);
+
+        bta_hh_sm_execute(p_cb, p_msg->event, (tBTA_HH_DATA*)p_msg);
+    }
+
+    return TRUE;
 }
 
-// Symbol: bta_hh_evt_code
-// PAL: 0x801377fc..0x801378b0
-MARK_BINARY_BLOB(bta_hh_evt_code, 0x801377fc, 0x801378b0);
-asm UNKNOWN_FUNCTION(bta_hh_evt_code) {
-  // clang-format off
-  nofralloc;
-  addi r0, r3, -5888;
-  lis r4, 0x8028;
-  cmplwi r0, 0xf;
-  addi r4, r4, 0x2f80;
-  bgt lbl_801378a8;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x3220;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  addi r3, r4, 0x108;
-  blr;
-  addi r3, r4, 0x120;
-  blr;
-  addi r3, r4, 0x138;
-  blr;
-  addi r3, r4, 0x14c;
-  blr;
-  addi r3, r4, 0x164;
-  blr;
-  addi r3, r4, 0x178;
-  blr;
-  addi r3, r4, 0x190;
-  blr;
-  addi r3, r4, 0x1a8;
-  blr;
-  addi r3, r4, 0x1bc;
-  blr;
-  addi r3, r4, 0x1d4;
-  blr;
-  addi r3, r4, 0x1f0;
-  blr;
-  addi r3, r4, 0x204;
-  blr;
-  addi r3, r4, 0x21c;
-  blr;
-  addi r3, r4, 0x238;
-  blr;
-  addi r3, r4, 0x250;
-  blr;
-  addi r3, r4, 0x268;
-  blr;
-lbl_801378a8:
-  addi r3, r4, 0x284;
-  blr;
-  // clang-format on
+static char const* bta_hh_evt_code(tBTA_HH_INT_EVT evt_code) {
+    switch (evt_code) {
+    case BTA_HH_API_DISABLE_EVT:
+        return "BTA_HH_API_DISABLE_EVT";
+
+    case BTA_HH_API_ENABLE_EVT:
+        return "BTA_HH_API_ENABLE_EVT";
+
+    case BTA_HH_API_OPEN_EVT:
+        return "BTA_HH_API_OPEN_EVT";
+
+    case BTA_HH_API_CLOSE_EVT:
+        return "BTA_HH_API_CLOSE_EVT";
+
+    case BTA_HH_INT_OPEN_EVT:
+        return "BTA_HH_INT_OPEN_EVT";
+
+    case BTA_HH_INT_CLOSE_EVT:
+        return "BTA_HH_INT_CLOSE_EVT";
+
+    case BTA_HH_INT_HANDSK_EVT:
+        return "BTA_HH_INT_HANDSK_EVT";
+
+    case BTA_HH_INT_DATA_EVT:
+        return "BTA_HH_INT_DATA_EVT";
+
+    case BTA_HH_INT_CTRL_DATA:
+        return "BTA_HH_INT_CTRL_DATA";
+
+    case BTA_HH_API_WRITE_DEV_EVT:
+        return "BTA_HH_API_WRITE_DEV_EVT";
+
+    case BTA_HH_SDP_CMPL_EVT:
+        return "BTA_HH_SDP_CMPL_EVT";
+
+    case BTA_HH_DISC_CMPL_EVT:
+        return "BTA_HH_DISC_CMPL_EVT";
+
+    case BTA_HH_API_MAINT_DEV_EVT:
+        return "BTA_HH_API_MAINT_DEV_EVT";
+
+    case BTA_HH_API_GET_DSCP_EVT:
+        return "BTA_HH_API_GET_DSCP_EVT";
+
+    case BTA_HH_OPEN_CMPL_EVT:
+        return "BTA_HH_OPEN_CMPL_EVT";
+
+    case BTA_HH_API_GET_ACL_Q_EVT:
+        return "BTA_HH_API_GET_ACL_Q_EVT";
+
+    default:
+        return "unknown HID Host event code";
+    }
+}
+
+static char const* bta_hh_state_code(tBTA_HH_STATE state_code) {
+    switch (state_code) {
+    case BTA_HH_NULL_ST:
+        return "BTA_HH_NULL_ST";
+
+    case BTA_HH_IDLE_ST:
+        return "BTA_HH_IDLE_ST";
+
+    case BTA_HH_W4_CONN_ST:
+        return "BTA_HH_W4_CONN_ST";
+
+    case BTA_HH_CONN_ST:
+        return "BTA_HH_CONN_ST";
+
+    default:
+        return "unknown HID Host state";
+    }
 }

@@ -52,6 +52,9 @@ namespace Enemy {
     struct AIPathPointInfo {
         AIPathPointInfo();
         virtual ~AIPathPointInfo();
+        virtual void vf_0x0C();
+        virtual void vf_0x10();
+        virtual void vf_0x14(EGG::Vector3f) {}
 
         AIPathManager* mpPathManager;
         s8 mStartingPoint;
@@ -72,6 +75,16 @@ namespace Enemy {
 
     struct AIPathHandler {
         struct InitArg {
+            InitArg() {
+                field_0x04 = 0.0f;
+                field_0x08 = 0.0f;
+                field_0x0C = 0;
+                field_0x10 = 2;
+                field_0x14 = 0;
+                field_0x15 = false;
+                field_0x00 = 0.0f;
+            }
+
             f32 field_0x00;
             f32 field_0x04;
             f32 field_0x08;
@@ -94,7 +107,7 @@ namespace Enemy {
         PointParam* mpNextPointParam;
         AIPathPoint* mpPathPoint;
         s32 field_0x18;
-        bool field_0x1C;
+        s32 field_0x1C;
         bool mbRacalcTargetTrans;
         bool field_0x21;
         bool mbInBullet;

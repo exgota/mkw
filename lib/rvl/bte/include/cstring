@@ -1,0 +1,4 @@
+#ifndef BTE_LOCAL_CSTRING_H
+#define BTE_LOCAL_CSTRING_H
+#include <string.h>
+#endif

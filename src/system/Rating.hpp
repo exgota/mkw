@@ -7,8 +7,10 @@ namespace System {
 class Rating {
 public:
   Rating() { mPoints = 5000; }
-  virtual ~Rating() {}
+  Rating(const u16& points) { mPoints = points; }
+  virtual ~Rating() { u8 i; }
   u16 getPoints() const { return mPoints; }
+  void setPoints(u16 points) { mPoints = points; }
 
   static f32 calc(f32 x, s32 unused);
   static f32 calcSpline(f32 x, s32 termIdx);

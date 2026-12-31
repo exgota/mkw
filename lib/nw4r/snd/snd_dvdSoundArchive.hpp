@@ -24,6 +24,7 @@ public:
 
   // PAL: 0x80091090..0x800911d0
   bool Open(const char* path);
+  bool Open(s32 entrynum);
   // PAL: 0x800911d0..0x80091210
   void Close();
 
@@ -42,6 +43,10 @@ public:
   // PAL: 0x800912c0..0x80091380
   virtual void* OpenExtStream(void* buf, int size, const char* path, u32 offset,
                               u32 limit) const;
+
+private:
+  class DvdFileStream;
+  bool LoadFileHeader();
 
 private:
   detail::SoundArchiveFileReader mFileReader;

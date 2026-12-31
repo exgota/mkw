@@ -1,7 +1,9 @@
-#include "AI.hpp"
-#include "AIControl.hpp"
-#include "AIEngine.hpp"
-#include "AIItem.hpp"
+#pragma legacy_struct_alignment off
+#include "enemy/AI.hpp"
+#include "enemy/AIControl.hpp"
+#include "enemy/AIEngine.hpp"
+#include "enemy/AIItem.hpp"
+#include "enemy/AIProbability.hpp"
 #include "kart/KartMove.hpp"
 #include "kart/KartState.hpp"
 #include "system/RaceConfig.hpp"
@@ -13,9 +15,9 @@ namespace Enemy {
 AIControlDemo::AIControlDemo(const AIInfo& info): AIControlBase(info) {
     mTimeUntilStateRun = 0;
     mpProbability = new AIProbabilityDemo();
-    mStateInit.setFunctions(this, stateInitStart, stateStart, nullptr);
-    mStateRun.setFunctions(this, stateInitRun, stateRun, nullptr);
-    mStateEnd.setFunctions(this, stateInitEnd, stateEnd, nullptr);
+    mStateInit.setFunctions(this, &AIControlDemo::stateInitStart, &AIControlDemo::stateStart, nullptr);
+    mStateRun.setFunctions(this, &AIControlDemo::stateInitRun, &AIControlDemo::stateRun, nullptr);
+    mStateEnd.setFunctions(this, &AIControlDemo::stateInitEnd, &AIControlDemo::stateEnd, nullptr);
 }
 
 AIControlDemo::~AIControlDemo() {}
@@ -39,10 +41,9 @@ void AIControlDemo::init() {
 }
 
 void AIControlDemo::initAfterManager() {
-    AIPathHandler::InitArg initArg;
-
     AIControlBase::initAfterManager();
-    initArg.field_0x10 = 2;
+
+    AIPathHandler::InitArg initArg;
     initArg.field_0x00 = 0.0f;
     initArg.field_0x04 = 0.0f;
     initArg.field_0x08 = lbl_1_data_17660;

@@ -136,6 +136,55 @@ loc1:
   }
 }
 
+#else
+
+void PSQUATMultiply(const Quaternion* p, const Quaternion* q, Quaternion* out) {
+  f32 x = p->w * q->x + p->x * q->w + p->y * q->z - p->z * q->y;
+  f32 y = p->w * q->y + p->y * q->w + p->z * q->x - p->x * q->z;
+  f32 z = p->w * q->z + p->z * q->w + p->x * q->y - p->y * q->x;
+  f32 w = p->w * q->w - p->x * q->x - p->y * q->y - p->z * q->z;
+  out->x = x;
+  out->y = y;
+  out->z = z;
+  out->w = w;
+}
+
+void PSQUATScale(const Quaternion* q, Quaternion* out, f32 s) {
+  out->x = q->x * s;
+  out->y = q->y * s;
+  out->z = q->z * s;
+  out->w = q->w * s;
+}
+
+f32 PSQUATDotProduct(const Quaternion* p, const Quaternion* q) {
+  return p->x * q->x + p->y * q->y + p->z * q->z + p->w * q->w;
+}
+
+void PSQUATNormalize(const Quaternion* src, Quaternion* unit) {
+  f32 magSq = src->x * src->x + src->y * src->y + src->z * src->z + src->w * src->w;
+  if (magSq >= 0.00001f) {
+    f32 invMag = 1.0f / sqrtf(magSq);
+    unit->x = src->x * invMag;
+    unit->y = src->y * invMag;
+    unit->z = src->z * invMag;
+    unit->w = src->w * invMag;
+  } else {
+    unit->x = 0.0f;
+    unit->y = 0.0f;
+    unit->z = 0.0f;
+    unit->w = 0.0f;
+  }
+}
+
+void PSQUATInverse(const Quaternion* src, Quaternion* inv) {
+  f32 magSq = src->x * src->x + src->y * src->y + src->z * src->z + src->w * src->w;
+  f32 invMag = (magSq == 0.0f) ? 1.0f : (1.0f / magSq);
+  inv->x = -src->x * invMag;
+  inv->y = -src->y * invMag;
+  inv->z = -src->z * invMag;
+  inv->w = src->w * invMag;
+}
+
 #endif
 
 void C_QUATMtx(Quaternion* r, const Mtx m) {

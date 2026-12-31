@@ -1,0 +1,43 @@
+#ifndef CCTYPE_H
+#define CCTYPE_H
+
+#include "ctype.h"
+#include "locale.h"
+
+#ifndef __MWERKS__
+#define _CCTYPE_INLINE static inline
+#else
+#define _CCTYPE_INLINE inline
+#endif
+
+_CCTYPE_INLINE int isalpha(int c) {
+    return ((c < 0) || (c >= 0x100)) ? 0 : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x1);
+}
+
+_CCTYPE_INLINE int isdigit(int c) {
+    return ((c < 0) || (c >= 0x100)) ? 0 : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x8);
+}
+
+_CCTYPE_INLINE int isspace(int c) { 
+    return ((c < 0) || (c >= 0x100)) ? 0 : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x100); 
+}
+
+_CCTYPE_INLINE int isupper(int c) { 
+    return ((c < 0) || (c >= 0x100)) ? 0 : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x200); 
+}
+
+_CCTYPE_INLINE int isxdigit(int c) { 
+    return ((c < 0) || (c >= 0x100)) ? 0 : (int)(_current_locale.ctype_cmpt_ptr->ctype_map_ptr[c] & 0x400); 
+}
+
+_CCTYPE_INLINE int toupper(int c) {
+    return ((c < 0) || (c >= 0x100)) ? c : (int) (_current_locale.ctype_cmpt_ptr->upper_map_ptr[c]);
+}
+
+_CCTYPE_INLINE int tolower(int c) {
+    return ((c < 0) || (c >= 0x100)) ? c : (int) (_current_locale.ctype_cmpt_ptr->lower_map_ptr[c]);
+}
+
+#undef _CCTYPE_INLINE
+
+#endif // CCTYPE_H

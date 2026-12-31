@@ -1,0 +1,8 @@
+/mkw/
+/.local/
+*.db
+*.db-*
+*.sqlite*
+*.log
+__pycache__/
+.DS_Store

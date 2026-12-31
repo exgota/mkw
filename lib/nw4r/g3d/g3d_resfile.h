@@ -4,6 +4,8 @@
 #include <nw4r/g3d/g3d_rescommon.hpp>
 #include <nw4r/g3d/g3d_resdict.h>
 
+extern "C" void Panic(const char* file, int line, const char* format, ...);
+
 namespace nw4r { namespace g3d {
 
 struct ResFileHeaderData
@@ -57,7 +59,12 @@ class ResAnmScn;
 class ResFile : public ResCommon<ResFileData>
 {
 public:
-  explicit ResFile(void *p=nullptr) : ResCommon<ResFileData>(p) {}
+  ResFile() : ResCommon<ResFileData>((void*)nullptr) {}
+  explicit ResFile(void* data) : ResCommon<ResFileData>(data) {
+    if ((u32)data & 0x1f) {
+      Panic("g3d_resfile_ac.h", 0x3c, "NW4R:Failed assertion !((u32)p & 0x1f)");
+    }
+  }
 
   ResMdl GetResMdl(const char *) const;
   ResMdl GetResMdl(int) const;
@@ -112,6 +119,15 @@ public:
   u32 GetResAnmShpNumEntries() const; //inlined
   u32 GetResAnmScnNumEntries() const;
   
+  bool HasResTex() const;
+  bool HasResAnmChr() const;
+  bool HasResAnmVis() const;
+  bool HasResAnmClr() const;
+  bool HasResAnmTexPat() const;
+  bool HasResAnmTexSrt() const;
+  bool HasResAnmShp() const;
+  bool HasResAnmScn() const;
+
   bool Bind(ResFile);
   void Release();
   void Init();

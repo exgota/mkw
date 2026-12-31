@@ -83,6 +83,10 @@ struct RawCompetitionFile {
 };
 
 struct CompetitionWrapper {
+  enum State { STATE_OPEN = 1, STATE_CLOSED, STATE_NONE };
+
+  CompetitionWrapper() : isValid(false), fileRaw(nullptr) {}
+
   bool isValid;
   RawCompetitionFile* fileRaw;
   s32 competitionId;
@@ -90,8 +94,8 @@ struct CompetitionWrapper {
   wchar_t* titleText;
   s32 titleTextLength;
   bool competitionUnavailable;
-  s32 field10_0x1c;
 };
+static_assert(sizeof(CompetitionWrapper) == 0x1c);
 
 // Also known as "KMT Scenario Entry". See https://wiki.tockdom.com/wiki/Mission_Mode#mission_single.kmt
 struct CompetitionSettings {

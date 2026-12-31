@@ -42,11 +42,12 @@ public:
   const EGG::Vector3f& getBboxHigh() const { return this->bboxHigh; }
 
 private:
-  inline bool prismCacheNotEmpty() const { return prismCache != prismCacheTop; }
+  inline bool prismCacheNotEmpty() const { return prismCacheTop != prismCache; }
   void searchMultiBlockRecursiveAll(u8* prismArray, u32 index, PrismListVisitor prismListVisitor, s32, s32, s32, s32, s32, s32);
   void searchMultiBlockRecursive(u8* prismArray, u32 index, PrismListVisitor prismListVisitor);
   bool checkSphereSingle(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut);
   bool checkSphere(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut);
+  bool checkSphereMovementSingle(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut);
   bool checkSphereMovement(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut);
   bool checkPointMovement(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut);
   bool checkPoint(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut);

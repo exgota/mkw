@@ -20,7 +20,12 @@ namespace Enemy {
     };
 
     struct AILookAt: public Util::StateSequencer<AILookAt> {
+        AILookAt(const AIInfo&);
         virtual ~AILookAt();
+        virtual void init();
+        virtual void update();
+        virtual void onOutOfBounds();
+        virtual void onGoal();
         void registerBump(const EGG::Vector3f&, const AI&);
 
         Util::State<AILookAt> mStateRaceStart;
@@ -45,14 +50,17 @@ namespace Enemy {
     };
 
     struct AILookAtBattle: public AILookAt {
+        AILookAtBattle(const AIInfo&);
         ~AILookAtBattle();
     };
 
     struct AILookAtDemo: public AILookAt {
+        AILookAtDemo(const AIInfo&);
         ~AILookAtDemo();
     };
 
     struct AILookAtUnused: public AILookAt {
+        AILookAtUnused(const AIInfo&);
         ~AILookAtUnused();
     };
 

@@ -44,7 +44,7 @@ public:
 
   SystemManager(EGG::Heap* heap);
   void NDEVArgParse();
-  void LoadSymbols(OSModuleInfo* osmoduleinfo);
+  void loadSymbols(EGG::Heap* heap);
   void setupSystem(EGG::Heap* heap);
 
   //! @brief Properly shutdown the Wii.
@@ -58,6 +58,9 @@ public:
   //!
   void restart();
 
+  static void powerCallback();
+  static void resetCallback();
+
   void setSystemPowerCallbacks(); // disable doRestart and doShutdown and set
                                   // Power / Reset callbacks
 
@@ -65,37 +68,56 @@ public:
   const char* getRegionCode() const; // For this build, return 'RMCP'
   u32 sanitizeGameIDRegion(u32 gameName) const;
 
-  // TODO
-  u8* ripFromDiscAsync(const char path[64], EGG::Heap* heap, bool allocTop,
-                       u32* fsizeOutput, u8* dst);
+  void ripFromDiscAsync(const char path[64], EGG::Heap* heap, bool allocTop,
+                        u32* fsizeOutput, u8* dst);
   u8* ripFromDisc(const char path[64], EGG::Heap* heap, bool allocTop,
                   u32* fsizeOutput, u8* dst);
 
-  //! @brief Processes a rip request (used as function for ripping task thread)
-  //!
-  //! @details
-  //!		If pDvdRipperHeap is set, the EGG::DvdRipper will create a
-  //! buffer form the heap. The allocation direction is contrlled by
-  //! bTopAllocDir. 		Otherwise, pManualRipperDestBuffer will be used.
-  //!
-  //! @post If set, the value pointed to by mRippedFileSizeOutput will be set.
-  //!
-  //! @return A pointer to the ripped file in memory.
-  //!
-  // Internal
-  // static void* processRipRequest();
+  static void processRipRequest(void* arg);
 
-  //! @brief
   static u8* ripFromDisc(const char path[64], EGG::Heap* heap, bool allocTop,
                          u32* fsizeOutput);
   static u8* ripFromDisc(const char path[64], u8* dst, u32* fsizeOutput);
   static bool isPal50();
 
+  enum TvFormat {
+    TV_FORMAT_NTSC = 0,
+    TV_FORMAT_PAL = 1,
+  };
+
+  enum ProgressiveMode {
+    PROGRESSIVE_OFF = 0,
+    PROGRESSIVE_ON = 1,
+  };
+
+  enum EuRgb60Mode {
+    EURGB60_OFF = 0,
+    EURGB60_ON = 1,
+  };
+
+  TvFormat getTvFormat() const { return static_cast<TvFormat>(mb50Fps); }
+  ProgressiveMode getProgressiveMode() const {
+    return static_cast<ProgressiveMode>(mProgressiveMode);
+  }
+  EuRgb60Mode getEuRgb60Mode() const {
+    return static_cast<EuRgb60Mode>(mEuRgb60Mode);
+  }
+
   //! @brief Stop the motors of all controllers on all channels.
   //!
   static void stopAllControllerMotors();
 
-  u32 mAspectRatio;      //!< [+0x58] 1 - 16x9
+  enum Language {
+    LANGUAGE_JAPANESE = 0,
+    LANGUAGE_ENGLISH = 1,
+    LANGUAGE_GERMAN = 2,
+    LANGUAGE_FRENCH = 3,
+    LANGUAGE_SPANISH = 4,
+    LANGUAGE_ITALIAN = 5,
+    LANGUAGE_DUTCH = 6,
+  };
+
+  s32 mAspectRatio;      //!< [+0x58] 1 - 16x9
   u32 mLanguage;         //!< [+0x5C] True language?
   u32 mResourceLanguage; //!< [+0x60] Same as above, but Dutch -> English
   u32 mProgressiveMode;  //!< [+0x64] 1 - on
@@ -112,13 +134,13 @@ public:
   bool bIsNdev; //!< [+0x80]
   // 81 unseen. pad?
   u16 _82;           // determined by return/launchcode
-  u32 mMatchingArea; //!< [+0x84] set 15 in ct. everywhere: 2; australia/new
+  volatile u32 mMatchingArea; //!< [+0x84] set 15 in ct. everywhere: 2; australia/new
                      //!< zealand: 3
   u8* buf_88;        //!< [+0x88] 32 bytes
   u8* buf_8C;        //!< [+0x8C] 32 bytes
   u8* buf_90;        //!< [+0x90] 32 bytes
 
-  u32 _94;
+  u8* _94;
   char* pNdevArgument;  //!< [+0x98] first argument when loaded from ndev @see
                         //!< NDEVArgParse max size 48
   u32 mStaticTextStart; // 9C
@@ -126,7 +148,7 @@ public:
   u32 mStaticTextSize;  // A4 8038917C - 0x80004000
   u32 _A8;
   EGG::Heap* mHeap; //!< [+0xAC] arg of ct. maybe another so name for now
-  OSModuleInfo* _B0;
+  EGG::Heap* _B0;
   bool doShutDown; //!< [+0xB4] If true, system will shut down in next
                    //!< handlePowerState()
   bool doRestart;  //!< [+0xB5] If true, system will restart in next
@@ -139,27 +161,57 @@ public:
   EGG::TaskThread* mTaskThread; //!< [+0xE8]
   OSThread* pCreatedInThread;   //!< [+0xEC] zeroed then OSGetThread() in ct
 
-  u8 mYear;       //!< [+0xF0] clamped to 99 in ct
-  u8 mMonth;      //!< [+0xF1] clamped to 12 in ct
-  u8 mDayOfMonth; //!< [+0xF2] clamped to 31 in ct
-  u8 _F3;         // 0 in ct
+  struct Date {
+    u8 mYear;
+    u8 mMonth;
+    u8 mDay;
+    bool mIsValid;
+
+    inline Date() {
+      mIsValid = false;
+      clamp();
+      mYear = 0;
+      mMonth = 0;
+      mDay = 0;
+    }
+
+    inline void set(u8 year, u8 month, u8 day) {
+      mIsValid = true;
+      clamp();
+      mYear = year;
+      mMonth = month;
+      mDay = day;
+    }
+
+    inline void clamp() {
+      if (mYear > 99) {
+        mYear = 99;
+      }
+      if (mMonth > 12) {
+        mMonth = 12;
+      }
+      if (mDay > 31) {
+        mDay = 31;
+      }
+    }
+  } mDate;        //!< [+0xF0]
   u8 _F4;         // 0 in ct
   struct {
-    s32 ID; // F8
-    u8 unk[0x10fc - 4];
+    u32 ID; // F8
+    u8 unk[0x10fc - 0xf8 - 4];
     u16 mLatitude;  // 10FC
     u16 mLongitude; // 10FE
 
     //! @brief	The check for region has to be in this function, as codwarrior
     //! doesn't optimize this as much as it would had
     //!			the comparison been outside.
-    inline bool isRegion(s32 region) const {
+    inline bool isRegion(u32 region) const {
 #ifdef NTSCJ
-      if (ID != -1)
+      if (ID != 0xffffffff)
         return ID >> 24 == region;
       return -1;
 #else
-      return ID == -1 ? 0 : ID >> 24 == region;
+      return ID == 0xffffffff ? 0 : ID >> 24 == region;
 #endif
     }
   } mSimpleAddressData; // F8 -> 1100

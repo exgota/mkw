@@ -13,7 +13,7 @@
 namespace nw4r {
 namespace ut {
 
-class DvdLockedFileStream : DvdFileStream {
+class DvdLockedFileStream : public DvdFileStream {
 public:
   DvdLockedFileStream(s32);
   DvdLockedFileStream(const DVDFileInfo*, bool);

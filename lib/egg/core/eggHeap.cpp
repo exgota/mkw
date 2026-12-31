@@ -217,26 +217,23 @@ void Heap::dispose() {
 }
 
 void Heap::dumpAll() {
-  Heap* it = nullptr; // r27
-  Heap* parent_it;    // r26
+  Heap* it = nullptr;
   // These are incremented, but never used. Likely used in stripped debug
   // message.
-  u32 mem1_remaining = 0; // r30
-  u32 mem2_remaining = 0; // r31
+  u32 mem[2] = {0, 0};
 
-  while ((it = (Heap*)List_GetNext(&sHeapList, it))) {
-    parent_it = nullptr; // r26
+  while ((it = (Heap*)List_GetNext(&sHeapList, it)) != nullptr) {
+    Heap* parent_it = nullptr;
 
-    if ((u32)it->getStartAddress() < 0x90000000) // MEM2
-      mem1_remaining += it->getAllocatableSize(4);
+    if ((u32)it < 0x90000000) // MEM1 vs MEM2
+      mem[0] += it->getAllocatableSize(4);
     else
-      mem2_remaining += it->getAllocatableSize(4);
+      mem[1] += it->getAllocatableSize(4);
 
-    while ((parent_it = (Heap*)List_GetNext(&sHeapList, parent_it))) {
+    while ((parent_it = (Heap*)List_GetNext(&sHeapList, parent_it)) != nullptr) {
       if (it->getParentHeap() == parent_it)
-        goto next;
+        break;
     }
-  next:;
   }
 }
 

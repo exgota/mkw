@@ -18,7 +18,7 @@ struct DisconnectInfo {
   DisconnectType type;
   s32 code;
 
-  // reset() 805e3f4c
+  void reset(); // 805e3f4c
 };
 
 } // namespace Net

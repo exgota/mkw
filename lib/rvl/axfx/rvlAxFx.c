@@ -1,6 +1,34 @@
-#include "axfx.h"
+// Source: Petari (CC0-1.0) - src/RVL_SDK/axfx/AXFXHooks.c
+#include <cstdio>
+#include "revolution/axfx.h"
+#include "revolution/os.h"
+#include "revolution/os/OSAlloc.h"
 
-#include <rvl/os/osAlloc.h>
+extern OSHeapHandle __OSCurrentHeap;
 
-AXFXAlloc __AXFXAlloc = __AXFXAllocFunction;
-AXFXFree __AXFXFree = __AXFXFreeFunction;
+static void* __AXFXAllocFunction(size_t size);
+static void __AXFXFreeFunction(void* block);
+
+AXFXAllocHook __AXFXAlloc = __AXFXAllocFunction;
+AXFXFreeHook __AXFXFree = __AXFXFreeFunction;
+
+static void* __AXFXAllocFunction(size_t size) {
+    return OSAllocFromHeap(__OSCurrentHeap, size);
+}
+
+static void __AXFXFreeFunction(void* block) {
+    OSFreeToHeap(__OSCurrentHeap, block);
+}
+
+#pragma push
+#pragma force_active on
+void AXFXSetHooks(AXFXAllocHook alloc, AXFXFreeHook free) {
+    __AXFXAlloc = alloc;
+    __AXFXFree = free;
+}
+
+void AXFXGetHooks(AXFXAllocHook* alloc, AXFXFreeHook* free) {
+    *alloc = __AXFXAlloc;
+    *free = __AXFXFree;
+}
+#pragma pop

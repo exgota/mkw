@@ -1,14 +1,101 @@
 #include "CourseModel.hpp"
 
-// .bss
-u8 lbl_809c2f40[4];
+#include <rvl/gx/gx.h>
+#include <system/RaceConfig.hpp>
+
+#include <nw4r/ut/utColor.hpp>
 
 extern "C" EGG::Vector3f VEC_INFINITY; // TODO: CourseColManager .bss
 extern "C" Field::ColInfo* gColInfo; // TODO: CourseColManager .data 0x808a6714
 
 #include "CollisionEntries.hpp"
+#include "camera/CameraManager.hpp"
+#include "model/MaterialAccess.hpp"
+#include "model/MaterialModelDirector.hpp"
+#include "model/ModelDirector.hpp"
+
+namespace {
+struct ThisFile;
+}
 
 using namespace System;
+
+//! The course model of Moonview Highway, which is darker on the screens that look at a tunnel.
+class MoonDrawModel : public MaterialModelDirector {
+public:
+  MoonDrawModel(u32 drawPriority);
+  void onDraw(u32 screenIdx) override;
+
+  s32 mState[4]; // 0x74, for each screen
+};
+static_assert(sizeof(MoonDrawModel) == 0x84);
+
+extern const char* sMoonMaterialNames[12];
+
+inline s32 getMoonMaterialCount() { return 12; }
+
+// .bss (initialized in __sinit to 12)
+s32 sMoonMaterialCount = getMoonMaterialCount();
+
+MoonDrawModel::MoonDrawModel(u32 drawPriority) : MaterialModelDirector(drawPriority, 0) {
+  #pragma warn_no_side_effect off
+  0.0f;
+  #pragma warn_no_side_effect on
+  mState[0] = 2;
+  mState[1] = 2;
+  mState[2] = 2;
+  mState[3] = 2;
+}
+
+//! A color that is copied as one word
+struct AlignedColor {
+  u8 r, g, b, a;
+} __attribute__((aligned(4)));
+
+inline AlignedColor getRaceColor() {
+  static const GXColor color = {0x30, 0x2b, 0x28, 0x00};
+  return *(const AlignedColor*)&color;
+}
+
+inline AlignedColor getAutoColor() {
+  static const GXColor color = {0x00, 0x02, 0x03, 0x00};
+  return *(const AlignedColor*)&color;
+}
+
+void MoonDrawModel::onDraw(u32 screenIdx) {
+  bool isAutoCamera = CameraManager::spInstance->mSortedCameras[screenIdx]->isAutoCamera();
+  selectMaterials(screenIdx);
+  if (mState[screenIdx] == (isAutoCamera ? 0 : 1)) {
+    return;
+  }
+
+  AlignedColor color = isAutoCamera ? getAutoColor() : getRaceColor();
+
+  for (u32 i = 0; i < mCount; i++) {
+    nw4r::g3d::ResMat mat = getResMdl().GetResMat(sMoonMaterialNames[i]);
+    u32 matId = mat.GetID();
+    nw4r::g3d::ScnMdl::CopiedMatAccess access(mCurScnMdl->getScnMdl(), matId);
+    nw4r::g3d::ResMatTevColor tevColor = access.GetResMatTevColorEx();
+    GXSetTevColor__Q34nw4r3g3d14ResMatTevColorF11_GXTevRegID8_GXColor(&tevColor, GX_TEV_REG_ID_1, *(const u32*)&color);
+    tevColor.DCStore(false);
+  }
+  mState[screenIdx] = isAutoCamera ? 0 : 1;
+}
+
+const char* sMoonMaterialNames[12] = {
+    "Goal_Merg",
+    "Iwa",
+    "Iwa_alfa",
+    "Nuki_Ryoumen",
+    "WallMerg00",
+    "moon_kabe0000",
+    "moon_road00",
+    "road",
+    "road01",
+    "road02",
+    "road03",
+    "siba00",
+};
 
 namespace Field {
 CourseModel* CourseModel::spInstance;
@@ -28,6 +115,26 @@ void CourseModel::destroyInstance() {
   spInstance = nullptr;
 }
 
+void CourseModel::loadModels(bool isCourse, nw4r::g3d::ResFile& resFile, ModelDirector** drawModel, const char* modelPath, char* modelName, u32 flags) {
+  if (isCourse && RaceConfig::spInstance->mRaceScenario.mSettings.mCourseId == MOONVIEW_HIGHWAY) {
+    MoonDrawModel* model = new MoonDrawModel(flags);
+    model->setMaterials(sMoonMaterialNames, sMoonMaterialCount, true);
+    *drawModel = model;
+  } else {
+    *drawModel = new ModelDirector(flags, 0);
+  }
+
+  ModelDirector::bindResFile(resFile, 1, modelPath);
+  (*drawModel)->loadWithOption(modelName, resFile, isCourse ? 0x100 : 0, nullptr);
+
+  EGG::Matrix34f mtx;
+  mtx.makeS(EGG::Vector3f(1.0f, 1.0f, 1.0f));
+  (*drawModel)->setMtx(mtx);
+  nw4r::g3d::ResFile animationFile = resFile;
+  ModelDirector* model = *drawModel;
+  model->linkAllAnimations(animationFile);
+}
+
 CourseModel::CourseModel() {
   KCollisionHeader* kclHeader = getKcl("course.kcl");
   CourseColManager::createInstance();
@@ -36,9 +143,9 @@ CourseModel::CourseModel() {
   const char* courseBackupName = "course_d_model.brres";
   const char* vrcornBackupName = "vrcorn_d_model.brres";
   const char* courseModelFile =
-      RKResource::resourceExists(1, courseBackupName) ? courseBackupName : "course_model.brres";
+      ModelDirector::resFileExists(1, courseBackupName) ? courseBackupName : "course_model.brres";
   const char* vrcornModelFile =
-      RKResource::resourceExists(1, vrcornBackupName) ? vrcornBackupName : "vrcorn_model.brres";
+      ModelDirector::resFileExists(1, vrcornBackupName) ? vrcornBackupName : "vrcorn_model.brres";
 
   CourseModel::loadModels(true, this->courseRes, &this->courseModel, courseModelFile, "course", 6);
   CourseModel::loadModels(false, this->vrcornRes, &this->vrcornModel, vrcornModelFile, "vrcorn", 4);
@@ -60,6 +167,40 @@ void CourseModel::narrowScopeLocal(const EGG::Vector3f& pos, f32 radius, u32 typ
   CourseColManager::spInstance->scaledNarrowScopeLocal(nullptr, pos, typeMask, 1.0f, radius, unused);
   GeoObj::ObjDrivableManager::spInstance->narrowScopeLocal(pos, radius, typeMask, unused);
 }
+
+inline void CourseModel::setMoonMaterials(const GXColor& color) {
+  for (s32 i = 0; i < sMoonMaterialCount; i++) {
+    nw4r::g3d::ResMat mat = courseModel->getResMdl().GetResMat(sMoonMaterialNames[i]);
+    if (mat.IsValid()) {
+      nw4r::g3d::ResMatTevColor tevColor = mat.GetResMatTevColor();
+      GXSetTevColor__Q34nw4r3g3d14ResMatTevColorF11_GXTevRegID8_GXColor(&tevColor, GX_TEV_REG_ID_1, color);
+      tevColor.DCStore(false);
+    }
+  }
+}
+
+void CourseModel::resetMoonMaterials() {
+  MaterialColor color(0);
+  setMoonMaterials(color);
+}
+
+void CourseModel::setMoonMaterialsDefault() {
+  GXColor color = {0x30, 0x2b, 0x28, 0x00};
+  setMoonMaterials(color);
+}
+
+void CourseModel::setMoonMaterialsColor(const MaterialColor& color) {
+  for (s32 i = 0; i < sMoonMaterialCount; i++) {
+    nw4r::g3d::ResMat mat = courseModel->getResMdl().GetResMat(sMoonMaterialNames[i]);
+    if (mat.IsValid()) {
+      nw4r::g3d::ResMatTevColor tevColor = mat.GetResMatTevColor();
+      GXSetTevColor__Q34nw4r3g3d14ResMatTevColorF11_GXTevRegID8_GXColor(&tevColor, GX_TEV_REG_ID_1, color);
+      tevColor.DCStore(false);
+    }
+  }
+}
+
+#pragma legacy_struct_alignment off
 
 struct SoftWallColInfoNuller {
   SoftWallColInfo** accessor;
@@ -189,7 +330,7 @@ bool CourseModel::checkPointFull(const EGG::Vector3f& pos, const EGG::Vector3f& 
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }
@@ -248,7 +389,7 @@ bool CourseModel::checkPointFullPush(const EGG::Vector3f& pos, const EGG::Vector
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }
@@ -381,7 +522,7 @@ bool CourseModel::checkSphereFull(const EGG::Vector3f& pos, const EGG::Vector3f&
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }
@@ -440,7 +581,7 @@ bool CourseModel::checkSphereFullPush(const EGG::Vector3f& pos, const EGG::Vecto
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }
@@ -573,7 +714,7 @@ bool CourseModel::checkPointCachedFull(const EGG::Vector3f& pos, const EGG::Vect
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }
@@ -632,7 +773,7 @@ bool CourseModel::checkPointCachedFullPush(const EGG::Vector3f& pos, const EGG::
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }
@@ -765,7 +906,7 @@ bool CourseModel::checkSphereCachedFull(const EGG::Vector3f& pos, const EGG::Vec
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }
@@ -824,7 +965,7 @@ bool CourseModel::checkSphereCachedFullPush(const EGG::Vector3f& pos, const EGG:
           }
         }
       } else {
-        dColInfo->unk_807bd930();
+        dColInfo->reset();
       }
     }
   }

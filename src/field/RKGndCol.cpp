@@ -5,6 +5,22 @@
 #include "nw4r/math/mathTypes.hpp"
 #include "nw4r/math/mathArithmetic.hpp"
 
+extern "C" {
+extern const char lbl_1_data_2B00[];
+extern const char lbl_1_data_2B24[];
+void VWarning(const char* file, int line, const char* msg, ...);
+f32 FrSqrt(f32 x);
+}
+
+static inline bool isNotPositive(f32 x) { return !(x >= 0.0f); }
+
+static inline f32 checkedFSqrt(f32 x) {
+  if (!(x >= 0.0f)) {
+    VWarning(lbl_1_data_2B24, 0x273, lbl_1_data_2B00);
+  }
+  return x <= 0.0f ? 0.0f : x * FrSqrt(x);
+}
+
 namespace Field {
 RKGndCol::RKGndCol(const KCollisionHeader& header) {
   s32 pos_off = header.pos_data_offset;
@@ -205,69 +221,73 @@ void RKGndCol::searchMultiBlock(const EGG::Vector3f& point, f32 radius, PrismLis
 
 // searchMultiBlockRecursiveAll: nonmatching: https://decomp.me/scratch/5gxb6
 // searchMultiBlockRecursive: regswap+inswap: https://decomp.me/scratch/5gxb6
-#define MIN_EDGE_CHILD(x) (x & 0x80000000) == 0 ? x : -1
-#define MAX_EDGE_CHILD(x) (x & 0x80000000) == 0 ? x : -1
+#define MIN_LOW(x) ((x & 0x80000000) == 0 ? x : -1)
+#define MIN_HIGH(x) ((x & 0x80000000) != 0 ? x : 0)
+#define MAX_LOW(x) ((x & 0x80000000) == 0 ? x : -1)
+#define MAX_HIGH(x) ((x & 0x80000000) != 0 ? x : 0)
 
 void RKGndCol::searchMultiBlockRecursiveAll(u8* prismArray, u32 index, PrismListVisitor prismListVisitor,
         s32 xmin, s32 ymin, s32 zmin, s32 xmax, s32 ymax, s32 zmax) {
   if ((xmin | ymin | zmin) == 0 && (xmax & ymax & zmax) == 0xffffffff) {
     searchMultiBlockRecursive(prismArray, index, prismListVisitor);
-  }
-
-  /*if (xmin == 0xffffffff || ymin == 0xffffffff || zmin == 0xffffffff || xmax == 0 || ymax == 0 || zmax == 0) {
-    return;
-  }*/
-
-  else if (xmin != 0xffffffff && ymin != 0xffffffff && zmin != 0xffffffff && xmax != 0 && ymax != 0 && zmax != 0) {
-  s32 offset = *(u32*)(prismArray + index);
-  if ((offset & 0x80000000) != 0) {
-    (this->*prismListVisitor)(reinterpret_cast<u16*>(prismArray + (offset & 0x7FFFFFFF)));
-    return;
   } else {
-    u8* curBlock = prismArray + offset;
+    if (xmin == 0xffffffff || ymin == 0xffffffff || zmin == 0xffffffff || xmax == 0 || ymax == 0 || zmax == 0) {
+      return;
+    }
+    s32 offset = *(u32*)(prismArray + index);
+    if ((offset & 0x80000000) != 0) {
+      (this->*prismListVisitor)(reinterpret_cast<u16*>(prismArray + (offset & 0x7FFFFFFF)));
+      return;
+    }
+    prismArray += offset;
 
-    s32 nextxmin = xmin << 1;
-    s32 nextymin = ymin << 1;
-    s32 nextzmin = zmin << 1;
-    s32 nextxmax = xmax << 1;
-    s32 nextymax = ymax << 1;
-    s32 nextzmax = zmax << 1;
+    xmin <<= 1;
+    ymin <<= 1;
+    zmin <<= 1;
+    xmax <<= 1;
+    ymax <<= 1;
+    zmax <<= 1;
 
-    s32 nextxminedge = MIN_EDGE_CHILD(nextxmin);
-    s32 nextyminedge = MIN_EDGE_CHILD(nextymin);
-    s32 nextzminedge = MIN_EDGE_CHILD(nextzmin);
+    s32 nextxminlo = MIN_LOW(xmin);
+    s32 nextxminhi = MIN_HIGH(xmin);
+    s32 nextyminlo = MIN_LOW(ymin);
+    s32 nextyminhi = MIN_HIGH(ymin);
+    s32 nextzminlo = MIN_LOW(zmin);
+    s32 nextzminhi = MIN_HIGH(zmin);
 
-    s32 nextxmaxedge = MAX_EDGE_CHILD(nextxmax);
-    s32 nextymaxedge = MAX_EDGE_CHILD(nextymax);
-    s32 nextzmaxedge = MAX_EDGE_CHILD(nextzmax);
+    s32 nextxmaxhi = MAX_HIGH(xmax);
+    s32 nextxmaxlo = MAX_LOW(xmax);
+    s32 nextymaxhi = MAX_HIGH(ymax);
+    s32 nextymaxlo = MAX_LOW(ymax);
+    s32 nextzmaxhi = MAX_HIGH(zmax);
+    s32 nextzmaxlo = MAX_LOW(zmax);
 
-    searchMultiBlockRecursiveAll(curBlock, 4*0, prismListVisitor, nextxminedge, nextyminedge, nextzminedge, nextxmaxedge, nextymaxedge, nextzmaxedge);
-    searchMultiBlockRecursiveAll(curBlock, 4*1, prismListVisitor, nextxmin, nextyminedge, nextzminedge, nextxmax, nextymaxedge, nextzmaxedge);
-    searchMultiBlockRecursiveAll(curBlock, 4*2, prismListVisitor, nextxminedge, nextymin, nextzminedge, nextymaxedge, nextymax, nextzmaxedge);
-    searchMultiBlockRecursiveAll(curBlock, 4*3, prismListVisitor, nextxmin, nextymin, nextzminedge, nextxmax, nextymax, nextzmaxedge);
-    searchMultiBlockRecursiveAll(curBlock, 4*4, prismListVisitor, nextxminedge, nextyminedge, nextzmin, nextymaxedge, nextymaxedge, nextzmax);
-    searchMultiBlockRecursiveAll(curBlock, 4*5, prismListVisitor, nextxmin, nextyminedge, nextzmin, nextxmax, nextymaxedge, nextzmax);
-    searchMultiBlockRecursiveAll(curBlock, 4*6, prismListVisitor, nextxminedge, nextymin, nextzmin, nextymaxedge, nextymax, nextzmax);
-    searchMultiBlockRecursiveAll(curBlock, 4*7, prismListVisitor, nextxmin, nextymin, nextzmin, nextxmax, nextymax, nextzmax);
-  }
+    searchMultiBlockRecursiveAll(prismArray, 4*0, prismListVisitor, nextxminlo, nextyminlo, nextzminlo, nextxmaxlo, nextymaxlo, nextzmaxlo);
+    searchMultiBlockRecursiveAll(prismArray, 4*1, prismListVisitor, nextxminhi, nextyminlo, nextzminlo, nextxmaxhi, nextymaxlo, nextzmaxlo);
+    searchMultiBlockRecursiveAll(prismArray, 4*2, prismListVisitor, nextxminlo, nextyminhi, nextzminlo, nextxmaxlo, nextymaxhi, nextzmaxlo);
+    searchMultiBlockRecursiveAll(prismArray, 4*3, prismListVisitor, nextxminhi, nextyminhi, nextzminlo, nextxmaxhi, nextymaxhi, nextzmaxlo);
+    searchMultiBlockRecursiveAll(prismArray, 4*4, prismListVisitor, nextxminlo, nextyminlo, nextzminhi, nextxmaxlo, nextymaxlo, nextzmaxhi);
+    searchMultiBlockRecursiveAll(prismArray, 4*5, prismListVisitor, nextxminhi, nextyminlo, nextzminhi, nextxmaxhi, nextymaxlo, nextzmaxhi);
+    searchMultiBlockRecursiveAll(prismArray, 4*6, prismListVisitor, nextxminlo, nextyminhi, nextzminhi, nextxmaxlo, nextymaxhi, nextzmaxhi);
+    searchMultiBlockRecursiveAll(prismArray, 4*7, prismListVisitor, nextxminhi, nextyminhi, nextzminhi, nextxmaxhi, nextymaxhi, nextzmaxhi);
   }
 }
 
 MARK_FLOW_CHECK(0x807bf4c0);
 void RKGndCol::searchMultiBlockRecursive(u8* prismArray, u32 index, PrismListVisitor prismListVisitor) {
-  u32* nextBlock = (u32*)(prismArray + index);
-  if ((*nextBlock & 0x80000000) != 0) {
-    (this->*prismListVisitor)(reinterpret_cast<u16*>(prismArray + (*nextBlock & 0x7FFFFFFF)));
+  s32 offset = *(u32*)(prismArray + index);
+  if ((offset & 0x80000000) != 0) {
+    (this->*prismListVisitor)(reinterpret_cast<u16*>(prismArray + (offset & 0x7FFFFFFF)));
   } else {
-    u8* curBlock = prismArray + *nextBlock;
-    searchMultiBlockRecursive(curBlock, 4*0, prismListVisitor);
-    searchMultiBlockRecursive(curBlock, 4*1, prismListVisitor);
-    searchMultiBlockRecursive(curBlock, 4*2, prismListVisitor);
-    searchMultiBlockRecursive(curBlock, 4*3, prismListVisitor);
-    searchMultiBlockRecursive(curBlock, 4*4, prismListVisitor);
-    searchMultiBlockRecursive(curBlock, 4*5, prismListVisitor);
-    searchMultiBlockRecursive(curBlock, 4*6, prismListVisitor);
-    searchMultiBlockRecursive(curBlock, 4*7, prismListVisitor);
+    prismArray += offset;
+    searchMultiBlockRecursive(prismArray, 4*0, prismListVisitor);
+    searchMultiBlockRecursive(prismArray, 4*1, prismListVisitor);
+    searchMultiBlockRecursive(prismArray, 4*2, prismListVisitor);
+    searchMultiBlockRecursive(prismArray, 4*3, prismListVisitor);
+    searchMultiBlockRecursive(prismArray, 4*4, prismListVisitor);
+    searchMultiBlockRecursive(prismArray, 4*5, prismListVisitor);
+    searchMultiBlockRecursive(prismArray, 4*6, prismListVisitor);
+    searchMultiBlockRecursive(prismArray, 4*7, prismListVisitor);
   }
 }
 
@@ -275,26 +295,18 @@ void RKGndCol::searchMultiBlockRecursive(u8* prismArray, u32 index, PrismListVis
 static inline f32 cornerLenSq(const EGG::Vector3f& v1, const EGG::Vector3f& v2, f32 cos, f32 edge_dist, f32 other_dist) {
   f32 w1 = (cos * edge_dist - other_dist) / (cos * cos - 1.0f);
   f32 w2 = edge_dist - w1 * cos;
-
-  EGG::Vector3f sth;
-  sth.y = v1.y * w1 + v2.y * w2;
-  sth.x = v1.x * w1 + v2.x * w2;
-  sth.z = v1.z * w1 + v2.z * w2;
-
-  return sth.lenSq();
+  EGG::Vector3f sth(v1.x * w1 + v2.x * w2, v1.y * w1 + v2.y * w2, v1.z * w1 + v2.z * w2);
+  return nw4r::math::VEC3LenSq(&sth);
 }
 
-bool isPositive(f32 x) { return x>= 0; }
-
 #pragma suppress_warnings on // goto warning spam
-bool RKGndCol::checkSphereSingle(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut) {
+bool RKGndCol::checkSphereMovementSingle(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut) {
   f32 radius = this->radius;
-  EGG::Vector3f* nrm_data = this->nrm_data;
   bool cacheNotEmpty = prismCacheNotEmpty();
+  EGG::Vector3f* nrm_data = this->nrm_data;
   if (prismArrayIt == nullptr) return false;
 
-  while (*++prismArrayIt != nullptr) {
-    // skip if in cache
+  while (*++prismArrayIt != 0) {
     if (cacheNotEmpty) {
       u16* prismCacheIt = prismCacheTop;
       while (--prismCacheIt >= prismCache) {
@@ -303,37 +315,44 @@ bool RKGndCol::checkSphereSingle(f32* distOut, EGG::Vector3f* fnrmOut, u16* attr
       if (prismCacheIt >= prismCache) continue;
     }
 
-    // 807c0fe4 - 807c14b0
     KCollisionPrism& prism = this->prism_data[*prismArrayIt];
     EGG::Vector3f& vertex = this->pos_data[prism.pos_i];
-    EGG::Vector3f relPos = this->pos - vertex;
+    EGG::Vector3f relPos;
+    nw4r::math::VEC3Sub(&relPos, &this->pos, &vertex);
     EGG::Vector3f& enrm1 = nrm_data[prism.enrm1_i];
 
-    f32 enrm1dist = EGG::Vector3f::dot(relPos, enrm1);
+    f32 enrm1dist = nw4r::math::VEC3Dot(&relPos, &enrm1);
     if (enrm1dist >= radius) continue;
 
     EGG::Vector3f& enrm2 = nrm_data[prism.enrm2_i];
-    f32 enrm2dist = EGG::Vector3f::dot(relPos, enrm2);
+    f32 enrm2dist = nw4r::math::VEC3Dot(&relPos, &enrm2);
     if (enrm2dist >= radius) continue;
 
     EGG::Vector3f& enrm3 = nrm_data[prism.enrm3_i];
-    f32 enrm3dist = EGG::Vector3f::dot(relPos, enrm3) - prism.height;
+    f32 enrm3dist = nw4r::math::VEC3Dot(&relPos, &enrm3) - prism.height;
     if (enrm3dist >= radius) continue;
 
     EGG::Vector3f& fnrm = nrm_data[prism.fnrm_i];
-    f32 dist = radius - EGG::Vector3f::dot(relPos, fnrm);
+    f32 planeDist = nw4r::math::VEC3Dot(&relPos, &fnrm);
+    f32 dist = radius - planeDist;
     if (dist <= 0.0f) continue;
 
-    if (!(dist <= this->prism_thickness) || this->prism_thickness + radius <= dist) {
+    if (this->prism_thickness <= dist && this->prism_thickness + radius <= dist) {
       continue;
     }
 
     if ((KCL_ATTRIBUTE_TYPE_BIT(prism.attribute) & this->typeMask) == 0) continue;
 
+    if ((KCL_ATTRIBUTE_TYPE_BIT(prism.attribute) & KCL_TYPE_DIRECTIONAL) != 0 &&
+        nw4r::math::VEC3Dot(&this->movement, &fnrm) > 0.0f) {
+      continue;
+    }
+
+    bool inTriangle = true;
     f32 sqDist;
     f32 radiusSq = radius * radius;
     f32 cornerDistSq;
-    f32 cos;
+    f32 cos1, cos2, cos3;
     if (enrm1dist > enrm2dist) {
       if (enrm1dist > enrm3dist) {
         goto m1154;
@@ -348,37 +367,37 @@ bool RKGndCol::checkSphereSingle(f32* distOut, EGG::Vector3f* fnrmOut, u16* attr
       }
     }
 m1154:
-    if (enrm1dist <= 0) goto collisionTrue;
+    if (enrm1dist <= 0.0f) goto collisionTrue;
     if (enrm2dist > enrm3dist) {
-      cos = EGG::Vector3f::dot(enrm1, enrm2);
-      if (cos * enrm1dist > enrm2dist) goto edge1;
+      cos1 = nw4r::math::VEC3Dot(&enrm1, &enrm2);
+      if (cos1 * enrm1dist > enrm2dist) goto edge1;
       else goto corner1;
     } else {
-      cos = EGG::Vector3f::dot(enrm1, enrm3);
-      if (cos * enrm1dist > enrm3dist) goto edge1;
-      else goto corner2;
+      cos3 = nw4r::math::VEC3Dot(&enrm1, &enrm3);
+      if (cos3 * enrm1dist > enrm3dist) goto edge1;
+      else goto corner3;
     }
 m11c0:
-    if (enrm2dist <= 0) goto collisionTrue;
+    if (enrm2dist <= 0.0f) goto collisionTrue;
     if (enrm3dist > enrm1dist) {
-      cos = EGG::Vector3f::dot(enrm2, enrm3);
-      if (cos * enrm2dist > enrm3dist) goto edge2;
-      else goto corner3;
+      cos2 = nw4r::math::VEC3Dot(&enrm2, &enrm3);
+      if (cos2 * enrm2dist > enrm3dist) goto edge2;
+      else goto corner2;
     } else {
-      cos = EGG::Vector3f::dot(enrm2, enrm1);
-      if (cos * enrm2dist > enrm1dist) goto edge2;
+      cos1 = nw4r::math::VEC3Dot(&enrm2, &enrm1);
+      if (cos1 * enrm2dist > enrm1dist) goto edge2;
       else goto corner1;
     }
 m122c:
-    if (enrm3dist <= 0) goto collisionTrue;
+    if (enrm3dist <= 0.0f) goto collisionTrue;
     if (enrm1dist > enrm2dist) {
-      cos = EGG::Vector3f::dot(enrm3, enrm1);
-      if (cos * enrm3dist > enrm1dist) goto edge3;
-      else goto corner2;
-    } else {
-      cos = EGG::Vector3f::dot(enrm3, enrm2);
-      if (cos * enrm3dist > enrm2dist) goto edge3;
+      cos3 = nw4r::math::VEC3Dot(&enrm3, &enrm1);
+      if (cos3 * enrm3dist > enrm1dist) goto edge3;
       else goto corner3;
+    } else {
+      cos2 = nw4r::math::VEC3Dot(&enrm3, &enrm2);
+      if (cos2 * enrm3dist > enrm2dist) goto edge3;
+      else goto corner2;
     }
 edge1:
     sqDist = radiusSq - enrm1dist * enrm1dist;
@@ -391,24 +410,439 @@ edge3:
     goto distCheck;
 
 corner1:
-    cornerDistSq = cornerLenSq(enrm1, enrm2, cos, enrm1dist, enrm2dist);
+    cornerDistSq = cornerLenSq(enrm1, enrm2, cos1, enrm2dist, enrm1dist);
     goto cornerDistCheck;
 corner2:
-    cornerDistSq = cornerLenSq(enrm2, enrm3, cos, enrm2dist, enrm3dist);
+    cornerDistSq = cornerLenSq(enrm2, enrm3, cos2, enrm3dist, enrm2dist);
     goto cornerDistCheck;
 corner3:
-    cornerDistSq = cornerLenSq(enrm3, enrm1, cos, enrm3dist, enrm1dist);
+    cornerDistSq = cornerLenSq(enrm3, enrm1, cos3, enrm1dist, enrm3dist);
     goto cornerDistCheck;
 
 cornerDistCheck:
     sqDist = radiusSq - cornerDistSq;
-    if (sqDist <= 0) continue;
+    if (sqDist <= 0.0f) continue;
 distCheck:
-    if (sqDist < dist*dist || isPositive(sqDist)) continue;
-    f32 someDist = nw4r::math::FSqrt(sqDist);
-    if (someDist - dist <= 0) continue;
+    if (sqDist < planeDist * planeDist || isNotPositive(sqDist)) continue;
+    {
+      f32 someDist = checkedFSqrt(sqDist) - planeDist;
+      if (someDist <= 0.0f) continue;
+    }
+    inTriangle = false;
 
 collisionTrue:
+    if (!inTriangle || planeDist < 0.0f) {
+      EGG::Vector3f lastPos;
+      nw4r::math::VEC3Sub(&lastPos, &relPos, &this->movement);
+      if (nw4r::math::VEC3Dot(&lastPos, &fnrm) < 0.0f) continue;
+    }
+    return true;
+  }
+
+  this->prismArrayIt = nullptr;
+  return false;
+}
+
+bool RKGndCol::checkSphereMovement(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut) {
+  f32 radius = this->radius;
+  EGG::Vector3f* nrm_data = this->nrm_data;
+  if (prismArrayIt == nullptr) return false;
+
+  while (*++prismArrayIt != 0) {
+    KCollisionPrism& prism = this->prism_data[*prismArrayIt];
+    EGG::Vector3f& vertex = this->pos_data[prism.pos_i];
+    EGG::Vector3f relPos;
+    nw4r::math::VEC3Sub(&relPos, &this->pos, &vertex);
+    EGG::Vector3f& enrm1 = nrm_data[prism.enrm1_i];
+
+    f32 enrm1dist = nw4r::math::VEC3Dot(&relPos, &enrm1);
+    if (enrm1dist >= radius) continue;
+
+    EGG::Vector3f& enrm2 = nrm_data[prism.enrm2_i];
+    f32 enrm2dist = nw4r::math::VEC3Dot(&relPos, &enrm2);
+    if (enrm2dist >= radius) continue;
+
+    EGG::Vector3f& enrm3 = nrm_data[prism.enrm3_i];
+    f32 enrm3dist = nw4r::math::VEC3Dot(&relPos, &enrm3) - prism.height;
+    if (enrm3dist >= radius) continue;
+
+    EGG::Vector3f& fnrm = nrm_data[prism.fnrm_i];
+    f32 planeDist = nw4r::math::VEC3Dot(&relPos, &fnrm);
+    f32 dist = radius - planeDist;
+    if (dist <= 0.0f) continue;
+
+    if (this->prism_thickness <= dist) {
+      continue;
+    }
+
+    if ((KCL_ATTRIBUTE_TYPE_BIT(prism.attribute) & this->typeMask) == 0) continue;
+
+    if ((KCL_ATTRIBUTE_TYPE_BIT(prism.attribute) & KCL_TYPE_DIRECTIONAL) != 0 &&
+        nw4r::math::VEC3Dot(&this->movement, &fnrm) > 0.0f) {
+      continue;
+    }
+
+    bool inTriangle = true;
+    f32 sqDist;
+    f32 radiusSq = radius * radius;
+    f32 cornerDistSq;
+    f32 cos1, cos2, cos3;
+    if (enrm1dist > enrm2dist) {
+      if (enrm1dist > enrm3dist) {
+        goto m1154;
+      } else {
+        goto m122c;
+      }
+    } else {
+      if (enrm2dist > enrm3dist) {
+        goto m11c0;
+      } else {
+        goto m122c;
+      }
+    }
+m1154:
+    if (enrm1dist <= 0.0f) goto collisionTrue;
+    if (enrm2dist > enrm3dist) {
+      cos1 = nw4r::math::VEC3Dot(&enrm1, &enrm2);
+      if (cos1 * enrm1dist > enrm2dist) goto edge1;
+      else goto corner1;
+    } else {
+      cos3 = nw4r::math::VEC3Dot(&enrm1, &enrm3);
+      if (cos3 * enrm1dist > enrm3dist) goto edge1;
+      else goto corner3;
+    }
+m11c0:
+    if (enrm2dist <= 0.0f) goto collisionTrue;
+    if (enrm3dist > enrm1dist) {
+      cos2 = nw4r::math::VEC3Dot(&enrm2, &enrm3);
+      if (cos2 * enrm2dist > enrm3dist) goto edge2;
+      else goto corner2;
+    } else {
+      cos1 = nw4r::math::VEC3Dot(&enrm2, &enrm1);
+      if (cos1 * enrm2dist > enrm1dist) goto edge2;
+      else goto corner1;
+    }
+m122c:
+    if (enrm3dist <= 0.0f) goto collisionTrue;
+    if (enrm1dist > enrm2dist) {
+      cos3 = nw4r::math::VEC3Dot(&enrm3, &enrm1);
+      if (cos3 * enrm3dist > enrm1dist) goto edge3;
+      else goto corner3;
+    } else {
+      cos2 = nw4r::math::VEC3Dot(&enrm3, &enrm2);
+      if (cos2 * enrm3dist > enrm2dist) goto edge3;
+      else goto corner2;
+    }
+edge1:
+    sqDist = radiusSq - enrm1dist * enrm1dist;
+    goto distCheck;
+edge2:
+    sqDist = radiusSq - enrm2dist * enrm2dist;
+    goto distCheck;
+edge3:
+    sqDist = radiusSq - enrm3dist * enrm3dist;
+    goto distCheck;
+
+corner1:
+    cornerDistSq = cornerLenSq(enrm1, enrm2, cos1, enrm2dist, enrm1dist);
+    goto cornerDistCheck;
+corner2:
+    cornerDistSq = cornerLenSq(enrm2, enrm3, cos2, enrm3dist, enrm2dist);
+    goto cornerDistCheck;
+corner3:
+    cornerDistSq = cornerLenSq(enrm3, enrm1, cos3, enrm1dist, enrm3dist);
+    goto cornerDistCheck;
+
+cornerDistCheck:
+    sqDist = radiusSq - cornerDistSq;
+    if (sqDist <= 0.0f) continue;
+distCheck:
+    if (sqDist < planeDist * planeDist || isNotPositive(sqDist)) continue;
+    dist = checkedFSqrt(sqDist) - planeDist;
+    if (dist <= 0.0f) continue;
+    inTriangle = false;
+
+collisionTrue:
+    if (!inTriangle || planeDist < 0.0f) {
+      EGG::Vector3f lastPos;
+      nw4r::math::VEC3Sub(&lastPos, &relPos, &this->movement);
+      if (nw4r::math::VEC3Dot(&lastPos, &fnrm) < 0.0f) continue;
+    }
+    if (distOut != nullptr) {
+      *distOut = dist;
+    }
+    if (fnrmOut != nullptr) {
+      *fnrmOut = fnrm;
+    }
+    if (attributeOut != nullptr) {
+      *attributeOut = prism.attribute;
+    }
+    return true;
+  }
+
+  prismArrayIt = nullptr;
+  return false;
+}
+
+bool RKGndCol::checkSphereSingle(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut) {
+  f32 radius = this->radius;
+  bool cacheNotEmpty = prismCacheNotEmpty();
+  EGG::Vector3f* nrm_data = this->nrm_data;
+  if (prismArrayIt == nullptr) return false;
+
+  while (*++prismArrayIt != 0) {
+    // skip if in cache
+    if (cacheNotEmpty) {
+      u16* prismCacheIt = prismCacheTop;
+      while (--prismCacheIt >= prismCache) {
+        if (*prismArrayIt == *prismCacheIt) break;
+      }
+      if (prismCacheIt >= prismCache) continue;
+    }
+
+    // 807c0fe4 - 807c14b0
+    KCollisionPrism& prism = this->prism_data[*prismArrayIt];
+    EGG::Vector3f& vertex = this->pos_data[prism.pos_i];
+    EGG::Vector3f relPos;
+    nw4r::math::VEC3Sub(&relPos, &this->pos, &vertex);
+    EGG::Vector3f& enrm1 = nrm_data[prism.enrm1_i];
+
+    f32 enrm1dist = nw4r::math::VEC3Dot(&relPos, &enrm1);
+    if (enrm1dist >= radius) continue;
+
+    EGG::Vector3f& enrm2 = nrm_data[prism.enrm2_i];
+    f32 enrm2dist = nw4r::math::VEC3Dot(&relPos, &enrm2);
+    if (enrm2dist >= radius) continue;
+
+    EGG::Vector3f& enrm3 = nrm_data[prism.enrm3_i];
+    f32 enrm3dist = nw4r::math::VEC3Dot(&relPos, &enrm3) - prism.height;
+    if (enrm3dist >= radius) continue;
+
+    EGG::Vector3f& fnrm = nrm_data[prism.fnrm_i];
+    f32 planeDist = nw4r::math::VEC3Dot(&relPos, &fnrm);
+    f32 dist = radius - planeDist;
+    if (dist <= 0.0f) continue;
+
+    if (this->prism_thickness <= dist && this->prism_thickness + radius <= dist) {
+      continue;
+    }
+
+    if ((KCL_ATTRIBUTE_TYPE_BIT(prism.attribute) & this->typeMask) == 0) continue;
+
+    f32 sqDist;
+    f32 radiusSq = radius * radius;
+    f32 cornerDistSq;
+    f32 cos1, cos2, cos3;
+    if (enrm1dist > enrm2dist) {
+      if (enrm1dist > enrm3dist) {
+        goto m1154;
+      } else {
+        goto m122c;
+      }
+    } else {
+      if (enrm2dist > enrm3dist) {
+        goto m11c0;
+      } else {
+        goto m122c;
+      }
+    }
+m1154:
+    if (enrm1dist <= 0.0f) goto collisionTrue;
+    if (enrm2dist > enrm3dist) {
+      cos1 = nw4r::math::VEC3Dot(&enrm1, &enrm2);
+      if (cos1 * enrm1dist > enrm2dist) goto edge1;
+      else goto corner1;
+    } else {
+      cos3 = nw4r::math::VEC3Dot(&enrm1, &enrm3);
+      if (cos3 * enrm1dist > enrm3dist) goto edge1;
+      else goto corner3;
+    }
+m11c0:
+    if (enrm2dist <= 0.0f) goto collisionTrue;
+    if (enrm3dist > enrm1dist) {
+      cos2 = nw4r::math::VEC3Dot(&enrm2, &enrm3);
+      if (cos2 * enrm2dist > enrm3dist) goto edge2;
+      else goto corner2;
+    } else {
+      cos1 = nw4r::math::VEC3Dot(&enrm2, &enrm1);
+      if (cos1 * enrm2dist > enrm1dist) goto edge2;
+      else goto corner1;
+    }
+m122c:
+    if (enrm3dist <= 0.0f) goto collisionTrue;
+    if (enrm1dist > enrm2dist) {
+      cos3 = nw4r::math::VEC3Dot(&enrm3, &enrm1);
+      if (cos3 * enrm3dist > enrm1dist) goto edge3;
+      else goto corner3;
+    } else {
+      cos2 = nw4r::math::VEC3Dot(&enrm3, &enrm2);
+      if (cos2 * enrm3dist > enrm2dist) goto edge3;
+      else goto corner2;
+    }
+edge1:
+    sqDist = radiusSq - enrm1dist * enrm1dist;
+    goto distCheck;
+edge2:
+    sqDist = radiusSq - enrm2dist * enrm2dist;
+    goto distCheck;
+edge3:
+    sqDist = radiusSq - enrm3dist * enrm3dist;
+    goto distCheck;
+
+corner1:
+    cornerDistSq = cornerLenSq(enrm1, enrm2, cos1, enrm2dist, enrm1dist);
+    goto cornerDistCheck;
+corner2:
+    cornerDistSq = cornerLenSq(enrm2, enrm3, cos2, enrm3dist, enrm2dist);
+    goto cornerDistCheck;
+corner3:
+    cornerDistSq = cornerLenSq(enrm3, enrm1, cos3, enrm1dist, enrm3dist);
+    goto cornerDistCheck;
+
+cornerDistCheck:
+    sqDist = radiusSq - cornerDistSq;
+    if (sqDist <= 0.0f) continue;
+distCheck:
+    if (sqDist < planeDist * planeDist || isNotPositive(sqDist)) continue;
+    {
+      f32 someDist = checkedFSqrt(sqDist) - planeDist;
+      if (someDist <= 0.0f) continue;
+    }
+
+collisionTrue:
+    return true;
+  }
+
+  prismArrayIt = nullptr;
+  return false;
+}
+
+bool RKGndCol::checkSphere(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOut) {
+  f32 radius = this->radius;
+  EGG::Vector3f* nrm_data = this->nrm_data;
+  if (prismArrayIt == nullptr) return false;
+
+  while (*++prismArrayIt != 0) {
+    KCollisionPrism& prism = this->prism_data[*prismArrayIt];
+    EGG::Vector3f& vertex = this->pos_data[prism.pos_i];
+    EGG::Vector3f relPos;
+    nw4r::math::VEC3Sub(&relPos, &this->pos, &vertex);
+    EGG::Vector3f& enrm1 = nrm_data[prism.enrm1_i];
+
+    f32 enrm1dist = nw4r::math::VEC3Dot(&relPos, &enrm1);
+    if (enrm1dist >= radius) continue;
+
+    EGG::Vector3f& enrm2 = nrm_data[prism.enrm2_i];
+    f32 enrm2dist = nw4r::math::VEC3Dot(&relPos, &enrm2);
+    if (enrm2dist >= radius) continue;
+
+    EGG::Vector3f& enrm3 = nrm_data[prism.enrm3_i];
+    f32 enrm3dist = nw4r::math::VEC3Dot(&relPos, &enrm3) - prism.height;
+    if (enrm3dist >= radius) continue;
+
+    EGG::Vector3f& fnrm = nrm_data[prism.fnrm_i];
+    f32 planeDist = nw4r::math::VEC3Dot(&relPos, &fnrm);
+    f32 dist = radius - planeDist;
+    if (dist <= 0.0f) continue;
+
+    if (this->prism_thickness <= dist) {
+      continue;
+    }
+
+    if ((KCL_ATTRIBUTE_TYPE_BIT(prism.attribute) & this->typeMask) == 0) continue;
+
+    f32 sqDist;
+    f32 radiusSq = radius * radius;
+    f32 cornerDistSq;
+    f32 cos1, cos2, cos3;
+    if (enrm1dist > enrm2dist) {
+      if (enrm1dist > enrm3dist) {
+        goto m1154;
+      } else {
+        goto m122c;
+      }
+    } else {
+      if (enrm2dist > enrm3dist) {
+        goto m11c0;
+      } else {
+        goto m122c;
+      }
+    }
+m1154:
+    if (enrm1dist <= 0.0f) goto collisionTrue;
+    if (enrm2dist > enrm3dist) {
+      cos1 = nw4r::math::VEC3Dot(&enrm1, &enrm2);
+      if (cos1 * enrm1dist > enrm2dist) goto edge1;
+      else goto corner1;
+    } else {
+      cos3 = nw4r::math::VEC3Dot(&enrm1, &enrm3);
+      if (cos3 * enrm1dist > enrm3dist) goto edge1;
+      else goto corner3;
+    }
+m11c0:
+    if (enrm2dist <= 0.0f) goto collisionTrue;
+    if (enrm3dist > enrm1dist) {
+      cos2 = nw4r::math::VEC3Dot(&enrm2, &enrm3);
+      if (cos2 * enrm2dist > enrm3dist) goto edge2;
+      else goto corner2;
+    } else {
+      cos1 = nw4r::math::VEC3Dot(&enrm2, &enrm1);
+      if (cos1 * enrm2dist > enrm1dist) goto edge2;
+      else goto corner1;
+    }
+m122c:
+    if (enrm3dist <= 0.0f) goto collisionTrue;
+    if (enrm1dist > enrm2dist) {
+      cos3 = nw4r::math::VEC3Dot(&enrm3, &enrm1);
+      if (cos3 * enrm3dist > enrm1dist) goto edge3;
+      else goto corner3;
+    } else {
+      cos2 = nw4r::math::VEC3Dot(&enrm3, &enrm2);
+      if (cos2 * enrm3dist > enrm2dist) goto edge3;
+      else goto corner2;
+    }
+edge1:
+    if (enrm1dist > planeDist) continue;
+    sqDist = radiusSq - enrm1dist * enrm1dist;
+    goto distCheck;
+edge2:
+    if (enrm2dist > planeDist) continue;
+    sqDist = radiusSq - enrm2dist * enrm2dist;
+    goto distCheck;
+edge3:
+    if (enrm3dist > planeDist) continue;
+    sqDist = radiusSq - enrm3dist * enrm3dist;
+    goto distCheck;
+
+corner1:
+    cornerDistSq = cornerLenSq(enrm1, enrm2, cos1, enrm2dist, enrm1dist);
+    goto cornerDistCheck;
+corner2:
+    cornerDistSq = cornerLenSq(enrm2, enrm3, cos2, enrm3dist, enrm2dist);
+    goto cornerDistCheck;
+corner3:
+    cornerDistSq = cornerLenSq(enrm3, enrm1, cos3, enrm1dist, enrm3dist);
+    goto cornerDistCheck;
+
+cornerDistCheck:
+    sqDist = radiusSq - cornerDistSq;
+    if (sqDist <= 0.0f) continue;
+    if (cornerDistSq > planeDist * planeDist) continue;
+distCheck:
+    if (sqDist < planeDist * planeDist || isNotPositive(sqDist)) continue;
+    dist = checkedFSqrt(sqDist) - planeDist;
+    if (dist <= 0.0f) continue;
+
+collisionTrue:
+    if (distOut != nullptr) {
+      *distOut = dist;
+    }
+    if (fnrmOut != nullptr) {
+      *fnrmOut = fnrm;
+    }
+    if (attributeOut != nullptr) {
+      *attributeOut = prism.attribute;
+    }
     return true;
   }
 
@@ -490,7 +924,7 @@ bool RKGndCol::checkPointMovement(f32* distOut, EGG::Vector3f* fnrmOut, u16* att
   bool cacheNotEmpty = prismCacheNotEmpty();
   if (prismArrayIt == nullptr) return false;
 
-  while (*++prismArrayIt != nullptr) {
+  while (*++prismArrayIt != 0) {
     KCollisionPrism& prism = this->prism_data[*prismArrayIt];
     EGG::Vector3f& vertex = this->pos_data[prism.pos_i];
     EGG::Vector3f relPos;
@@ -541,7 +975,7 @@ bool RKGndCol::checkPoint(f32* distOut, EGG::Vector3f* fnrmOut, u16* attributeOu
   bool cacheNotEmpty = prismCacheNotEmpty();
   if (prismArrayIt == nullptr) return false;
 
-  while (*++prismArrayIt != nullptr) {
+  while (*++prismArrayIt != 0) {
     KCollisionPrism& prism = this->prism_data[*prismArrayIt];
     EGG::Vector3f& vertex = this->pos_data[prism.pos_i];
     EGG::Vector3f relPos;
@@ -620,6 +1054,6 @@ void RKGndCol::narrowScopeLocal(const EGG::Vector3f& pos, f32 radius, u32 typeMa
   } else {
     this->narrowPolygon_EachBlock(searchBlock(pos));
   }
-  *this->prismCacheTop = nullptr;
+  *this->prismCacheTop = 0;
 }
 }

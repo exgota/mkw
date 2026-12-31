@@ -5,6 +5,7 @@
 #pragma once
 
 #include <rk_types.h>
+#include <rvl/vi.h>
 
 struct GXRenderModeObj;
 
@@ -53,8 +54,17 @@ public:
     return pRenderMode;
   }
 
-  bool isBlack() {
+  bool isBlack() const {
     return mFlag & 1;
+  }
+
+  void changeBlack() {
+    VISetBlack(!isBlack());
+    if (!isBlack()) {
+      mFlag |= VIDEO_FLAG_IS_NOT_BLACKED_OUT;
+    } else {
+      mFlag &= ~VIDEO_FLAG_IS_NOT_BLACKED_OUT;
+    }
   }
 
 private:

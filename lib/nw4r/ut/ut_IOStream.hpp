@@ -17,7 +17,11 @@ public:
   inline virtual ~IOStream() {}
 
   virtual void Close() = 0;
+#ifdef __MWERKS__
   virtual int Read(void*, u32);
+#else
+  virtual int Read(void*, u32) = 0;
+#endif
   virtual bool ReadAsync(void*, u32, AsyncFunctor, void*);
   virtual s32 Write(const void*, u32);
   virtual bool WriteAsync(const void*, u32, AsyncFunctor, void*);

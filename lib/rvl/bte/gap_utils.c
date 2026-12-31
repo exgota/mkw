@@ -1,484 +1,291 @@
-#include "gap_utils.h"
+#include <gap_int.h>
 
-#include <string.h>
+/* Original source:
+ * bluedroid <android.googlesource.com/platform/external/bluetooth/bluedroid>
+ * stack/gap/gap_utils.c
+ */
 
-#include "bte_logmsg.h"
-#include "btm_inq.h"
+/******************************************************************************
+ *
+ *  Copyright (C) 2009-2013 Broadcom Corporation
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at:
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ ******************************************************************************/
 
-// Symbol: btm_cback
-// PAL: 0x80143ffc..0x801441d4
-MARK_BINARY_BLOB(btm_cback, 0x80143ffc, 0x801441d4);
-asm UNKNOWN_FUNCTION(btm_cback) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  lis r7, 0x8028;
-  cmplwi r3, 2;
-  stw r0, 0x24(r1);
-  addi r7, r7, 0x4c60;
-  stw r31, 0x1c(r1);
-  stw r30, 0x18(r1);
-  mr r30, r4;
-  bge lbl_801441bc;
-  lis r8, 0x8034;
-  rlwinm r0, r3, 4, 0xc, 0x1b;
-  addi r8, r8, -30144;
-  add r31, r8, r0;
-  lbz r0, 0xf(r31);
-  cmpwi r0, 0;
-  beq lbl_801441bc;
-  lhz r0, 0xc(r31);
-  cmpwi r0, 3;
-  beq lbl_801440b4;
-  bge lbl_8014405c;
-  cmpwi r0, 2;
-  bge lbl_80144068;
-  b lbl_8014418c;
-lbl_8014405c:
-  cmpwi r0, 5;
-  bge lbl_8014418c;
-  b lbl_80144100;
-lbl_80144068:
-  lbz r6, 1(r4);
-  li r3, 0x114;
-  lbz r0, 0x28(r8);
-  addi r30, r1, 8;
-  stb r6, 0xa(r1);
-  cmplwi r0, 4;
-  lbz r0, 0(r4);
-  cntlzw r0, r0;
-  rlwinm r0, r0, 0x1b, 0x1f, 0x1f;
-  neg r0, r0;
-  andc r0, r3, r0;
-  sth r0, 8(r1);
-  blt lbl_8014418c;
-  lis r3, 0xe;
-  addi r4, r7, 0;
-  addi r3, r3, 3;
-  clrlwi r5, r0, 0x10;
-  bl LogMsg_2;
-  b lbl_8014418c;
-lbl_801440b4:
-  lhz r5, 0(r4);
-  cmpwi r5, 0;
-  beq lbl_801440e0;
-  lbz r0, 0x28(r8);
-  cmplwi r0, 4;
-  blt lbl_8014418c;
-  lis r3, 0xe;
-  addi r4, r7, 0x3c;
-  addi r3, r3, 3;
-  bl LogMsg_1;
-  b lbl_8014418c;
-lbl_801440e0:
-  lbz r0, 0x28(r8);
-  cmplwi r0, 4;
-  blt lbl_8014418c;
-  lis r3, 0xe;
-  addi r4, r7, 0x70;
-  addi r3, r3, 3;
-  bl LogMsg_0;
-  b lbl_8014418c;
-lbl_80144100:
-  lhz r0, 0(r4);
-  clrlwi r0, r0, 0x18;
-  cmplwi r0, 8;
-  bgt lbl_80144160;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x4d2c;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  li r5, 0;
-  b lbl_80144164;
-  li r5, 0x10b;
-  b lbl_80144164;
-  li r5, 0x103;
-  b lbl_80144164;
-  li r5, 0x109;
-  b lbl_80144164;
-  li r5, 0x10c;
-  b lbl_80144164;
-  li r5, 0x10d;
-  b lbl_80144164;
-  li r5, 0x115;
-  b lbl_80144164;
-lbl_80144160:
-  li r5, 0x114;
-lbl_80144164:
-  lis r3, 0x8034;
-  sth r5, 0(r4);
-  addi r3, r3, -30144;
-  lbz r0, 0x28(r3);
-  cmplwi r0, 4;
-  blt lbl_8014418c;
-  lis r3, 0xe;
-  addi r4, r7, 0x98;
-  addi r3, r3, 3;
-  bl LogMsg_1;
-lbl_8014418c:
-  lwz r12, 4(r31);
-  cmpwi r12, 0;
-  beq lbl_801441a8;
-  mr r4, r30;
-  lhz r3, 0xc(r31);
-  mtctr r12;
-  bctrl;
-lbl_801441a8:
-  cmpwi r31, 0;
-  beq lbl_801441bc;
-  li r0, 0;
-  stw r0, 4(r31);
-  stb r0, 0xf(r31);
-lbl_801441bc:
-  lwz r0, 0x24(r1);
-  lwz r31, 0x1c(r1);
-  lwz r30, 0x18(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+/* Includes changes by muff1n1634 */
+
+/*******************************************************************************
+ * headers
+ */
+
+#include "revolution/types.h"
+#include <cstring>
+
+#include "macros.h"
+
+#include <bt_trace.h>
+#include <bt_types.h>
+#include <data_types.h>
+
+#include <btm_api.h>
+#include <gap_api.h>
+#include <profiles_api.h>
+
+/*******************************************************************************
+ * macros
+ */
+
+/*******************************************************************************
+ * types
+ */
+
+/*******************************************************************************
+ * local function declarations
+ */
+
+static void btm_cback(UINT16 index, void* p_data);
+
+/*******************************************************************************
+ * variables
+ */
+
+// .bss
+tGAP_CB gap_cb;
+
+/*******************************************************************************
+ * functions
+ */
+
+static void btm_cback(UINT16 index, void* p_data) {
+    tGAP_INFO* p_cb;
+    tGAP_INQ_CMPL inq_cmpl;
+
+    if (index >= GAP_MAX_BLOCKS)
+        return;
+
+    if (!gap_cb.blk[index].in_use)
+        return;
+
+    p_cb = &gap_cb.blk[index];
+
+    switch (p_cb->event) {
+    case GAP_EVT_INQUIRY_COMPLETE:
+        inq_cmpl.num_results = ((tBTM_INQUIRY_CMPL*)p_data)->num_resp;
+
+        inq_cmpl.status = (((tBTM_INQUIRY_CMPL*)p_data)->status == BTM_SUCCESS) ? BT_PASS : GAP_ERR_PROCESSING;
+
+        p_data = &inq_cmpl;
+
+        GAP_TRACE(EVENT, "   GAP Inquiry Complete Event (Status 0x%04x, Result(s) %d)", inq_cmpl.status, inq_cmpl.num_results);
+        break;
+
+    case GAP_EVT_DISCOVERY_COMPLETE:
+        if (*(UINT16*)p_data) {
+            GAP_TRACE(EVENT, "   GAP Discovery Complete Event(SDP Result: 0x%04x)", *(UINT16*)p_data);
+        } else {
+            GAP_TRACE(EVENT, "   GAP Discovery Successfully Completed");
+        }
+
+        break;
+
+    case GAP_EVT_REM_NAME_COMPLETE:
+        ((tGAP_REMOTE_DEV_NAME*)p_data)->status = gap_convert_btm_status(((tBTM_REMOTE_DEV_NAME*)p_data)->status);
+
+        GAP_TRACE(EVENT, "   GAP Remote Name Complete Event (status 0x%04x)", ((tGAP_REMOTE_DEV_NAME*)p_data)->status);
+
+        break;
+    };
+
+    if (p_cb->gap_cback)
+        (*p_cb->gap_cback)(p_cb->event, p_data);
+
+    gap_free_cb(p_cb);
 }
 
-// Symbol: gap_btm_cback0
-// PAL: 0x801441d4..0x801441e0
-MARK_BINARY_BLOB(gap_btm_cback0, 0x801441d4, 0x801441e0);
-asm UNKNOWN_FUNCTION(gap_btm_cback0) {
-  // clang-format off
-  nofralloc;
-  mr r4, r3;
-  li r3, 0;
-  b btm_cback;
-  // clang-format on
+void gap_btm_cback0(void* p1) {
+    btm_cback(0, p1);
 }
 
-// Symbol: gap_btm_cback1
-// PAL: 0x801441e0..0x801441ec
-MARK_BINARY_BLOB(gap_btm_cback1, 0x801441e0, 0x801441ec);
-asm UNKNOWN_FUNCTION(gap_btm_cback1) {
-  // clang-format off
-  nofralloc;
-  mr r4, r3;
-  li r3, 1;
-  b btm_cback;
-  // clang-format on
+void gap_btm_cback1(void* p1) {
+    btm_cback(1, p1);
 }
 
-// Symbol: gap_find_addr_name_cb
-// PAL: 0x801441ec..0x80144404
-MARK_BINARY_BLOB(gap_find_addr_name_cb, 0x801441ec, 0x80144404);
-asm UNKNOWN_FUNCTION(gap_find_addr_name_cb) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  stw r31, 0x1c(r1);
-  lis r31, 0x8034;
-  addi r31, r31, -30144;
-  stw r30, 0x18(r1);
-  addi r30, r31, 0x34;
-  stw r29, 0x14(r1);
-  mr r29, r3;
-  lbz r0, 0x7e(r31);
-  cmpwi r0, 0;
-  beq lbl_801443e8;
-  lhz r5, 0(r3);
-  cmpwi r5, 0;
-  bne lbl_80144338;
-  lbz r0, 0x28(r31);
-  cmplwi r0, 4;
-  blt lbl_80144250;
-  lis r3, 0xe;
-  lis r4, 0x8028;
-  addi r6, r29, 4;
-  addi r3, r3, 3;
-  addi r4, r4, 0x4dd8;
-  bl LogMsg_2;
-lbl_80144250:
-  addi r3, r30, 8;
-  bl strlen;
-  mr r5, r3;
-  addi r3, r30, 8;
-  addi r4, r29, 4;
-  bl strncmp;
-  cmpwi r3, 0;
-  bne lbl_80144290;
-  lwz r4, 0x30(r31);
-  addi r3, r30, 2;
-  li r5, 6;
-  addi r4, r4, 2;
-  bl memcpy;
-  li r0, 0;
-  sth r0, 0(r30);
-  b lbl_801443c0;
-lbl_80144290:
-  lwz r3, 0x30(r31);
-  bl BTM_InqDbNext;
-  cmpwi r3, 0;
-  stw r3, 0x30(r31);
-  beq lbl_8014432c;
-  lis r4, 0x8014;
-  addi r3, r3, 2;
-  addi r4, r4, 0x41ec;
-  bl BTM_ReadRemoteDeviceName;
-  clrlwi r0, r3, 0x18;
-  cmplwi r0, 1;
-  beq lbl_801443e8;
-  lhz r0, 0(r29);
-  clrlwi r0, r0, 0x18;
-  cmplwi r0, 8;
-  bgt lbl_80144320;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x4e7c;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  li r0, 0;
-  b lbl_80144324;
-  li r0, 0x10b;
-  b lbl_80144324;
-  li r0, 0x103;
-  b lbl_80144324;
-  li r0, 0x109;
-  b lbl_80144324;
-  li r0, 0x10c;
-  b lbl_80144324;
-  li r0, 0x10d;
-  b lbl_80144324;
-  li r0, 0x115;
-  b lbl_80144324;
-lbl_80144320:
-  li r0, 0x114;
-lbl_80144324:
-  sth r0, 0(r30);
-  b lbl_801443c0;
-lbl_8014432c:
-  li r0, 0x102;
-  sth r0, 0(r30);
-  b lbl_801443c0;
-lbl_80144338:
-  lbz r0, 0x28(r31);
-  cmplwi r0, 4;
-  blt lbl_80144358;
-  lis r3, 0xe;
-  lis r4, 0x8028;
-  addi r3, r3, 3;
-  addi r4, r4, 0x4e1c;
-  bl LogMsg_1;
-lbl_80144358:
-  lhz r0, 0(r29);
-  clrlwi r0, r0, 0x18;
-  cmplwi r0, 8;
-  bgt lbl_801443b8;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x4e58;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  li r0, 0;
-  b lbl_801443bc;
-  li r0, 0x10b;
-  b lbl_801443bc;
-  li r0, 0x103;
-  b lbl_801443bc;
-  li r0, 0x109;
-  b lbl_801443bc;
-  li r0, 0x10c;
-  b lbl_801443bc;
-  li r0, 0x10d;
-  b lbl_801443bc;
-  li r0, 0x115;
-  b lbl_801443bc;
-lbl_801443b8:
-  li r0, 0x114;
-lbl_801443bc:
-  sth r0, 0(r30);
-lbl_801443c0:
-  lwz r12, 0x2c(r31);
-  cmpwi r12, 0;
-  beq lbl_801443dc;
-  mr r4, r30;
-  li r3, 5;
-  mtctr r12;
-  bctrl;
-lbl_801443dc:
-  li r0, 0;
-  stb r0, 0x7e(r31);
-  stw r0, 0x2c(r31);
-lbl_801443e8:
-  lwz r0, 0x24(r1);
-  lwz r31, 0x1c(r1);
-  lwz r30, 0x18(r1);
-  lwz r29, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+void gap_inq_results_cb(tBTM_INQ_RESULTS* p_results) {
+    tGAP_INFO* p_cb;
+    UINT8 index;
+
+    GAP_TRACE(EVENT, "GAP Inquiry Results Callback (bdaddr [%02x%02x%02x%02x%02x%02x])", p_results->remote_bd_addr[0], p_results->remote_bd_addr[1],
+              p_results->remote_bd_addr[2], p_results->remote_bd_addr[3], p_results->remote_bd_addr[4], p_results->remote_bd_addr[5]);
+
+    GAP_TRACE(EVENT, "                             (COD [%02x%02x%02x], clkoff 0x%04x)", p_results->dev_class[0], p_results->dev_class[1],
+              p_results->dev_class[2], p_results->clock_offset);
+
+    /* explicitly post-increment */
+    for (index = 0, p_cb = &gap_cb.blk[0]; index < GAP_MAX_BLOCKS; index++, p_cb++) {
+        if (p_cb->in_use && p_cb->event == GAP_EVT_INQUIRY_COMPLETE) {
+            if (p_cb->gap_inq_rslt_cback)
+                (*p_cb->gap_inq_rslt_cback)(GAP_EVT_INQUIRY_RESULTS, p_results);
+        }
+    }
 }
 
-// Symbol: gap_find_addr_inq_cb
-// PAL: 0x80144404..0x801445b8
-MARK_BINARY_BLOB(gap_find_addr_inq_cb, 0x80144404, 0x801445b8);
-asm UNKNOWN_FUNCTION(gap_find_addr_inq_cb) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  stw r31, 0x1c(r1);
-  lis r31, 0x8034;
-  addi r31, r31, -30144;
-  stw r30, 0x18(r1);
-  addi r30, r31, 0x34;
-  stw r29, 0x14(r1);
-  mr r29, r3;
-  lbz r0, 0x7e(r31);
-  cmpwi r0, 0;
-  beq lbl_8014459c;
-  lbz r0, 0x28(r31);
-  cmplwi r0, 4;
-  blt lbl_80144460;
-  lis r3, 0xe;
-  lis r4, 0x8028;
-  lbz r5, 0(r29);
-  addi r3, r3, 3;
-  lbz r6, 1(r29);
-  addi r4, r4, 0x4ea0;
-  bl LogMsg_2;
-lbl_80144460:
-  lbz r0, 0(r29);
-  cmpwi r0, 0;
-  bne lbl_80144514;
-  li r0, 0x111;
-  sth r0, 0(r30);
-  bl BTM_InqDbFirst;
-  cmpwi r3, 0;
-  stw r3, 0x30(r31);
-  beq lbl_80144508;
-  lis r4, 0x8014;
-  addi r3, r3, 2;
-  addi r4, r4, 0x41ec;
-  bl BTM_ReadRemoteDeviceName;
-  clrlwi r0, r3, 0x18;
-  cmplwi r0, 1;
-  beq lbl_8014459c;
-  lbz r0, 0(r29);
-  cmplwi r0, 8;
-  bgt lbl_801444fc;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x4f08;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  li r0, 0;
-  b lbl_80144500;
-  li r0, 0x10b;
-  b lbl_80144500;
-  li r0, 0x103;
-  b lbl_80144500;
-  li r0, 0x109;
-  b lbl_80144500;
-  li r0, 0x10c;
-  b lbl_80144500;
-  li r0, 0x10d;
-  b lbl_80144500;
-  li r0, 0x115;
-  b lbl_80144500;
-lbl_801444fc:
-  li r0, 0x114;
-lbl_80144500:
-  sth r0, 0(r30);
-  b lbl_80144574;
-lbl_80144508:
-  li r0, 0x102;
-  sth r0, 0(r30);
-  b lbl_80144574;
-lbl_80144514:
-  cmplwi r0, 8;
-  bgt lbl_8014456c;
-  lis r3, 0x8028;
-  slwi r0, r0, 2;
-  addi r3, r3, 0x4ee4;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  li r0, 0;
-  b lbl_80144570;
-  li r0, 0x10b;
-  b lbl_80144570;
-  li r0, 0x103;
-  b lbl_80144570;
-  li r0, 0x109;
-  b lbl_80144570;
-  li r0, 0x10c;
-  b lbl_80144570;
-  li r0, 0x10d;
-  b lbl_80144570;
-  li r0, 0x115;
-  b lbl_80144570;
-lbl_8014456c:
-  li r0, 0x114;
-lbl_80144570:
-  sth r0, 0(r30);
-lbl_80144574:
-  lwz r12, 0x2c(r31);
-  cmpwi r12, 0;
-  beq lbl_80144590;
-  mr r4, r30;
-  li r3, 5;
-  mtctr r12;
-  bctrl;
-lbl_80144590:
-  li r0, 0;
-  stb r0, 0x7e(r31);
-  stw r0, 0x2c(r31);
-lbl_8014459c:
-  lwz r0, 0x24(r1);
-  lwz r31, 0x1c(r1);
-  lwz r30, 0x18(r1);
-  lwz r29, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+void gap_find_addr_name_cb(tBTM_REMOTE_DEV_NAME* p) {
+    tGAP_FINDADDR_CB* p_cb = &gap_cb.findaddr_cb;
+    tGAP_FINDADDR_RESULTS* p_result = &p_cb->results;
+
+    if (!p_cb->in_use)
+        return;
+
+    if (p->status == BTM_SUCCESS) {
+        GAP_TRACE(EVENT,
+                  "   GAP: FindAddrByName Rem Name Cmpl Evt (Status "
+                  "0x%04x, Name [%s])",
+                  p->status, p->remote_bd_name);
+
+        if (!strncmp((char*)p_result->devname, (char*)p->remote_bd_name, strlen((char*)p_result->devname))) {
+            memcpy(p_result->bd_addr, p_cb->p_cur_inq->results.remote_bd_addr, BD_ADDR_LEN);
+
+            p_result->status = BT_PASS;
+        } else {
+            if ((p_cb->p_cur_inq = BTM_InqDbNext(p_cb->p_cur_inq)) != NULL) {
+                if (BTM_ReadRemoteDeviceName(p_cb->p_cur_inq->results.remote_bd_addr, (tBTM_CMPL_CB*)&gap_find_addr_name_cb) == BTM_CMD_STARTED) {
+                    return;
+                } else {
+                    p_result->status = gap_convert_btm_status((tBTM_STATUS)p->status);
+                }
+            } else {
+                p_result->status = GAP_EOINQDB;
+            }
+        }
+    } else {
+        GAP_TRACE(EVENT, "   GAP: FindAddrByName Rem Name Cmpl Evt (Status 0x%04x)", p->status);
+        p_result->status = gap_convert_btm_status((tBTM_STATUS)p->status);
+    }
+
+    if (p_cb->p_cback)
+        (*p_cb->p_cback)(GAP_EVT_FIND_ADDR_COMPLETE, p_result);
+
+    p_cb->in_use = FALSE;
+    p_cb->p_cback = NULL;
 }
 
-// Symbol: gap_convert_btm_status
-// PAL: 0x801445b8..0x80144618
-MARK_BINARY_BLOB(gap_convert_btm_status, 0x801445b8, 0x80144618);
-asm UNKNOWN_FUNCTION(gap_convert_btm_status) {
-  // clang-format off
-  nofralloc;
-  cmplwi r3, 8;
-  bgt lbl_80144610;
-  lis r4, 0x8028;
-  slwi r0, r3, 2;
-  addi r4, r4, 0x4f2c;
-  lwzx r4, r4, r0;
-  mtctr r4;
-  bctr;
-  li r3, 0;
-  blr;
-  li r3, 0x10b;
-  blr;
-  li r3, 0x103;
-  blr;
-  li r3, 0x109;
-  blr;
-  li r3, 0x10c;
-  blr;
-  li r3, 0x10d;
-  blr;
-  li r3, 0x115;
-  blr;
-lbl_80144610:
-  li r3, 0x114;
-  blr;
-  // clang-format on
+void gap_find_addr_inq_cb(tBTM_INQUIRY_CMPL* p) {
+    tGAP_FINDADDR_CB* p_cb = &gap_cb.findaddr_cb;
+    tGAP_FINDADDR_RESULTS* p_result = &p_cb->results;
+
+    if (!p_cb->in_use)
+        return;
+
+    GAP_TRACE(EVENT, "   GAP: FindAddrByName Inq Cmpl Evt (Status 0x%04x, Result(s) %d)", p->status, p->num_resp);
+
+    if (p->status == BTM_SUCCESS) {
+        if ((p_result->status = gap_find_local_addr_by_name(p_result->devname, p_result->bd_addr)) == GAP_NO_DATA_AVAIL) {
+            if ((p_cb->p_cur_inq = BTM_InqDbFirst()) != NULL) {
+                if ((BTM_ReadRemoteDeviceName(p_cb->p_cur_inq->results.remote_bd_addr, (tBTM_CMPL_CB*)&gap_find_addr_name_cb)) == BTM_CMD_STARTED) {
+                    return;
+                } else {
+                    p_result->status = gap_convert_btm_status(p->status);
+                }
+            } else {
+                p_result->status = GAP_EOINQDB;
+            }
+        }
+    } else {
+        p_result->status = gap_convert_btm_status(p->status);
+    }
+
+    if (p_cb->p_cback)
+        (*p_cb->p_cback)(GAP_EVT_FIND_ADDR_COMPLETE, p_result);
+
+    p_cb->in_use = FALSE;
+    p_cb->p_cback = NULL;
+}
+
+UINT16 gap_find_local_addr_by_name(tBTM_BD_NAME const devname, BD_ADDR bd_addr) {
+    return GAP_NO_DATA_AVAIL;
+}
+
+tGAP_INFO* gap_allocate_cb(void) {
+    tGAP_INFO* p_cb = &gap_cb.blk[0];
+    UINT8 x;
+
+    /* explicitly post-increment */
+    for (x = 0; x < GAP_MAX_BLOCKS; x++, p_cb++) {
+        if (!p_cb->in_use) {
+            memset(p_cb, 0, sizeof *p_cb);
+
+            p_cb->in_use = TRUE;
+            p_cb->index = x;
+            p_cb->p_data = NULL;
+
+            return p_cb;
+        }
+    }
+
+    return NULL;
+}
+
+void gap_free_cb(tGAP_INFO* p_cb) {
+    if (p_cb) {
+        p_cb->gap_cback = NULL;
+        p_cb->in_use = FALSE;
+    }
+}
+
+BOOLEAN gap_is_service_busy(UINT16 request) {
+    tGAP_INFO* p_cb = &gap_cb.blk[0];
+    UINT8 x;
+
+    /* explicitly post-increment */
+    for (x = 0; x < GAP_MAX_BLOCKS; x++, p_cb++) {
+        if (p_cb->in_use && p_cb->event == request)
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+#if 0
+// Range: 0x730 -> 0x794
+unsigned short gap_convert_btm_status(unsigned char btm_status /* r3 */) {}
+#endif
+
+UINT16 gap_convert_btm_status(tBTM_STATUS btm_status) {
+    switch (btm_status) {
+    case BTM_SUCCESS:
+        return BT_PASS;
+
+    case BTM_CMD_STARTED:
+        return GAP_CMD_INITIATED;
+
+    case BTM_BUSY:
+        return GAP_ERR_BUSY;
+
+    case BTM_MODE_UNSUPPORTED:
+    case BTM_ILLEGAL_VALUE:
+        return GAP_ERR_ILL_PARM;
+
+    case BTM_WRONG_MODE:
+        return GAP_DEVICE_NOT_UP;
+
+    case BTM_UNKNOWN_ADDR:
+        return GAP_BAD_BD_ADDR;
+
+    case BTM_DEVICE_TIMEOUT:
+        return GAP_ERR_TIMEOUT;
+
+    default:
+        return GAP_ERR_PROCESSING;
+    }
 }

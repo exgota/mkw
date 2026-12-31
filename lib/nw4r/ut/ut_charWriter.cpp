@@ -38,12 +38,6 @@ namespace ut {
 
 CharWriter::LoadingTexture CharWriter::mLoadingTexture;
 
-// TODO
-CharWriter::CharWriter() {}
-
-// PAL: 0x800b2eb0
-CharWriter::~CharWriter() {}
-
 inline void CharWriter::SetColorMapping(Color color1, Color color2) {
   mColorMapping.COLOR_0x0 = color1;
   mColorMapping.COLOR_0x4 = color2;
@@ -53,6 +47,20 @@ inline void CharWriter::SetTextColor(Color color) {
   mTextColor.mStart = color;
   UpdateVertexColor();
 }
+
+CharWriter::CharWriter()
+    : _unk42(0xFF), mWidthFixedFlag(false), mFixedWidth(0.0f), mFont(nullptr) {
+  mLoadingTexture.Reset();
+  ResetColorMapping();
+  SetGradationMode(GradMode_None);
+  SetTextColor(Color());
+  SetScale(1.0f, 1.0f);
+  SetCursor(0.0f, 0.0f, 0.0f);
+  EnableLinearFilter(true, true);
+}
+
+// PAL: 0x800b2eb0
+CharWriter::~CharWriter() {}
 
 inline void CharWriter::SetupGXDefault() {
   SetupGXCommon();

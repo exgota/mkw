@@ -63,6 +63,7 @@ class Object:
             "extra_clang_flags": [],
             "lib": None,
             "mw_version": None,
+            "mwcc_path": None,
             "progress_category": None,
             "scratch_preset_id": None,
             "shift_jis": None,
@@ -666,19 +667,19 @@ def generate_build_ninja(
 
     # MWCC
     mwcc = compiler_path / "mwcceppc.exe"
-    mwcc_cmd = f"{wrapper_cmd}{mwcc} $cflags -MMD -c $in -o $basedir"
+    mwcc_cmd = f"{wrapper_cmd}$mwcc $cflags -MD -c $in -o $basedir"
     mwcc_implicit: List[Optional[Path]] = [compilers_implicit or mwcc, wrapper_implicit]
 
     # MWCC with UTF-8 to Shift JIS wrapper
-    mwcc_sjis_cmd = f"{wrapper_cmd}{sjiswrap} {mwcc} $cflags -MMD -c $in -o $basedir"
+    mwcc_sjis_cmd = f"{wrapper_cmd}{sjiswrap} $mwcc $cflags -MD -c $in -o $basedir"
     mwcc_sjis_implicit: List[Optional[Path]] = [*mwcc_implicit, sjiswrap]
 
     # MWCC for precompiled headers
-    mwcc_pch_cmd = f"{wrapper_cmd}{mwcc} $cflags -MMD -c $in -o $basedir -precompile $basefilestem.mch"
+    mwcc_pch_cmd = f"{wrapper_cmd}{mwcc} $cflags -MD -c $in -o $basedir -precompile $basefilestem.mch"
     mwcc_pch_implicit: List[Optional[Path]] = [*mwcc_implicit]
 
     # MWCC for precompiled headers with UTF-8 to Shift JIS wrapper
-    mwcc_pch_sjis_cmd = f"{wrapper_cmd}{sjiswrap} {mwcc} $cflags -MMD -c $in -o $basedir -precompile $basefilestem.mch"
+    mwcc_pch_sjis_cmd = f"{wrapper_cmd}{sjiswrap} {mwcc} $cflags -MD -c $in -o $basedir -precompile $basefilestem.mch"
     mwcc_pch_sjis_implicit: List[Optional[Path]] = [*mwcc_implicit, sjiswrap]
 
     # MWCC with extab post-processing
@@ -1028,11 +1029,13 @@ def generate_build_ninja(
             lib_name = obj.options["lib"]
             build_rule = "mwcc"
             build_implcit = mwcc_implicit
+            compiler = obj.options["mwcc_path"]
             variables = {
                 "mw_version": Path(obj.options["mw_version"]),
                 "cflags": cflags_str,
                 "basedir": os.path.dirname(obj.src_obj_path),
                 "basefile": obj.src_obj_path.with_suffix(""),
+                "mwcc": compiler or compilers / obj.options["mw_version"] / "mwcceppc.exe",
             }
 
             if obj.options["shift_jis"] and obj.options["extab_padding"] is not None:
@@ -1050,6 +1053,8 @@ def generate_build_ninja(
                 variables["extab_padding"] = "".join(
                     f"{i:02x}" for i in obj.options["extab_padding"]
                 )
+            if compiler:
+                build_implcit = [*build_implcit, compiler]
             n.comment(f"{obj.name}: {lib_name} (linked {obj.completed})")
             n.build(
                 outputs=obj.src_obj_path,
@@ -1692,7 +1697,10 @@ def generate_objdiff_config(
                     reverse_fn_order = False
 
         compiler_version = COMPILER_MAP.get(obj.options["mw_version"])
-        if compiler_version is None:
+        if obj.options["mwcc_path"]:
+            # A local compiler override has no corresponding decomp.me preset.
+            unit_config.pop("scratch", None)
+        elif compiler_version is None:
             print(f"Missing scratch compiler mapping for {obj.options['mw_version']}")
         else:
             cflags_str = make_flags_str(all_cflags)

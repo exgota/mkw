@@ -1,11 +1,9 @@
+// Adapted in part from Kinoko (MIT License): game/field/BoxColManager.hh
 #pragma once
 
 #include <geo/BoxColUnit.hpp>
 #include <geo/ObjDrivable.hpp>
 #include <egg/core/eggDisposer.hpp>
-
-extern "C" const float flt_808A47EC;
-// extern const float flt_808A47EC;
 
 struct BoxColRightPoint {
   /*
@@ -34,30 +32,56 @@ struct BoxColLeftPoint {
 
 /**
  * An efficient container data structure for quick spatial accessing of game objects and collision checking.
- *
- * Internally it is a 1D quadtree. Each object in this structure is called a "box unit" and is characterized
- * by its center position and halfwidth. Every collidable object in the game has its bounding box computed so
- * that it can be quickly checked for collision with other units, without proceding to more expensive operations
- * (such as octree collision checking in the case of courses/KCL objects).
- * The quadtree partitions the space based on the object's Z coordinate and width into 4 quadrants
- * (hence quadtree). The object's "left point" is point.z-radius and its 
- * right point point.z+radius. For each node, the 4 children's left and right points have a specific behavior 
- * when compared to their parent's (< and <, < and >, > and <, > and >). Hence when checking for a collision of
- * a box, we can iterate the quadtree so that we avoid iterating box units that have right point > the queried
- * box's left point and left point < the queried box's right point.
- *
- * Additionally it contains iterators for iterating different types of box units
  */
-class BoxColManager : public EGG::Disposer {
+class BoxColManager {
 public:
   static BoxColManager* spInstance;
 
-  bool isSphereInSpatialCache(const EGG::Vector3f& pos, float radius, u32 flag) const;
-  void initIterators(const EGG::Vector3f& pos, f32 radius, u32 boxColFlag);
-  void resetIterators();
+  static BoxColManager* createInstance();
+  static void destroyInstance();
+
+  BoxColManager();
+  ~BoxColManager();
+
+  void clear();
+  void calc();
+
+  void* nextPlayer();
+  void* nextItem();
+  void* nextObject();
   GeoObj::ObjDrivable* nextDrivable();
 
+  void resetIterators();
+
+  BoxColUnit* insertPlayer(const EGG::Vector3f* pos, bool alwaysRecalc, void* userData, f32 radius, f32 thickness);
+  BoxColUnit* insertItemObj(const EGG::Vector3f* pos, bool alwaysRecalc, void* userData, f32 radius, f32 thickness);
+  BoxColUnit* insertObject(const EGG::Vector3f* pos, bool alwaysRecalc, GeoObj::ObjBase* obj, f32 radius, f32 thickness);
+  BoxColUnit* insertDrivable(const EGG::Vector3f* pos, bool alwaysRecalc, void* userData, f32 radius, f32 thickness);
+  BoxColUnit* insert(const EGG::Vector3f* pos, u32 flags, void* userData, f32 radius, f32 thickness);
+
+  void remove(BoxColUnit*& unit);
+
+  void initIterators(BoxColUnit* unit, u32 boxColFlag);
+  void search(BoxColUnit* unit, u32 boxColFlag);
+
+  void initIterators(const EGG::Vector3f& pos, f32 radius, u32 boxColFlag);
+  void search(const EGG::Vector3f& pos, f32 radius, u32 boxColFlag);
+
+  void reinsertUnit(BoxColUnit* unit);
+
+  bool isSphereInSpatialCache(const EGG::Vector3f& pos, f32 radius, u32 flag) const;
+
 private:
+  inline void iterate(s32& iter, u32 flag) const {
+    while (++iter < mMaxID) {
+      if ((mppUnits[iter]->flags & flag) != 0) {
+        return;
+      }
+    }
+    iter = 0x100;
+  }
+
+  EGG::TDisposer<BoxColManager> mDisposer;
   // right point of each box unit in the pool
   BoxColRightPoint* mRightPoints;
   // left point of each box unit in the pool
@@ -68,19 +92,17 @@ private:
   BoxColUnit** mppUnits;
   s32 mUnitIDs[256];
   // total number of units
-  u32 mNumUnits;
-  // iterators used when iterating 
-  u32 mNextUnitID;
-  u32 mNextPlayerID;
-  u32 mNextItemID;
-  u32 mNextObjectID;
-  u32 mNextDrivableID;
+  s32 mNumUnits;
+  // iterators used when iterating
+  s32 mNextUnitID;
+  s32 mNextPlayerID;
+  s32 mNextItemID;
+  s32 mNextObjectID;
+  s32 mNextDrivableID;
   // number of results of the last box query
-  u32 mMaxID;
-  u32 _0x43c;
-  f32 someX;
-  u32 UNK_444;
-  f32 someZ;
-  f32 someDist;
-  u32 someFlag;
+  s32 mMaxID;
+  BoxColUnit* mCacheUnit;
+  EGG::Vector3f mCachePos;
+  f32 mCacheRadius;
+  u32 mCacheFlag;
 };

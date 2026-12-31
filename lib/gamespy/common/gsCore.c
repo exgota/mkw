@@ -16,8 +16,9 @@
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
+static GSCoreMgr gStaticCore;
+
 static GSCoreMgr* gsiGetStaticCore() {
-  static GSCoreMgr gStaticCore;
   return &gStaticCore;
 }
 
@@ -33,6 +34,8 @@ static void gsiCoreAtExitShutdown(void) {
   gsiDeleteCriticalSection(&aCore->mQueueCrit);
   GSI_UNUSED(aCore);
 }
+
+int atexit(void (*func)(void));
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
@@ -53,10 +56,7 @@ void gsCoreInitialize() {
       gsiInitializeCriticalSection(&aCore->mQueueCrit);
 
       // register function to destroy critical section at program termination
-      // TODO
-      //#ifndef _MANAGED
-      //	atexit(gsiCoreAtExitShutdown);
-      //#endif
+      atexit(gsiCoreAtExitShutdown);
 
       // one time init completed
       aCore->mIsStaticInitComplete = gsi_true;

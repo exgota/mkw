@@ -8,6 +8,18 @@
 
 namespace Enemy {
 
+    // The part of the enemy parameters that other files use.
+    struct AIParams {
+        virtual ~AIParams();
+
+        void* mpSpeedParams;
+        void* mpActionParams;
+        s32 mOpponentType;  // Which opponent a competition has
+    };
+
+    struct AIBattleTeams;
+    struct AIObstacleSearches;
+
     class AIManagerEx {
         public:
             virtual ~AIManagerEx();
@@ -21,6 +33,10 @@ namespace Enemy {
             u32 getRandU32(u32);
             f32 getRandF32(f32);
             inline AIRankManager* getRankManager() { return mpRankManager; }
+            inline AIParams* getParams() { return mpParams; }
+            inline AIBattleTeams* getBattleTeams() { return mpBattleTeams; }
+            inline AIObstacleSearches* getObstacleSearches() { return mpObstacleSearches; }
+            inline s32 getPlayerCount() { return mPlayerCount; }
 
         private:
             AIManager();
@@ -35,6 +51,10 @@ namespace Enemy {
             AI* mpCpuPlayers[MAX_PLAYER_COUNT];
             AI* mpRealPlayers[MAX_PLAYER_COUNT];
             AIRankManager* mpRankManager;
+            void* mpPathManager;
+            AIParams* mpParams;
+            AIObstacleSearches* mpObstacleSearches;
+            AIBattleTeams* mpBattleTeams;   // Only exists in battles
     };
 
 }

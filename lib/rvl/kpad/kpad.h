@@ -70,9 +70,13 @@ void KPADInit();
 
 void KPADSetBtnRepeat(s32, f32, f32);
 void KPADSetSensorHeight(s32, f32);
-void KPADSetPosParam(s32, f64, f64);
-void KPADSetHoriParam(s32, f64, f64);
-void KPADSetDistParam(s32, f64, f64);
+void KPADSetPosParam(s32, f32, f32);
+void KPADSetHoriParam(s32, f32, f32);
+void KPADSetDistParam(s32, f32, f32);
+void KPADSetFSStickClamp(s8 min, s8 max);
+void KPADEnableDPD(s32);
+void KPADDisableDPD(s32);
+void KPADGetUnifiedWpadStatus(s32, KPADUnifiedWpadStatus*, u32);
 
 void KPADReset(void);
 s32 KPADRead(s32, KPADStatus [], u32);

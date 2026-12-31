@@ -22,6 +22,11 @@ static void GXPosition3f32(f32 x, f32 y, f32 z) {
   WGPIPE.f = z;
 }
 
+static void GXPosition2u8(u8 x, u8 y) {
+  WGPIPE.c = x;
+  WGPIPE.c = y;
+}
+
 static void GXPosition2f32(f32 x, f32 y) {
   WGPIPE.f = x;
   WGPIPE.f = y;
@@ -32,6 +37,11 @@ static void GXColor1u32(u32 c) { WGPIPE.i = c; }
 static void GXTexCoord2f32(f32 x, f32 y) {
   WGPIPE.f = x;
   WGPIPE.f = y;
+}
+
+static void GXTexCoord2s8(s8 x, s8 y) {
+  WGPIPE.c = x;
+  WGPIPE.c = y;
 }
 
 static void GXTexCoord2u16(u16 c1, u16 c2) {

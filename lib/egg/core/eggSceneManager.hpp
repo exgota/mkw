@@ -8,9 +8,14 @@ namespace EGG {
 
 class SceneCreator {
 public:
+#ifdef __MWERKS__
   virtual Scene*
   create(int SceneID); //!< [vt+0x08] @see SceneManager::createScene
   virtual void destroy(int SceneID); //!< [vt+0x0C]
+#else
+  virtual Scene* create(int SceneID) = 0;
+  virtual void destroy(int SceneID) = 0;
+#endif
 };
 
 class SceneManager {

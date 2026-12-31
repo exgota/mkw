@@ -26,6 +26,63 @@ s32 NWC24iCleanupSocket(s32*);
 s32 NWC24iLockSocket();
 s32 NWC24iUnlockSocket();
 
+extern void OSRegisterVersion(const char* version);
+extern void* NETMemSet(void* dst, int ch, s32 len);
+
+typedef struct SOLibraryConfig {
+  SO_AllocFunc alloc;
+  SO_FreeFunc free;
+  u32 flag;
+} SOLibraryConfig;
+
+int SOInit(SOLibraryConfig* config) {
+  int result = SO_SUCCESS;
+  int enabled = OSDisableInterrupts();
+
+  if (!soRegistered) {
+    OSRegisterVersion(__SO_VERSION);
+    soRegistered = true;
+  }
+
+  switch (soState) {
+  case SO_INTERNAL_STATE_READY:
+  case SO_INTERNAL_STATE_ACTIVE:
+    result = SO_EALREADY;
+    break;
+  case SO_INTERNAL_STATE_TERMINATED:
+  default:
+    if (config == NULL || config->alloc == NULL || config->free == NULL) {
+      result = SO_EINVAL;
+    } else {
+      NETMemSet(&soWork, 0, sizeof(soWork));
+      soWork.allocFunc = config->alloc;
+      soWork.freeFunc = config->free;
+      soWork.allocCount = 0;
+      soWork.rmState = SO_INTERNAL_RM_STATE_CLOSED;
+      soWork.rmFd = -1;
+      soWork._unk10 = (u32)SOiAlloc(0x0b, 0x460);
+      if (soWork._unk10 == 0) {
+        result = SO_ENOMEM;
+      }
+      if (soWork._unk10 != 0) {
+        soState = SO_INTERNAL_STATE_READY;
+      }
+    }
+    break;
+  }
+
+  {
+    OSThread* cur = OSGetCurrentThread();
+    if (cur)
+      cur->error = result;
+    else
+      soError = result;
+  }
+
+  OSRestoreInterrupts(enabled);
+  return result;
+}
+
 int SOFinish(void) {
   int result = 0;
   int enabled = OSDisableInterrupts();

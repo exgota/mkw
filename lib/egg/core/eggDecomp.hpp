@@ -30,9 +30,9 @@ int getBitsCode(const u8*, int, int);
 // PAL: 0x80219b84..0x80219c10
 int getBit1c(const u8*, int);
 // PAL: 0x80219c10..0x80219d34
-void readTree9(const u8*, unsigned short*, unsigned short*, unsigned short*);
+int readTree9(const u8*, unsigned short*, unsigned short*, unsigned short*);
 // PAL: 0x80219d34..0x80219e68
-void readTree12(const u8*, unsigned short*, unsigned short*, unsigned short*);
+int readTree12(const u8*, unsigned short*, unsigned short*, unsigned short*);
 } // namespace Decomp
 
 } // namespace EGG

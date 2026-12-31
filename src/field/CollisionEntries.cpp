@@ -1,3 +1,10 @@
+#pragma explicit_zero_data on
+extern "C" {
+extern const unsigned int lbl_1_rodata_16FA0[3] __attribute__((aligned(8))) = {0x00000000, 0x00000000, 0x00000000};
+extern const unsigned int lbl_1_rodata_16FAC[1] = {0x00000000};
+}
+#pragma explicit_zero_data reset
+
 #include "CollisionEntries.hpp"
 #include "KCollision.hpp"
 

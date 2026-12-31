@@ -89,7 +89,7 @@ class HitboxGroup {
 
 public:
   HitboxGroup();
-  ~HitboxGroup() {}
+  ~HitboxGroup();
   void reset();
   void setHitboxScale(f32 scale);
   void createHitboxes(s32 n);
@@ -100,6 +100,7 @@ public:
 
   inline const Hitbox& getHitbox(u16 i) const { return hitboxes[i]; }
   inline Hitbox& getHitbox(u16 i) { return hitboxes[i]; }
+  inline Hitbox* getHitboxes() { return hitboxes; }
   inline s32 getHitboxCount() const { return hitboxCount; }
   inline f32 getBoundingRadius() const { return boundingRadius; }
   inline const KartCollisionInfo& getKartCollisionInfo() const { return colInfo; }

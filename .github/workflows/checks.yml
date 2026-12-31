@@ -1,0 +1,29 @@
+name: Checks
+
+# The full build needs the original game, which cannot be stored here.
+# This only checks the scripts and keeps game files out of the repository.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: No game files or build output
+        run: |
+          if git ls-files | grep -iE '\.(iso|gcm|rvz|wia|wbfs|ciso|nfs|gcz|tgc|dol|rel|elf|plf|o|a|szs|brres|brstm|brsar|thp|u8)$'; then
+            echo "::error::Game files or build output are tracked"
+            exit 1
+          fi
+          test "$(git ls-files orig)" = "orig/RMCP01/.gitkeep"
+      - name: No leftover merge conflicts
+        run: "! git grep -nE '^(<<<<<<<|>>>>>>>) '"
+      - name: Scripts compile
+        run: python3 -m compileall -q configure.py scripts workspace tools

@@ -4,9 +4,55 @@ hash: ac7d72448630ade7655fc8bc5fd7a6543cb53a49
 symbols: config/RMCP01/symbols.txt
 splits: config/RMCP01/splits.txt
 mw_comment_version: 14
+force_active:
+- Release__Q34nw4r3g3d6ResMdlFv
+- Release__Q34nw4r3g3d12ResAnmTexPatFv
+- EnableScnObjCallbackTiming__Q34nw4r3g3d6ScnObjFQ44nw4r3g3d6ScnObj6Timing
+- EnableScnObjCallbackExecOp__Q34nw4r3g3d6ScnObjFQ44nw4r3g3d6ScnObj6ExecOp
+- ParseAllocTrack__Q44nw4r3snd6detail9MmlParserFPCvUlPUl
+- ReadOffsetByLabel__Q44nw4r3snd6detail13SeqFileReaderCFPCcPUl
+- __dt__Q44nw4r3snd6detail10PlayerHeapFv
+- Alloc__Q44nw4r3snd6detail10PlayerHeapFUl
+- GetFreeSize__Q44nw4r3snd6detail10PlayerHeapCFv
+- get_REX_PPC_REVOEX_string
+- lbl_80387DE0
+- Free__Q44nw4r3lyt6detail11TexCoordAryFv
 
 modules:
 - object: files/rel/StaticR.rel
   hash: 887bcc076781f5b005cc317a6e3cc8fd5f911300
   symbols: config/RMCP01/module/symbols.txt
   splits: config/RMCP01/module/splits.txt
+
+block_relocations:
+  # host_system/DvdErrorFont: font bytes that only look like pointers
+  - source: .data:0x802639EC
+    end: .data:0x802639F0
+  - source: .data:0x80268BFC
+    end: .data:0x80268C00
+  # host_system/SystemManager: sDefaultLocations country ID (0x80020000 is Taiwan, not a text pointer)
+  - source: .rodata:0x80245DC8
+    end: .rodata:0x80245DCC
+  # nw4r/db/db_directPrint: sFontData/sFontData2 bitmap font (pixel words look like pointers)
+  # sFontData[54] is glyph row 5 (0x80020800), not a TRKTargetSupportRequest pointer.
+  - source: .rodata:0x80247220
+    end: .rodata:0x80247224
+  - source: .rodata:0x80247248
+    end: .rodata:0x80247380
+  # rvl/vf/pf_cp932: cp932_to_unicode UTF-16 table (U+8036/U+91CE etc.)
+  - source: .rodata:0x802531A0
+    end: .rodata:0x80257418
+  # rvl/vi/vi3in1: gammaSet register values (8000A000 is no address)
+  - source: .data:0x8029DDE0
+    end: .data:0x8029DDE4
+  # rvl/wpad/WPADEncrypt: tb substitution table
+  - source: .data:0x8029EBFC
+    end: .data:0x8029EC00
+  # rvl/wud/WUD: patch_binary controller patch bytes
+  - source: .data:0x802A03E8
+    end: .data:0x802A03EC
+  # rvl/os/osInit: OSInit literal MEM1 arena start 0x80004000 (a constant, not a symbol reference)
+  - source: .text:0x8019FD64
+    end: .text:0x8019FD68
+  - source: .text:0x8019FDDC
+    end: .text:0x8019FDE0

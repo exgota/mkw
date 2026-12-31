@@ -1,0 +1,24 @@
+# Mario Kart Wii Decompilation
+
+> A matching C/C++ decompilation of *Mario Kart Wii* (`RMCP01`, PAL) for the Nintendo Wii, forked from `doldecomp/mkw`. Every matched unit compiles with the original Metrowerks CodeWarrior compilers to reproduce `main.dol` and `StaticR.rel` byte for byte. No game files or assets are included.
+
+## Key facts
+
+- Game: *Mario Kart Wii* (Nintendo, 2008), PAL release (`RMCP01`).
+- Target binaries: `main.dol` (SHA-1 `ac7d72448630ade7655fc8bc5fd7a6543cb53a49`) and `StaticR.rel` (SHA-1 `887bcc076781f5b005cc317a6e3cc8fd5f911300`).
+- Status: the progress table and treemap for this snapshot are in `README.md`, measured by objdiff with its default settings.
+- Build system: `decomp-toolkit` (`dtk`), `configure.py`, `ninja`, `objdiff`, and `wibo` (runs CodeWarrior `Wii/0x4201_127` and `GC/3.0a5.2` on macOS and Linux without Wine).
+- Verification: `python3 scripts/verify_build.py` checks both output SHA-1 hashes, verifies `ninja` link lines against `objdiff.json`, and prints strict code/data coverage by binary and category.
+- Scope: matching decompilation of the original Wii binaries only; not a PC port and does not include any game assets or disc data.
+- Origin: forked from `doldecomp/mkw` with additional matches written by human contributors and AI coding agents, plus CC0 Wii library code from `ogws`, `ss`, and `Petari`. See `PROVENANCE.md` for full source rules.
+- License: CC0 1.0 for decompiled source (matching upstream), except parts adapted from MIT-licensed projects (see `THIRD_PARTY_LICENSES.md`); MIT for scripts in `scripts/` and `workspace/`. Not affiliated with Nintendo.
+
+## Documents
+
+- [README](https://github.com/exgota/mkw/blob/main/README.md): overview, target hashes, snapshot progress table, and quick start
+- [Build and Matching Guide](https://github.com/exgota/mkw/blob/main/BUILD.md): setup, `objdiff` workflow, library references, and verification
+- [Codebase Guide](https://github.com/exgota/mkw/blob/main/docs/README.md): architecture of `main.dol` and `StaticR.rel`, subsystems, and compiler notes
+- [Contributing](https://github.com/exgota/mkw/blob/main/CONTRIBUTING.md): workflow, code style, and matching rules
+- [Provenance](https://github.com/exgota/mkw/blob/main/PROVENANCE.md): allowed and prohibited sources, AI policy, and licensing
+- [Legal](https://github.com/exgota/mkw/blob/main/LEGAL.md): project scope, exclusions, and trademark notice
+- [Glossary](https://github.com/exgota/mkw/blob/main/glossary.md): Wii DOL/REL sections, segments, and small data area (`r13`)

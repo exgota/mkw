@@ -1,21 +1,23 @@
 #pragma once
 
 #include <rk_types.h>
-
 #include <decomp.h>
 
 #include "KartPart.hpp"
-#include "kart/KartObjectProxy.hpp"
 
 namespace Kart {
+
 class KartSusPhysics;
 
-class KartSus: KartPart {
+class KartSus : public KartPart {
 public:
+  virtual void reset(); // 0x44
+
   inline const KartSusPhysics* getPhysics() const { return susPhysics; }
   inline KartSusPhysics* getPhysics() { return susPhysics; }
 
-private:
-  KartSusPhysics* susPhysics;
+  KartSusPhysics* susPhysics; // 0x90
 };
-}
+static_assert(sizeof(KartSus) == 0x94);
+
+} // namespace Kart

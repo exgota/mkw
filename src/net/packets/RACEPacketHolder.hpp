@@ -15,6 +15,27 @@
 namespace Net {
 
 class RACEPacketHolder {
+public:
+  PacketHolderBase* getPacketHolder(u32 idx) const {
+    return reinterpret_cast<PacketHolderBase* const*>(&m_headerPacket)[idx];
+  }
+  PacketHolder<RACEHEADER1Packet>* getRaceHeader1Packet() const {
+    return m_raceHeader1Packet;
+  }
+  PacketHolder<RACEHEADER2Packet>* getRaceHeader2Packet() const {
+    return m_raceHeader2Packet;
+  }
+  PacketHolder<SELECTPacket>* getSelectPacket() const { return m_selectPacket; }
+  PacketHolder<RACEDATAPacket>* getRaceDataPacket() const {
+    return m_raceDataPacket;
+  }
+  PacketHolder<USERPacket>* getUserPacket() const { return m_userPacket; }
+  PacketHolder<ITEMPacket>* getItemPacket() const { return m_itemPacket; }
+  PacketHolder<EVENTPacket>* getEventPacket() const { return m_eventPacket; }
+
+  friend class ITEMHandler;
+  friend class MiscPacketHandler;
+
 private:
   // Maybe this is an array?
   PacketHolder<HEADERPacket>* m_headerPacket;

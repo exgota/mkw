@@ -12,9 +12,17 @@
 #include "KartHitbox.hpp"
 #include "egg/math/eggMatrix.hpp"
 #include "egg/math/eggQuat.hpp"
-#include "kart/KartWheel.hpp"
-#include "kart/KartSus.hpp"
 #include "system/KPadController.hpp"
+
+namespace Kart {
+class KartObjectProxy;
+}
+
+// TODO: rename these to the class members once the files that use them by address do.
+extern "C" {
+void PlayerPointers_getBodyFront(Kart::KartObjectProxy*, EGG::Vector3f*);
+EGG::Vector3f* playerPointers_getSpeed(Kart::KartObjectProxy*);
+}
 
 namespace Kart {
 
@@ -84,8 +92,8 @@ class KartObjectProxy {
 public:
   KartObjectProxy();
 
-  KartSettings* kartSettings();
-  const KartSettings* kartSettings() const;
+  KartSettings* kartSettings() { return mAccessor->kartSettings; }
+  const KartSettings* kartSettings() const { return mAccessor->kartSettings; }
   KartPhysics* kartPhysics();
   const KartPhysics* kartPhysics() const;
   KartDynamics* kartDynamics();
@@ -117,8 +125,14 @@ public:
   void shouldVanishPlayer(bool);
 
   // dunno why this specifically is inline, but that's what it appears
+  KartAccessor* accessor() { return mAccessor; }
+  const KartAccessor* accessor() const { return mAccessor; }
+  void setAccessor(KartAccessor* accessor) { mAccessor = accessor; }
   KartState* kartState() { return mAccessor->mKartState; }
   const KartState* kartState() const { return mAccessor->mKartState; }
+  KartState* kartStateReload() {
+    return *(KartState* volatile*)&mAccessor->mKartState;
+  }
 
   KartParam* kartParam() const;
   KartStats* kartStats() const;
@@ -149,21 +163,17 @@ public:
   const KartJump* kartJump();
 
   const EGG::Vector3f& getPos() const;
-  const EGG::Vector3f& getPrevPos() const;
-  void setPos(const EGG::Vector3f &pos);
+  void setPos(const EGG::Vector3f& pos);
   const EGG::Matrix34f& getPose() const;
   const EGG::Matrix34f& getBodyRot() const;
-  void setRot(const EGG::Quatf& rot);
+  void setRot(EGG::Quatf rot);
   u16 getSuspCount();
   u16 getWheelCount();
   float getWheelCountRecip();
   float getWheelCountPlusOneRecip();
   const EGG::Vector3f& getWheelPos(u32 wheelIdx);
   bool wheelIdxHasFloorCollision(u32 wheelIdx);
-  void setBodyAngle(f32 angle);
   void setStartBoostIdx(s32 idx);
-  const EGG::Vector3f& getWheelEdgePos(u32 wheelIdx);
-  System::KPad* getInput();
   bool isLocal();
   bool isCpu();
   bool isGhost();
@@ -191,15 +201,24 @@ public:
   bool isSomeMoveFlagActive();
   bool isCpu() const;
   KartInput& getInput() const;
+  void getBodyFront(EGG::Vector3f& out) { PlayerPointers_getBodyFront(this, &out); }
+  // Counts a hit with an item for the race statistics
+  void incItemHitCount();
 
   static void InitList();
   static void SetupInList(KartAccessor* accessor);
 
+protected:
+  KartAccessor* mAccessor;
 private:
   inline KartObjectProxy(const KartObjectProxy&) {}
   static nw4r::ut::List sList;
-  KartAccessor* mAccessor;
   nw4r::ut::Node mNode;
 };
 
 } // namespace Kart
+
+#ifndef KART_PART_HPP_INCLUDED
+#include "kart/KartWheel.hpp"
+#include "kart/KartSus.hpp"
+#endif

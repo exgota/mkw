@@ -1,3 +1,9 @@
+#pragma explicit_zero_data on
+extern "C" {
+extern const unsigned int lbl_1_rodata_12F98[6] __attribute__((aligned(8))) = {0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000};
+}
+#pragma explicit_zero_data reset
+
 #include "AI.hpp"
 #include "AIEngine.hpp"
 #include "AIManager.hpp"

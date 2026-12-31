@@ -85,7 +85,137 @@ void __OSInterruptInit(void) {
   __OSSetExceptionHandler(4, ExternalInterruptHandler);
 }
 
-/* static */ u32 SetInterruptMask(u32 type, u32 mask);
+/* static */ u32 SetInterruptMask(u32 type, u32 mask) {
+  u32 miMask;
+  u32 dspMask;
+  u32 aiMask;
+  u32 exi0Mask, exi1Mask, exi2Mask;
+  u32 piMask;
+
+  switch (__cntlzw(type)) {
+  case 0:
+  case 1:
+  case 2:
+  case 3:
+  case 4:
+    miMask = 0;
+    if (!(mask & (0x80000000u >> 0)))
+      miMask |= 0x0001;
+    if (!(mask & (0x80000000u >> 1)))
+      miMask |= 0x0002;
+    if (!(mask & (0x80000000u >> 2)))
+      miMask |= 0x0004;
+    if (!(mask & (0x80000000u >> 3)))
+      miMask |= 0x0008;
+    if (!(mask & (0x80000000u >> 4)))
+      miMask |= 0x0010;
+    __MEMRegs[0x0e] = miMask;
+    return type & ~((0x80000000u >> 0) | (0x80000000u >> 1) |
+                    (0x80000000u >> 2) | (0x80000000u >> 3) |
+                    (0x80000000u >> 4));
+  case 5:
+  case 6:
+  case 7:
+    dspMask = __DSPRegs[0x05];
+    dspMask &= ~(0x0008 | 0x0010 | 0x0020 | 0x0040 | 0x0080 | 0x0100);
+    if (!(mask & (0x80000000u >> 5)))
+      dspMask |= 0x0010;
+    if (!(mask & (0x80000000u >> 6)))
+      dspMask |= 0x0040;
+    if (!(mask & (0x80000000u >> 7)))
+      dspMask |= 0x0100;
+    __DSPRegs[0x05] = dspMask;
+    return type &
+           ~((0x80000000u >> 5) | (0x80000000u >> 6) | (0x80000000u >> 7));
+  case 8:
+    aiMask = __AIRegs[0x00];
+    aiMask &= ~(0x0004 | 0x0008 | 0x0020);
+    if (!(mask & (0x80000000u >> 8)))
+      aiMask |= 0x0004;
+    __AIRegs[0x00] = aiMask;
+    return type & ~(0x80000000u >> 8);
+  case 9:
+  case 10:
+  case 11:
+    exi0Mask = __EXIRegs[0x00];
+    exi0Mask &= ~(0x0001 | 0x0002 | 0x0004 | 0x0008 | 0x0400 | 0x0800 | 0x2000);
+    if (!(mask & (0x80000000u >> 9)))
+      exi0Mask |= 0x0001;
+    if (!(mask & (0x80000000u >> 10)))
+      exi0Mask |= 0x0004;
+    if (!(mask & (0x80000000u >> 11)))
+      exi0Mask |= 0x0400;
+    __EXIRegs[0x00] = exi0Mask;
+    return type &
+           ~((0x80000000u >> 9) | (0x80000000u >> 10) | (0x80000000u >> 11));
+  case 12:
+  case 13:
+  case 14:
+    exi1Mask = __EXIRegs[0x05];
+    exi1Mask &= ~(0x0001 | 0x0002 | 0x0004 | 0x0008 | 0x0400 | 0x0800);
+    if (!(mask & (0x80000000u >> 12)))
+      exi1Mask |= 0x0001;
+    if (!(mask & (0x80000000u >> 13)))
+      exi1Mask |= 0x0004;
+    if (!(mask & (0x80000000u >> 14)))
+      exi1Mask |= 0x0400;
+    __EXIRegs[0x05] = exi1Mask;
+    return type &
+           ~((0x80000000u >> 12) | (0x80000000u >> 13) | (0x80000000u >> 14));
+  case 15:
+  case 16:
+    exi2Mask = __EXIRegs[0x0a];
+    exi2Mask &= ~(0x0001 | 0x0002 | 0x0004 | 0x0008);
+    if (!(mask & (0x80000000u >> 15)))
+      exi2Mask |= 0x0001;
+    if (!(mask & (0x80000000u >> 16)))
+      exi2Mask |= 0x0004;
+    __EXIRegs[0x0a] = exi2Mask;
+    return type & ~((0x80000000u >> 15) | (0x80000000u >> 16));
+  case 17:
+  case 18:
+  case 19:
+  case 20:
+  case 21:
+  case 22:
+  case 23:
+  case 24:
+  case 25:
+  case 26:
+  case 27:
+    piMask = 0x000000f0;
+    if (!(mask & (0x80000000u >> 17)))
+      piMask |= 0x00000800;
+    if (!(mask & (0x80000000u >> 20)))
+      piMask |= 0x00000008;
+    if (!(mask & (0x80000000u >> 21)))
+      piMask |= 0x00000004;
+    if (!(mask & (0x80000000u >> 22)))
+      piMask |= 0x00000002;
+    if (!(mask & (0x80000000u >> 23)))
+      piMask |= 0x00000001;
+    if (!(mask & (0x80000000u >> 24)))
+      piMask |= 0x00000100;
+    if (!(mask & (0x80000000u >> 25)))
+      piMask |= 0x00001000;
+    if (!(mask & (0x80000000u >> 18)))
+      piMask |= 0x00000200;
+    if (!(mask & (0x80000000u >> 19)))
+      piMask |= 0x00000400;
+    if (!(mask & (0x80000000u >> 26)))
+      piMask |= 0x00002000;
+    if (!(mask & (0x80000000u >> 27)))
+      piMask |= 0x00004000;
+    __PIRegs[0x01] = piMask;
+    return type &
+           ~((0x80000000u >> 17) | (0x80000000u >> 18) | (0x80000000u >> 19) |
+             (0x80000000u >> 20) | (0x80000000u >> 21) | (0x80000000u >> 22) |
+             (0x80000000u >> 23) | (0x80000000u >> 24) | (0x80000000u >> 25) |
+             (0x80000000u >> 26) | (0x80000000u >> 27));
+  default:
+    return type;
+  }
+}
 
 // Symbol: __OSMaskInterrupts
 u32 __OSMaskInterrupts(u32 global) {
@@ -99,6 +229,25 @@ u32 __OSMaskInterrupts(u32 global) {
   local = *(u32*)OSPhysicalToCached(OS_UINTERRUPTMASK_ADDR);
   mask = ~(prev | local) & global;
   global |= prev;
+  *(u32*)OSPhysicalToCached(OS_INTERRUPTMASK_ADDR) = global;
+  while (mask)
+    mask = SetInterruptMask(mask, global | local);
+  OSRestoreInterrupts(enabled);
+  return prev;
+}
+
+// Symbol: __OSUnmaskInterrupts
+u32 __OSUnmaskInterrupts(u32 global) {
+  int enabled;
+  u32 prev;
+  u32 local;
+  u32 mask;
+
+  enabled = OSDisableInterrupts();
+  prev = *(u32*)OSPhysicalToCached(OS_INTERRUPTMASK_ADDR);
+  local = *(u32*)OSPhysicalToCached(OS_UINTERRUPTMASK_ADDR);
+  mask = global & (prev | local);
+  global = prev & ~global;
   *(u32*)OSPhysicalToCached(OS_INTERRUPTMASK_ADDR) = global;
   while (mask)
     mask = SetInterruptMask(mask, global | local);

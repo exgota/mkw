@@ -11,7 +11,12 @@
 #include "ElineControlManager.hpp"
 #include "util/Random.hpp"
 #include "ResourceManager.hpp"
+#include "RaceManagerPlayer.hpp"
 #include "RaceMode.hpp"
+
+// TODO: rename to RaceManager::getCountdown once the files that use it by address do.
+extern "C" s32 RaceInfo_getCountdown(void*);
+extern "C" const void* getPacket__Q26System24RaceModeOnlineCoinBattleFUlPUs(void* raceMode, u8 playerId, u16* size);
 
 namespace System {
 enum RaceStage {
@@ -21,138 +26,6 @@ enum RaceStage {
   FINISHED_RACE=3
 };
 
-// TODO: Maybe defines/bitfield and not enum?
-enum RaceManagerPlayerFlags {
-  IN_RACE=1,
-  FINISHED=2,
-  DRIVING_WRONG_WAY=4,
-  DISCONNECTED=16,
-  COMING_LAST_ANIMATION=64
-};
-
-struct KmgFileRaw {
-  char magic[4]; /* RKMG in ASCII */
-  u32 fileSize; /* in bytes */
-  s32 field2_0x8;
-  void* coinRunnersOff; /* relative to 0x10 */
-  s16 balloonBattleTimeLimits[10][11];
-  u16 field5_0xec[10][11];
-  s16 enemyHitScore;
-  s16 enemyDefeatScore;
-  s16 allBalloonLossScore;
-  s16 hitByEnemyScore;
-  s16 teammateHitScore;
-  s16 hitByTeammateScore;
-  s16 field12_0x1d4;
-  s16 field13_0x1d6;
-  s16 field14_0x1d8;
-  s16 field15_0x1da;
-  s16 coinRunnersTimeLimits[10][11];
-  u16 field17_0x2b8[10][11];
-  u16 startCoinCounts[10][11];
-  u16 maxCoinCounts[10][11];
-  u16 field20_0x54c[10][11];
-  u16 field21_0x628[10][11];
-  unk8 unk[0x712-0x704];
-  s16 fallOffCoinLoss;
-  s16 hitCoinLoss;
-  s16 coinLossPercent; /* ?? Copied from wiki */
-};
-static_assert(sizeof(KmgFileRaw) == 0x718);
-
-class KmgFile {
-public:
-  KmgFile(void* file) { fromRaw(file); }
-  void fromRaw(void* file);
-  virtual ~KmgFile();
-  s16 getBattleCourseId(CourseId courseId);
-
-  KmgFileRaw* data;
-};
-static_assert(sizeof(KmgFile) == 0x8);
-
-// Maybe its own header file
-class TimerManagerBase {
-public:
-  TimerManagerBase() { reset(); }
-  virtual ~TimerManagerBase();
-  virtual void reset();
-  virtual void update();
-
-protected:
-  Time timer1;
-  Time timer2;
-  Time timer3;
-  Util::Random random;
-  s8 field26_0x40;
-  bool raceHasStarted;
-  bool timerIsReversed;
-  u32 raceDurationMillis;
-  unk8 unk48[0x50-0x48];
-};
-
-class TimerManager : public TimerManagerBase {
-public:
-  TimerManager() : TimerManagerBase() {}
-  virtual ~TimerManager() override;
-  virtual void reset() override;
-  virtual void update() override;
-  inline void setLimit(u16 minutes, u8 seconds) {
-    this->timer3.set2(minutes, seconds, 0, true);
-    this->timerIsReversed = true;
-    this->timer2.set2(minutes, seconds, 0, true);
-    this->raceDurationMillis = (seconds+60*minutes)*1000;
-  }
-};
-static_assert(sizeof(TimerManager) == 0x50);
-
-/** 
- * currentBit is a 1 that rotates arounds the region defined by mask every frame. Could be slipstream related?
- * Overall a weird timer which rotates a single bit around a u32
- * */
-class MovingMask {
-public:
-    MovingMask(u32);
-    int mask;
-    int currentBit;
-};
-
-class RaceManagerPlayer {
-public:
-  RaceManagerPlayer(u8 idx, u8 lapCount);
-  void updateGpRankScore();
-  virtual ~RaceManagerPlayer();
-
-  unk32 field_0x4;
-  s8 idx;
-  u16 checkpointId;
-  float raceCompletion;
-  float raceCompletionMax;
-  float checkpointFactor;
-  float checkpointStartLapCompletion;
-  float lapCompletion;
-  s8 position;
-  s8 respawn;
-  u16 battleScore;
-  s16 currentLap;
-  s8 maxLap;
-  s8 currentKcp;
-  s8 maxKcp;
-  u32 frameCounter;
-  u32 framesInFirstPlace;
-  s32 unk34;
-  RaceManagerPlayerFlags flags;
-  Time* lapFinishTimes;
-  Time* raceFinishTime;
-  u32 somethingRaceEndMessageOnline;
-  KPadPlayer* kpadPlayer;
-  unk8 unk_4c_50[0x50-0x4c];
-  u16 playersAheadFlags;
-  s8 field36_0x52;
-  s8 finishingPosition;
-};
-static_assert(sizeof(RaceManagerPlayer) == 0x54);
-
 struct KrtFile {
     u32 magic;
     u32 rankTimeDeltaFactor;
@@ -161,7 +34,6 @@ struct KrtFile {
     u16 entries[32][4];
 };
 
-class RaceMode; // todo in another file
 class RaceManager {
 public:
   virtual ~RaceManager();
@@ -170,20 +42,54 @@ public:
   static RaceManager* createInstance();
   static void destroyInstance();
   static RaceManager* spInstance;
-  static u8 getLapCount();
+  u8 getLapCount();
+  // Frames until the race starts
+  s32 getCountdown() { return RaceInfo_getCountdown(this); }
 
   RaceMode* initGamemode(RaceConfig::Settings::GameMode mode);
   RaceMode* createCompetitionMode();
   u16 getBattleTimeLimit();
   KrtFile** getKrtFile();
+  RaceManagerPlayer* getPlayer(u8 playerId) { return players[playerId]; }
+  void getLapSplit(u8 playerId, u8 lap, Time* split) {
+    players[playerId]->getLapSplit(lap, split);
+  }
+  bool isAtLeastStage(RaceStage minimumStage);
+  //! Ends the race for all players if this is the objective of the mission.
+  void endMission(s32 objective, s32 rank);
+  inline void endMissionInline(s32 objective, s32 rank);
+  //! Marks the mission as lost if this is its objective.
+  inline void failMission(s32 objective);
+  //! Called when a player has lost the connection.
+  void disconnectPlayer(u8 playerId); // 80533dd4
+  //! Adds one point if this is the objective of the mission.
+  void addMissionScore(s32 objective) {
+    RaceConfig* raceConfig = RaceConfig::spInstance;
+    if (raceConfig->mRaceScenario.mSettings.mGameMode == RaceConfig::Settings::GAMEMODE_MISSION_TOURNAMENT &&
+        raceConfig->mRaceScenario.mCompetitionSettings.objective == objective) {
+      ((RaceModeMission*)raceMode)->mScore++;
+    }
+  }
+  //! The last packet of a player in an online coin battle, or null
+  const void* getCoinPacket(u8 playerId, u16* size) const {
+    const RaceConfig* raceConfig = RaceConfig::spInstance;
+    if ((raceConfig->mRaceScenario.mSettings.getGameMode() == RaceConfig::Settings::GAMEMODE_PUBLIC_BATTLE ||
+         raceConfig->mRaceScenario.mSettings.getGameMode() == RaceConfig::Settings::GAMEMODE_PRIVATE_BATTLE) &&
+        (s32)raceConfig->mRaceScenario.mSettings.mBattleType == 1) {
+      return getPacket__Q26System24RaceModeOnlineCoinBattleFUlPUs(raceMode, playerId, size);
+    }
+    return nullptr;
+  }
+  //! Copies the race clock, or 65535 minutes once it has overflowed.
+  void getTime(Time* time) const; // 80535ca0
 
   Util::Random* random1;
   Util::Random* random2;
   RaceManagerPlayer** players;
   RaceMode* raceMode;
   TimerManager* timerManager;
-  s8* player_id_in_each_position;
-  s8 finished_player_count;
+  u8* player_id_in_each_position;
+  u8 finished_player_count;
   s8 disconnectedPlayerCount;
   s16 introTimer;
   u32 timer; /* Begins counting when race countdown starts */
@@ -202,4 +108,31 @@ public:
   bool dpDisableLowerRespawns;
 };
 static_assert(sizeof(RaceManager) == 0x4c);
+
+//! Inline form of endMission().
+inline void RaceManager::endMissionInline(s32 objective, s32 rank) {
+  if (RaceConfig::spInstance->mRaceScenario.mSettings.mGameMode ==
+          RaceConfig::Settings::GAMEMODE_MISSION_TOURNAMENT &&
+      objective == RaceConfig::spInstance->mRaceScenario.mCompetitionSettings.objective) {
+    RaceModeMission* mission = (RaceModeMission*)raceMode;
+    mission->mRank = rank;
+    mission->mState = RaceModeMission::STATE_CLEARED;
+    if (objective == OBJECTIVE_LAPRUN01 || objective == OBJECTIVE_LAPRUN02) {
+      raceMode->endRace();
+    }
+    for (u8 i = 0; i < RaceConfig::spInstance->mRaceScenario.mPlayerCount; i++) {
+      if (!RaceManager::spInstance->players[i]->hasFinished()) {
+        players[i]->endRaceEarly(1, false);
+      }
+    }
+  }
+}
+
+inline void RaceManager::failMission(s32 objective) {
+  if (RaceConfig::spInstance->mRaceScenario.mSettings.mGameMode ==
+          RaceConfig::Settings::GAMEMODE_MISSION_TOURNAMENT &&
+      objective == RaceConfig::spInstance->mRaceScenario.mCompetitionSettings.objective) {
+    ((RaceModeMission*)raceMode)->mState = RaceModeMission::STATE_FAILED;
+  }
+}
 }

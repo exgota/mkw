@@ -2,6 +2,10 @@
 
 #include "mathCast.hpp"
 
+#ifndef __MWERKS__
+#include <math.h>
+#endif
+
 namespace nw4r {
 namespace math {
 
@@ -259,6 +263,7 @@ f32 CosFIdx(f32 fidx) {
          r * detail::gSinCosTbl[idx].cos_delta;
 }
 
+#ifdef __MWERKS__
 void SinCosFIdx(register f32* pSin, register f32* pCos, register f32 fidx) {
   register u32 idx;
   register f32 abs_fidx;
@@ -301,6 +306,28 @@ loc3:
     psq_st result, 0(pSin), 1, 0;
   }
 }
+#else
+void SinCosFIdx(f32* pSin, f32* pCos, f32 fidx) {
+  f32 abs_fidx = fabsf(fidx);
+  while (abs_fidx > 65536.0f) {
+    abs_fidx -= 65536.0f;
+  }
+  u16 idx;
+  if (!(abs_fidx > 0.0f)) {
+    idx = 0;
+  } else if (abs_fidx >= 65535.0f) {
+    idx = 65535;
+  } else {
+    idx = static_cast<u16>(abs_fidx);
+  }
+  const f32 r = abs_fidx - static_cast<f32>(idx);
+  const detail::SinCosSample& sample = detail::gSinCosTbl[idx & 0xff];
+  const f32 sinVal = fmaf(sample.sin_delta, r, sample.sin_val);
+  const f32 cosVal = fmaf(sample.cos_delta, r, sample.cos_val);
+  *pCos = cosVal;
+  *pSin = fidx < 0.0f ? -sinVal : sinVal;
+}
+#endif
 
 f32 AtanFIdx(f32 x) {
   if (x >= 0.f) {

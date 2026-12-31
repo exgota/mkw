@@ -1,52 +1,63 @@
-#include "osArena.h"
+// Source: ogws (CC0-1.0) - src/revolution/OS/OSArena.c
+#include <revolution/OS.h>
 
-static void* __OSMEM1ArenaHi = (void*)0x00000000;
-static void* __OSMEM1ArenaLo = (void*)0xffffffff;
-static void* __OSMEM2ArenaHi = (void*)0x00000000;
-static void* __OSMEM2ArenaLo = (void*)0xffffffff;
+static void* __OSArenaLo = (void*)-1;
+static void* s_mem2ArenaLo = (void*)-1;
+static void* __OSArenaHi = NULL;
+static void* s_mem2ArenaHi = NULL;
 
-// Symbol: OSGetMEM1ArenaHi
-void* OSGetMEM1ArenaHi() { return __OSMEM1ArenaHi; }
+void* OSGetMEM1ArenaHi(void) {
+    return __OSArenaHi;
+}
 
-// Symbol: OSGetMEM2ArenaHi
-void* OSGetMEM2ArenaHi() { return __OSMEM2ArenaHi; }
+void* OSGetMEM2ArenaHi(void) {
+    return s_mem2ArenaHi;
+}
 
-// Symbol: OSGetArenaHi
-void* OSGetArenaHi() { return __OSMEM1ArenaHi; }
+void* OSGetArenaHi(void) {
+    return OSGetMEM1ArenaHi();
+}
 
-// Symbol: OSGetMEM1ArenaLo
-void* OSGetMEM1ArenaLo() { return __OSMEM1ArenaLo; }
+void* OSGetMEM1ArenaLo(void) {
+    return __OSArenaLo;
+}
 
-// Symbol: OSGetMEM2ArenaLo
-void* OSGetMEM2ArenaLo() { return __OSMEM2ArenaLo; }
+void* OSGetMEM2ArenaLo(void) {
+    return s_mem2ArenaLo;
+}
 
-// Symbol: OSGetArenaLo
-void* OSGetArenaLo() { return __OSMEM1ArenaLo; }
+void* OSGetArenaLo(void) {
+    return OSGetMEM1ArenaLo();
+}
 
-// Symbol: OSSetMEM1ArenaHi
-void OSSetMEM1ArenaHi(void* x) { __OSMEM1ArenaHi = x; }
+void OSSetMEM1ArenaHi(void* hi) {
+    __OSArenaHi = hi;
+}
 
-// Symbol: OSSetMEM2ArenaHi
-void OSSetMEM2ArenaHi(void* x) { __OSMEM2ArenaHi = x; }
+void OSSetMEM2ArenaHi(void* hi) {
+    s_mem2ArenaHi = hi;
+}
 
-// Symbol: OSSetArenaHi
-void OSSetArenaHi(void* x) { __OSMEM1ArenaHi = x; }
+void OSSetArenaHi(void* hi) {
+    OSSetMEM1ArenaHi(hi);
+}
 
-// Symbol: OSSetMEM1ArenaLo
-void OSSetMEM1ArenaLo(void* x) { __OSMEM1ArenaLo = x; }
+void OSSetMEM1ArenaLo(void* lo) {
+    __OSArenaLo = lo;
+}
 
-// Symbol: OSSetMEM2ArenaLo
-void OSSetMEM2ArenaLo(void* x) { __OSMEM2ArenaLo = x; }
+void OSSetMEM2ArenaLo(void* lo) {
+    s_mem2ArenaLo = lo;
+}
 
-// Symbol: OSSetArenaLo
-void OSSetArenaLo(void* x) { __OSMEM1ArenaLo = x; }
+void OSSetArenaLo(void* lo) {
+    OSSetMEM1ArenaLo(lo);
+}
 
-// Symbol: OSAllocFromMEM1ArenaLo
-void* OSAllocFromMEM1ArenaLo(u32 size, u32 align) {
-  void* lo = OSGetMEM1ArenaLo();
-  u8* arenaLo = lo = (void*)(((u32)(lo) + (align)-1) & ~((align)-1));
-  arenaLo += size;
-  arenaLo = (u8*)(((u32)(arenaLo) + (align)-1) & ~((align)-1));
-  OSSetMEM1ArenaLo(arenaLo);
-  return lo;
+void* OSAllocFromMEM1ArenaLo(size_t size, u32 align) {
+    u8* begin = ROUND_UP_PTR(OSGetMEM1ArenaLo(), align);
+    u8* end = begin + size;
+    end = ROUND_UP_PTR(end, align);
+    OSSetMEM1ArenaLo(end);
+    return begin;
 }

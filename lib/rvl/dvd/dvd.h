@@ -87,7 +87,7 @@ void dvd_cbForStateBusy();
 void DVDReadAbsAsyncPrio();
 void DVDInquiryAsync();
 s32 DVDGetCommandBlockStatus(DVDCommandBlock*);
-void DVDGetDriveStatus();
+s32 DVDGetDriveStatus();
 void DVDSetAutoInvalidation();
 void DVDPause();
 void DVDResume();

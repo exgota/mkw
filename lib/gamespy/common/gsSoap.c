@@ -27,11 +27,11 @@ static GHTTPBool gsiSoapTaskHttpCompletedCallback(GHTTPRequest request,
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
-// Execute a soap function (this should be the only call made from other SDKs)
-GSSoapTask* gsiExecuteSoap(const char* theURL, const char* theService,
-                           GSXmlStreamWriter theRequestSoap,
-                           GSSoapCallbackFunc theCallbackFunc,
-                           void* theUserData) {
+// Execute a soap function (kept as gsiExecuteSoap_800F4234 for MKW StaticR callers)
+GSSoapTask* gsiExecuteSoap_800F4234(const char* theURL, const char* theService,
+                        GSXmlStreamWriter theRequestSoap,
+                        GSSoapCallbackFunc theCallbackFunc,
+                        void* theUserData) {
   GSSoapTask* aSoapTask = NULL;
   GSTask* aCoreTask = NULL;
 

@@ -1,1545 +1,782 @@
-#include "gxTexture.h"
+// Source: Petari (CC0-1.0) - src/RVL_SDK/gx/GXTexture.c
+#include "private/ra_gen.h"
+#include "revolution/gx/GXCommandList.h"
+#include "revolution/gx/GXTypes.h"
+#include "revolution/gx/shortcut_tx_reg.h"
+#include <mem.h>
+#include "revolution/gx.h"
+#include "revolution/gx/GXRegs.h"
 
-#include <string.h>
+#define __GX_FLUSH_TEX_STATE() __GXFlushTextureState()
 
-// Extern function references.
-// PAL: 0x80171c28
-extern UNKNOWN_FUNCTION(__GXFlushTextureState);
+#define IsCITexFmt(fmt) (fmt == GX_TF_C4 || fmt == GX_TF_C8 || fmt == GX_TF_C14X2)
 
-extern const f32 unk_80388738;
-extern const f64 unk_80388740;
-extern const f32 unk_80388748;
-extern const f32 unk_8038874c;
-extern const f32 unk_80388750;
-extern const f32 unk_80388754;
-extern const f32 unk_80388758;
-extern const f32 unk_8038875c;
-extern const f32 unk_80388760;
-extern const f32 unk_80388764;
-extern const f32 unk_80388768;
+#define NumLeadingZeros(d) __cntlzw((u32)d)
 
-// Symbol: GXGetTexBufferSize
-// PAL: 0x80170614..0x80170738
-MARK_BINARY_BLOB(GXGetTexBufferSize, 0x80170614, 0x80170738);
-asm UNKNOWN_FUNCTION(GXGetTexBufferSize) {
-  // clang-format off
-  nofralloc;
-  cmplwi r5, 0x3c;
-  bgt lbl_80170658;
-  lis r8, 0x8029;
-  slwi r0, r5, 2;
-  addi r8, r8, -23656;
-  lwzx r8, r8, r0;
-  mtctr r8;
-  bctr;
-  li r10, 3;
-  li r0, 3;
-  b lbl_80170660;
-  li r10, 3;
-  li r0, 2;
-  b lbl_80170660;
-  li r10, 2;
-  li r0, 2;
-  b lbl_80170660;
-lbl_80170658:
-  li r0, 0;
-  li r10, 0;
-lbl_80170660:
-  cmplwi r5, 6;
-  beq lbl_80170670;
-  cmplwi r5, 0x16;
-  bne lbl_80170678;
-lbl_80170670:
-  li r11, 0x40;
-  b lbl_8017067c;
-lbl_80170678:
-  li r11, 0x20;
-lbl_8017067c:
-  cmplwi r6, 1;
-  bne lbl_80170704;
-  li r5, 1;
-  li r12, 0;
-  slw r8, r5, r10;
-  slw r9, r5, r0;
-  mtctr r7;
-  cmplwi r7, 0;
-  ble lbl_80170730;
-lbl_801706a0:
-  add r6, r3, r8;
-  add r5, r4, r9;
-  addi r6, r6, -1;
-  cmplwi r3, 1;
-  sraw r6, r6, r10;
-  addi r5, r5, -1;
-  mullw r6, r11, r6;
-  sraw r5, r5, r0;
-  mullw r5, r6, r5;
-  add r12, r12, r5;
-  bne lbl_801706d4;
-  cmplwi r4, 1;
-  beq lbl_80170730;
-lbl_801706d4:
-  cmplwi r3, 1;
-  li r5, 1;
-  ble lbl_801706e4;
-  rlwinm r5, r3, 0x1f, 0x11, 0x1f;
-lbl_801706e4:
-  cmplwi r4, 1;
-  clrlwi r3, r5, 0x10;
-  li r5, 1;
-  ble lbl_801706f8;
-  rlwinm r5, r4, 0x1f, 0x11, 0x1f;
-lbl_801706f8:
-  clrlwi r4, r5, 0x10;
-  bdnz lbl_801706a0;
-  b lbl_80170730;
-lbl_80170704:
-  li r6, 1;
-  slw r5, r6, r10;
-  add r5, r3, r5;
-  slw r3, r6, r0;
-  addi r5, r5, -1;
-  sraw r5, r5, r10;
-  add r3, r4, r3;
-  mullw r4, r11, r5;
-  addi r3, r3, -1;
-  sraw r0, r3, r0;
-  mullw r12, r4, r0;
-lbl_80170730:
-  mr r3, r12;
-  blr;
-  // clang-format on
+static u8 GXTexMode0Ids[8] = {
+    TX_SETMODE0_I0_ID, TX_SETMODE0_I1_ID, TX_SETMODE0_I2_ID, TX_SETMODE0_I3_ID,
+    TX_SETMODE0_I4_ID, TX_SETMODE0_I5_ID, TX_SETMODE0_I6_ID, TX_SETMODE0_I7_ID,
+};
+
+static u8 GXTexMode1Ids[8] = {
+    TX_SETMODE1_I0_ID, TX_SETMODE1_I1_ID, TX_SETMODE1_I2_ID, TX_SETMODE1_I3_ID,
+    TX_SETMODE1_I4_ID, TX_SETMODE1_I5_ID, TX_SETMODE1_I6_ID, TX_SETMODE1_I7_ID,
+};
+
+static u8 GXTexImage0Ids[8] = {
+    TX_SETIMAGE0_I0_ID, TX_SETIMAGE0_I1_ID, TX_SETIMAGE0_I2_ID, TX_SETIMAGE0_I3_ID,
+    TX_SETIMAGE0_I4_ID, TX_SETIMAGE0_I5_ID, TX_SETIMAGE0_I6_ID, TX_SETIMAGE0_I7_ID,
+};
+
+static u8 GXTexImage1Ids[8] = {
+    TX_SETIMAGE1_I0_ID, TX_SETIMAGE1_I1_ID, TX_SETIMAGE1_I2_ID, TX_SETIMAGE1_I3_ID,
+    TX_SETIMAGE1_I4_ID, TX_SETIMAGE1_I5_ID, TX_SETIMAGE1_I6_ID, TX_SETIMAGE1_I7_ID,
+};
+
+static u8 GXTexImage2Ids[8] = {
+    TX_SETIMAGE2_I0_ID, TX_SETIMAGE2_I1_ID, TX_SETIMAGE2_I2_ID, TX_SETIMAGE2_I3_ID,
+    TX_SETIMAGE2_I4_ID, TX_SETIMAGE2_I5_ID, TX_SETIMAGE2_I6_ID, TX_SETIMAGE2_I7_ID,
+};
+
+static u8 GXTexImage3Ids[8] = {
+    TX_SETIMAGE3_I0_ID, TX_SETIMAGE3_I1_ID, TX_SETIMAGE3_I2_ID, TX_SETIMAGE3_I3_ID,
+    TX_SETIMAGE3_I4_ID, TX_SETIMAGE3_I5_ID, TX_SETIMAGE3_I6_ID, TX_SETIMAGE3_I7_ID,
+};
+
+static u8 GXTexTlutIds[8] = {
+    TX_SETTLUT_I0_ID, TX_SETTLUT_I1_ID, TX_SETTLUT_I2_ID, TX_SETTLUT_I3_ID, TX_SETTLUT_I4_ID, TX_SETTLUT_I5_ID, TX_SETTLUT_I6_ID, TX_SETTLUT_I7_ID,
+};
+
+static u8 GX2HWFiltConv[] = {
+    TX_MIN_NEAREST,                 // GX_NEAR,
+    TX_MIN_LINEAR,                  // GX_LINEAR,
+    TX_MIN_NEAREST_MIPMAP_NEAREST,  // GX_NEAR_MIP_NEAR,
+    TX_MIN_LINEAR_MIPMAP_NEAREST,   // GX_LIN_MIP_NEAR,
+    TX_MIN_NEAREST_MIPMAP_LINEAR,   // GX_NEAR_MIP_LIN,
+    TX_MIN_LINEAR_MIPMAP_LINEAR,    // GX_LIN_MIP_LIN
+};
+
+static u8 HW2GXFiltConv[] = {
+    GX_NEAR,           // TX_MIN_NEAREST
+    GX_NEAR_MIP_NEAR,  // TX_MIN_NEAREST_MIPMAP_NEAREST
+    GX_NEAR_MIP_LIN,   // TX_MIN_NEAREST_MIPMAP_LINEAR
+    0,                 // (NA)
+    GX_LINEAR,         // TX_MIN_LINEAR
+    GX_LIN_MIP_NEAR,   // TX_MIN_LINEAR_MIPMAP_NEAREST
+    GX_LIN_MIP_LIN,    // TX_MIN_LINEAR_MIPMAP_LINEAR
+    0,                 // (NA)
+};
+
+static void __GXGetTexTileShift(GXTexFmt fmt, u32* rowTileS, u32* colTileS) {
+    switch (fmt) {
+    case GX_TF_C4:
+    case GX_TF_I4:
+    case GX_TF_CMPR:
+    case GX_CTF_R4:
+    case GX_CTF_Z4:
+        *rowTileS = 3;
+        *colTileS = 3;
+        break;
+
+    case GX_TF_C8:
+    case GX_TF_I8:
+    case GX_TF_IA4:
+    case GX_TF_A8:
+    case GX_TF_Z8:
+    case GX_CTF_RA4:
+    case GX_CTF_R8:
+    case GX_CTF_G8:
+    case GX_CTF_B8:
+    case GX_CTF_Z8M:
+    case GX_CTF_Z8L:
+        *rowTileS = 3;
+        *colTileS = 2;
+        break;
+
+    // 16-bit+ formats:
+    case GX_TF_C14X2:
+    case GX_TF_IA8:
+    case GX_TF_RGB565:
+    case GX_TF_RGB5A3:
+    case GX_TF_RGBA8:
+    case GX_TF_Z16:
+    case GX_TF_Z24X8:
+    case GX_CTF_RA8:
+    case GX_CTF_RG8:
+    case GX_CTF_GB8:
+    case GX_CTF_Z16L:
+        *rowTileS = 2;
+        *colTileS = 2;
+        break;
+    default:
+        *rowTileS = *colTileS = 0;
+        break;
+    }
+    return;
 }
 
-// Symbol: __GetImageTileCount
-// PAL: 0x80170738..0x801707f8
-MARK_BINARY_BLOB(__GetImageTileCount, 0x80170738, 0x801707f8);
-asm UNKNOWN_FUNCTION(__GetImageTileCount) {
-  // clang-format off
-  nofralloc;
-  cmplwi r3, 0x3c;
-  bgt lbl_8017077c;
-  lis r9, 0x8029;
-  slwi r0, r3, 2;
-  addi r9, r9, -23412;
-  lwzx r9, r9, r0;
-  mtctr r9;
-  bctr;
-  li r11, 3;
-  li r12, 3;
-  b lbl_80170784;
-  li r11, 3;
-  li r12, 2;
-  b lbl_80170784;
-  li r11, 2;
-  li r12, 2;
-  b lbl_80170784;
-lbl_8017077c:
-  li r12, 0;
-  li r11, 0;
-lbl_80170784:
-  cmpwi r4, 0;
-  bne lbl_80170790;
-  li r4, 1;
-lbl_80170790:
-  cmpwi r5, 0;
-  bne lbl_8017079c;
-  li r5, 1;
-lbl_8017079c:
-  li r10, 1;
-  cmpwi r3, 6;
-  slw r0, r10, r11;
-  li r9, 0;
-  add r4, r4, r0;
-  slw r0, r10, r12;
-  addi r4, r4, -1;
-  sraw r10, r4, r11;
-  add r4, r5, r0;
-  stw r10, 0(r6);
-  addi r0, r4, -1;
-  sraw r0, r0, r12;
-  stw r0, 0(r7);
-  beq lbl_801707dc;
-  cmpwi r3, 0x16;
-  bne lbl_801707e0;
-lbl_801707dc:
-  li r9, 1;
-lbl_801707e0:
-  neg r0, r9;
-  or r0, r0, r9;
-  srwi r3, r0, 0x1f;
-  addi r0, r3, 1;
-  stw r0, 0(r8);
-  blr;
-  // clang-format on
+u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 max_lod) {
+    u32 tileShiftX, tileShiftY, tileBytes;
+    u32 bufferSize, nx, ny, level;
+
+    __GXGetTexTileShift((GXTexFmt)format, &tileShiftX, &tileShiftY);
+
+    if (format == GX_TF_RGBA8 || format == GX_TF_Z24X8) {
+        tileBytes = 64;
+    } else {
+        tileBytes = 32;
+    }
+
+    if (mipmap == GX_TRUE) {
+        bufferSize = 0;
+
+        for (level = 0; level < max_lod; level++) {
+            nx = (u32)((width + (1 << tileShiftX) - 1) >> tileShiftX);
+            ny = (u32)((height + (1 << tileShiftY) - 1) >> tileShiftY);
+
+            bufferSize += nx * ny * tileBytes;
+
+            if (width == 1 && height == 1)
+                break;
+
+            width = (u16)((width > 1) ? (width >> 1) : 1);
+            height = (u16)((height > 1) ? (height >> 1) : 1);
+        }
+    } else {
+        nx = (u32)((width + (1 << tileShiftX) - 1) >> tileShiftX);
+        ny = (u32)((height + (1 << tileShiftY) - 1) >> tileShiftY);
+
+        bufferSize = nx * ny * tileBytes;
+    }
+
+    return bufferSize;
 }
 
-// Symbol: GXInitTexObj
-// PAL: 0x801707f8..0x80170a04
-MARK_BINARY_BLOB(GXInitTexObj, 0x801707f8, 0x80170a04);
-asm void GXInitTexObj(GXTexObj* obj, void* image_ptr, u16 width, u16 height,
-                      int format, int wrap_s, int wrap_t, int mipmap) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x40(r1);
-  mflr r0;
-  stw r0, 0x44(r1);
-  addi r11, r1, 0x40;
-  bl _savegpr_24;
-  mr r27, r4;
-  mr r28, r5;
-  mr r31, r3;
-  mr r29, r6;
-  mr r30, r7;
-  mr r24, r8;
-  mr r25, r9;
-  mr r26, r10;
-  li r4, 0;
-  li r5, 0x20;
-  bl memset;
-  lwz r0, 0(r31);
-  rlwimi r0, r24, 0, 0x1e, 0x1f;
-  rlwimi r0, r25, 2, 0x1c, 0x1d;
-  cmpwi r26, 0;
-  ori r4, r0, 0x10;
-  stw r4, 0(r31);
-  beq lbl_801708e0;
-  lbz r3, 0x1f(r31);
-  addi r0, r30, -8;
-  cmplwi r0, 2;
-  ori r0, r3, 1;
-  stb r0, 0x1f(r31);
-  bgt lbl_8017087c;
-  li r0, 5;
-  rlwimi r4, r0, 5, 0x18, 0x1a;
-  stw r4, 0(r31);
-  b lbl_80170888;
-lbl_8017087c:
-  li r0, 6;
-  rlwimi r4, r0, 5, 0x18, 0x1a;
-  stw r4, 0(r31);
-lbl_80170888:
-  cmplw r28, r29;
-  ble lbl_8017089c;
-  cntlzw r0, r28;
-  subfic r3, r0, 0x1f;
-  b lbl_801708a4;
-lbl_8017089c:
-  cntlzw r0, r29;
-  subfic r3, r0, 0x1f;
-lbl_801708a4:
-  lis r0, 0x4330;
-  stw r3, 0xc(r1);
-  lfd f2, unk_80388740;
-  stw r0, 8(r1);
-  lfs f0, unk_80388738;
-  lfd f1, 8(r1);
-  lwz r0, 4(r31);
-  fsubs f1, f1, f2;
-  fmuls f0, f0, f1;
-  fctiwz f0, f0;
-  stfd f0, 0x10(r1);
-  lwz r3, 0x14(r1);
-  rlwimi r0, r3, 8, 0x10, 0x17;
-  stw r0, 4(r31);
-  b lbl_801708ec;
-lbl_801708e0:
-  li r0, 4;
-  rlwimi r4, r0, 5, 0x18, 0x1a;
-  stw r4, 0(r31);
-lbl_801708ec:
-  addi r0, r28, -1;
-  lwz r3, 8(r31);
-  rlwimi r3, r0, 0, 0x16, 0x1f;
-  clrlwi r4, r30, 0x1c;
-  addi r0, r29, -1;
-  stw r30, 0x14(r31);
-  rlwimi r3, r0, 0xa, 0xc, 0x15;
-  lwz r0, 0xc(r31);
-  rlwimi r0, r27, 0x1b, 8, 0x1f;
-  cmplwi r4, 0xe;
-  rlwimi r3, r30, 0x14, 8, 0xb;
-  stw r0, 0xc(r31);
-  stw r3, 8(r31);
-  bgt lbl_801709a0;
-  lis r3, 0x8029;
-  slwi r0, r4, 2;
-  addi r3, r3, -23168;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  li r0, 1;
-  li r6, 3;
-  stb r0, 0x1e(r31);
-  li r7, 3;
-  b lbl_801709b0;
-  li r0, 2;
-  li r6, 3;
-  stb r0, 0x1e(r31);
-  li r7, 2;
-  b lbl_801709b0;
-  li r0, 2;
-  li r6, 2;
-  stb r0, 0x1e(r31);
-  li r7, 2;
-  b lbl_801709b0;
-  li r0, 3;
-  li r6, 2;
-  stb r0, 0x1e(r31);
-  li r7, 2;
-  b lbl_801709b0;
-  li r0, 0;
-  li r6, 3;
-  stb r0, 0x1e(r31);
-  li r7, 3;
-  b lbl_801709b0;
-lbl_801709a0:
-  li r0, 2;
-  li r6, 2;
-  stb r0, 0x1e(r31);
-  li r7, 2;
-lbl_801709b0:
-  li r5, 1;
-  lbz r0, 0x1f(r31);
-  slw r3, r5, r6;
-  addi r11, r1, 0x40;
-  add r4, r28, r3;
-  ori r0, r0, 2;
-  slw r3, r5, r7;
-  stb r0, 0x1f(r31);
-  addi r4, r4, -1;
-  add r3, r29, r3;
-  sraw r4, r4, r6;
-  addi r0, r3, -1;
-  sraw r0, r0, r7;
-  mullw r0, r4, r0;
-  clrlwi r0, r0, 0x11;
-  sth r0, 0x1c(r31);
-  bl _restgpr_24;
-  lwz r0, 0x44(r1);
-  mtlr r0;
-  addi r1, r1, 0x40;
-  blr;
-  // clang-format on
+void __GetImageTileCount(GXTexFmt fmt, u16 wd, u16 ht, u32* rowTiles, u32* colTiles, u32* cmpTiles) {
+    u32 texRowShift, texColShift;
+
+    __GXGetTexTileShift(fmt, &texRowShift, &texColShift);
+
+    if (wd == 0)
+        wd = 1;
+    if (ht == 0)
+        ht = 1;
+    *rowTiles = (u32)((wd + (1 << texRowShift) - 1) >> texRowShift);
+    *colTiles = (u32)((ht + (1 << texColShift) - 1) >> texColShift);
+    *cmpTiles = (fmt == GX_TF_RGBA8 || fmt == GX_TF_Z24X8) ? 2U : 1U;
+
+    return;
 }
 
-// Symbol: GXInitTexObjCI
-// PAL: 0x80170a04..0x80170a4c
-MARK_BINARY_BLOB(GXInitTexObjCI, 0x80170a04, 0x80170a4c);
-asm UNKNOWN_FUNCTION(GXInitTexObjCI) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  mflr r0;
-  stw r0, 0x14(r1);
-  stw r31, 0xc(r1);
-  lwz r31, 0x18(r1);
-  stw r30, 8(r1);
-  mr r30, r3;
-  bl GXInitTexObj;
-  lbz r0, 0x1f(r30);
-  stw r31, 0x18(r30);
-  rlwinm r0, r0, 0, 0x1f, 0x1d;
-  stb r0, 0x1f(r30);
-  lwz r31, 0xc(r1);
-  lwz r30, 8(r1);
-  lwz r0, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+void GXInitTexObj(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXTexFmt format, GXTexWrapMode wrap_s, GXTexWrapMode wrap_t, GXBool mipmap) {
+    u32 imageBase;
+    u32 maxLOD;
+    u16 rowT, colT;
+    u32 rowC, colC;
+
+    GX_SETUP_TEXOBJ(t, obj)
+
+    memset(t, 0, sizeof(GXTexObjInt));
+
+    SC_TX_SETMODE0_SET_WRAP_S(t->mode0, wrap_s);
+    SC_TX_SETMODE0_SET_WRAP_T(t->mode0, wrap_t);
+    SC_TX_SETMODE0_SET_MAG_FILTER(t->mode0, 1);
+
+    if (mipmap) {
+        u8 lmax;
+
+        t->flags |= 1;
+        if (IsCITexFmt(format)) {
+            SC_TX_SETMODE0_SET_MIN_FILTER(t->mode0, 5);
+        } else {
+            SC_TX_SETMODE0_SET_MIN_FILTER(t->mode0, 6);
+        }
+
+        if (width > height) {
+            maxLOD = (u32)(31 - NumLeadingZeros(width));
+        } else {
+            maxLOD = (u32)(31 - NumLeadingZeros(height));
+        }
+        lmax = (u8)(maxLOD * 16.0f);
+        SC_TX_SETMODE1_SET_MAXLOD(t->mode1, lmax);
+    } else {
+        SC_TX_SETMODE0_SET_MIN_FILTER(t->mode0, 4);
+    }
+
+    t->fmt = format;
+    SC_TX_SETIMAGE0_SET_IMAGE_WIDTH(t->image0, (width - 1));
+    SC_TX_SETIMAGE0_SET_IMAGE_HEIGHT(t->image0, (height - 1));
+    SC_TX_SETIMAGE0_SET_FORMAT(t->image0, (format & 0xf));
+
+    imageBase = (GX_PHY_ADDR(image_ptr)) >> 5;
+    SC_TX_SETIMAGE3_SET_IMAGE_BASE(t->image3, imageBase);
+
+    switch (format & 0xf) {
+    case GX_TF_I4:
+    case GX_TF_C4:
+        t->loadFmt = 1;
+        rowT = 3;
+        colT = 3;
+        break;
+
+    case GX_TF_I8:
+    case GX_TF_IA4:
+    case GX_TF_C8:
+        t->loadFmt = 2;
+        rowT = 3;
+        colT = 2;
+        break;
+
+    case GX_TF_IA8:
+    case GX_TF_C14X2:
+    case GX_TF_RGB565:
+    case GX_TF_RGB5A3:
+        t->loadFmt = 2;
+        rowT = 2;
+        colT = 2;
+        break;
+
+    case GX_TF_RGBA8:
+        t->loadFmt = 3;
+        rowT = 2;
+        colT = 2;
+        break;
+
+    case GX_TF_CMPR:
+        t->loadFmt = 0;
+        rowT = 3;
+        colT = 3;
+        break;
+
+    default:
+        t->loadFmt = 2;
+        rowT = 2;
+        colT = 2;
+        break;
+    }
+
+    rowC = (u32)((width + (1 << rowT) - 1) >> rowT);
+    colC = (u32)((height + (1 << colT) - 1) >> colT);
+    t->loadCnt = (u16)((rowC * colC) & TX_LOADBLOCK3_COUNT_MASK);
+    t->flags |= 2;
 }
 
-// Symbol: GXInitTexObjLOD
-// PAL: 0x80170a4c..0x80170b50
-MARK_BINARY_BLOB(GXInitTexObjLOD, 0x80170a4c, 0x80170b50);
-asm void GXInitTexObjLOD(GXTexObj* obj, int min_filt, int mag_filt, f32 min_lod,
-                         f32 max_lod, f32 lod_bias, int bias_clamp,
-                         int do_edge_lod, int max_aniso) {
-  // clang-format off
-  nofralloc;
-  lfs f0, unk_80388748;
-  stwu r1, -0x10(r1);
-  fcmpo cr0, f3, f0;
-  bge lbl_80170a64;
-  fmr f3, f0;
-  b lbl_80170a78;
-lbl_80170a64:
-  lfs f0, unk_80388750;
-  fcmpo cr0, f3, f0;
-  cror 2, 1, 2;
-  bne lbl_80170a78;
-  lfs f3, unk_8038874c;
-lbl_80170a78:
-  lfs f4, unk_80388754;
-  addi r0, r5, -1;
-  cntlzw r9, r0;
-  lfs f0, unk_80388758;
-  fmuls f3, f4, f3;
-  cntlzw r0, r7;
-  lwz r10, 0(r3);
-  addi r5, r13, -29312;
-  fcmpo cr0, f1, f0;
-  fctiwz f3, f3;
-  stfd f3, 8(r1);
-  lwz r7, 0xc(r1);
-  rlwimi r10, r7, 9, 0xf, 0x16;
-  rlwimi r10, r9, 0x1f, 0x1b, 0x1b;
-  stw r10, 0(r3);
-  lbzx r4, r5, r4;
-  rlwimi r10, r4, 5, 0x18, 0x1a;
-  rlwimi r10, r0, 3, 0x17, 0x17;
-  rlwinm r0, r10, 0, 0xf, 0xc;
-  rlwimi r0, r8, 0x13, 0xb, 0xc;
-  rlwimi r0, r6, 0x15, 0xa, 0xa;
-  stw r0, 0(r3);
-  bge lbl_80170adc;
-  fmr f1, f0;
-  b lbl_80170aec;
-lbl_80170adc:
-  lfs f0, unk_8038875c;
-  fcmpo cr0, f1, f0;
-  ble lbl_80170aec;
-  fmr f1, f0;
-lbl_80170aec:
-  lfs f3, unk_80388738;
-  lfs f0, unk_80388758;
-  fmuls f1, f3, f1;
-  fcmpo cr0, f2, f0;
-  fctiwz f1, f1;
-  stfd f1, 8(r1);
-  lwz r4, 0xc(r1);
-  bge lbl_80170b14;
-  fmr f2, f0;
-  b lbl_80170b24;
-lbl_80170b14:
-  lfs f0, unk_8038875c;
-  fcmpo cr0, f2, f0;
-  ble lbl_80170b24;
-  fmr f2, f0;
-lbl_80170b24:
-  lfs f0, unk_80388738;
-  lwz r0, 4(r3);
-  rlwimi r0, r4, 0, 0x18, 0x1f;
-  fmuls f0, f0, f2;
-  fctiwz f0, f0;
-  stfd f0, 8(r1);
-  lwz r4, 0xc(r1);
-  rlwimi r0, r4, 8, 0x10, 0x17;
-  stw r0, 4(r3);
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+void GXInitTexObjCI(GXTexObj* obj, void* image_ptr, u16 width, u16 height, GXCITexFmt format, GXTexWrapMode wrap_s, GXTexWrapMode wrap_t,
+                    GXBool mipmap, u32 tlut_name) {
+    GX_SETUP_TEXOBJ(t, obj)
+
+    GXInitTexObj(obj, image_ptr, width, height, (GXTexFmt)format, wrap_s, wrap_t, mipmap);
+
+    t->flags &= ~2;
+    t->tlutName = tlut_name;
 }
 
-// Symbol: GXInitTexObjWrapMode
-// PAL: 0x80170b50..0x80170b64
-MARK_BINARY_BLOB(GXInitTexObjWrapMode, 0x80170b50, 0x80170b64);
-asm UNKNOWN_FUNCTION(GXInitTexObjWrapMode) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 0(r3);
-  rlwimi r0, r4, 0, 0x1e, 0x1f;
-  rlwimi r0, r5, 2, 0x1c, 0x1d;
-  stw r0, 0(r3);
-  blr;
-  // clang-format on
+void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt, f32 min_lod, f32 max_lod, f32 lod_bias, GXBool bias_clamp,
+                     GXBool do_edge_lod, GXAnisotropy max_aniso) {
+    u8 lbias;
+    u8 lmin, lmax;
+    GX_SETUP_TEXOBJ(t, obj)
+
+    if (lod_bias < -4.0f)
+        lod_bias = -4.0f;
+    else if (lod_bias >= 4.0f)
+        lod_bias = 3.99f;
+    lbias = (u8)((s8)(lod_bias * 32.0f));
+
+    SC_TX_SETMODE0_SET_LODBIAS(t->mode0, lbias);
+
+    SC_TX_SETMODE0_SET_MAG_FILTER(t->mode0, ((mag_filt == GX_LINEAR) ? 1 : 0));
+    SC_TX_SETMODE0_SET_MIN_FILTER(t->mode0, GX2HWFiltConv[min_filt]);
+
+    SC_TX_SETMODE0_SET_DIAGLOD_ENABLE(t->mode0, ((do_edge_lod) ? 0 : 1));
+    SC_TX_SETMODE0_SET_ROUND(t->mode0, 0);
+    SC_TX_SETMODE0_SET_FIELD_PREDICT(t->mode0, 0);
+    SC_TX_SETMODE0_SET_MAXANISO(t->mode0, max_aniso);
+    SC_TX_SETMODE0_SET_LODCLAMP(t->mode0, bias_clamp);
+
+    if (min_lod < 0)
+        min_lod = 0;
+    else if (min_lod > 10.0f)
+        min_lod = 10.0f;
+    lmin = (u8)(min_lod * 16.0f);
+
+    if (max_lod < 0)
+        max_lod = 0;
+    else if (max_lod > 10.0f)
+        max_lod = 10.0f;
+    lmax = (u8)(max_lod * 16.0f);
+
+    SC_TX_SETMODE1_SET_MINLOD(t->mode1, lmin);
+    SC_TX_SETMODE1_SET_MAXLOD(t->mode1, lmax);
 }
 
-// Symbol: GXInitTexObjTlut
-// PAL: 0x80170b64..0x80170b6c
-MARK_BINARY_BLOB(GXInitTexObjTlut, 0x80170b64, 0x80170b6c);
-asm UNKNOWN_FUNCTION(GXInitTexObjTlut) {
-  // clang-format off
-  nofralloc;
-  stw r4, 0x18(r3);
-  blr;
-  // clang-format on
+// These SDK entry points are retained in the retail binary for the product.sel export symbol table.
+#pragma push
+#pragma force_active on
+
+
+void GXInitTexObjWrapMode(GXTexObj* obj, GXTexWrapMode sm, GXTexWrapMode tm) {
+    GX_SETUP_TEXOBJ(t, obj)
+    SC_TX_SETMODE0_SET_WRAP_S(t->mode0, sm);
+    SC_TX_SETMODE0_SET_WRAP_T(t->mode0, tm);
+}
+#pragma pop
+
+void GXInitTexObjTlut(GXTexObj* obj, u32 tlut_name) {
+    GX_SETUP_TEXOBJ(t, obj)
+    t->tlutName = tlut_name;
 }
 
-// Symbol: GXInitTexObjFilter
-// PAL: 0x80170b6c..0x80170b94
-MARK_BINARY_BLOB(GXInitTexObjFilter, 0x80170b6c, 0x80170b94);
-asm UNKNOWN_FUNCTION(GXInitTexObjFilter) {
-  // clang-format off
-  nofralloc;
-  addi r0, r5, -1;
-  lwz r6, 0(r3);
-  cntlzw r0, r0;
-  addi r5, r13, -29312;
-  rlwimi r6, r0, 0x1f, 0x1b, 0x1b;
-  stw r6, 0(r3);
-  lbzx r0, r5, r4;
-  rlwimi r6, r0, 5, 0x18, 0x1a;
-  stw r6, 0(r3);
-  blr;
-  // clang-format on
+// These SDK entry points are retained in the retail binary for the product.sel export symbol table.
+#pragma push
+#pragma force_active on
+void GXInitTexObjFilter(GXTexObj* obj, GXTexFilter min_filt, GXTexFilter mag_filt) {
+    GX_SETUP_TEXOBJ(t, obj)
+    SC_TX_SETMODE0_SET_MAG_FILTER(t->mode0, ((mag_filt == GX_LINEAR) ? 1 : 0));
+    SC_TX_SETMODE0_SET_MIN_FILTER(t->mode0, GX2HWFiltConv[min_filt]);
 }
 
-// Symbol: GXInitTexObjLODBias
-// PAL: 0x80170b94..0x80170be8
-MARK_BINARY_BLOB(GXInitTexObjLODBias, 0x80170b94, 0x80170be8);
-asm UNKNOWN_FUNCTION(GXInitTexObjLODBias) {
-  // clang-format off
-  nofralloc;
-  lfs f0, unk_80388748;
-  stwu r1, -0x10(r1);
-  fcmpo cr0, f1, f0;
-  bge lbl_80170bac;
-  fmr f1, f0;
-  b lbl_80170bc0;
-lbl_80170bac:
-  lfs f0, unk_80388750;
-  fcmpo cr0, f1, f0;
-  cror 2, 1, 2;
-  bne lbl_80170bc0;
-  lfs f1, unk_8038874c;
-lbl_80170bc0:
-  lfs f0, unk_80388754;
-  lwz r0, 0(r3);
-  fmuls f0, f0, f1;
-  fctiwz f0, f0;
-  stfd f0, 8(r1);
-  lwz r4, 0xc(r1);
-  rlwimi r0, r4, 9, 0xf, 0x16;
-  stw r0, 0(r3);
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+void GXInitTexObjLODBias(GXTexObj* obj, f32 lod_bias) {
+    u8 lbias;
+    GX_SETUP_TEXOBJ(t, obj)
+
+    if (lod_bias < -4.0f)
+        lod_bias = -4.0f;
+    else if (lod_bias >= 4.0f)
+        lod_bias = 3.99f;
+    lbias = (u8)((s8)(lod_bias * 32.0f));
+    SC_TX_SETMODE0_SET_LODBIAS(t->mode0, lbias);
 }
 
-// Symbol: GXInitTexObjUserData
-// PAL: 0x80170be8..0x80170bf0
-MARK_BINARY_BLOB(GXInitTexObjUserData, 0x80170be8, 0x80170bf0);
-asm UNKNOWN_FUNCTION(GXInitTexObjUserData) {
-  // clang-format off
-  nofralloc;
-  stw r4, 0x10(r3);
-  blr;
-  // clang-format on
+void GXInitTexObjUserData(GXTexObj* obj, void* user_data) {
+    GX_SETUP_TEXOBJ(t, obj)
+    t->userData = user_data;
 }
 
-// Symbol: GXGetTexObjUserData
-// PAL: 0x80170bf0..0x80170bf8
-MARK_BINARY_BLOB(GXGetTexObjUserData, 0x80170bf0, 0x80170bf8);
-asm UNKNOWN_FUNCTION(GXGetTexObjUserData) {
-  // clang-format off
-  nofralloc;
-  lwz r3, 0x10(r3);
-  blr;
-  // clang-format on
+void* GXGetTexObjUserData(const GXTexObj* obj) {
+    GX_SETUP_TEXOBJ(t, obj)
+    return t->userData;
+}
+#pragma pop
+
+void GXGetTexObjAll(const GXTexObj* obj, void** image_ptr, u16* width, u16* height, GXTexFmt* format, GXTexWrapMode* wrap_s, GXTexWrapMode* wrap_t,
+                    GXBool* mipmap) {
+    GX_SETUP_TEXOBJ(t, obj)
+
+    *image_ptr = (void*)((TX_SETIMAGE3_GET_IMAGE_BASE(t->image3)) << 5);
+    *width = (u16)(TX_SETIMAGE0_GET_IMAGE_WIDTH(t->image0) + 1);
+    *height = (u16)(TX_SETIMAGE0_GET_IMAGE_HEIGHT(t->image0) + 1);
+    *format = t->fmt;
+    *wrap_s = (GXTexWrapMode)TX_SETMODE0_GET_WRAP_S(t->mode0);
+    *wrap_t = (GXTexWrapMode)TX_SETMODE0_GET_WRAP_T(t->mode0);
+    *mipmap = (GXBool)((t->flags & 1) == 1);
 }
 
-// Symbol: GXGetTexObjAll
-// PAL: 0x80170bf8..0x80170c5c
-MARK_BINARY_BLOB(GXGetTexObjAll, 0x80170bf8, 0x80170c5c);
-asm UNKNOWN_FUNCTION(GXGetTexObjAll) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  lwz r0, 0xc(r3);
-  stw r31, 0xc(r1);
-  lwz r31, 8(r3);
-  rlwinm r0, r0, 5, 3, 0x1a;
-  stw r0, 0(r4);
-  clrlwi r12, r31, 0x16;
-  rlwinm r4, r31, 0x16, 0x16, 0x1f;
-  addi r0, r12, 1;
-  lwz r11, 0(r3);
-  sth r0, 0(r5);
-  addi r4, r4, 1;
-  lbz r0, 0x1f(r3);
-  clrlwi r5, r11, 0x1e;
-  sth r4, 0(r6);
-  rlwinm r4, r11, 0x1e, 0x1e, 0x1f;
-  lwz r3, 0x14(r3);
-  clrlwi r0, r0, 0x1f;
-  stw r3, 0(r7);
-  stw r5, 0(r8);
-  stw r4, 0(r9);
-  stb r0, 0(r10);
-  lwz r31, 0xc(r1);
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+// These SDK entry points are retained in the retail binary for the product.sel export symbol table.
+#pragma push
+#pragma force_active on
+
+void* GXGetTexObjData(const GXTexObj* to) {
+    GX_SETUP_TEXOBJ(t, to)
+    return (void*)(TX_SETIMAGE3_GET_IMAGE_BASE(t->image3) << 5);
 }
 
-// Symbol: GXGetTexObjData
-// PAL: 0x80170c5c..0x80170c68
-MARK_BINARY_BLOB(GXGetTexObjData, 0x80170c5c, 0x80170c68);
-asm UNKNOWN_FUNCTION(GXGetTexObjData) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 0xc(r3);
-  rlwinm r3, r0, 5, 3, 0x1a;
-  blr;
-  // clang-format on
+u16 GXGetTexObjWidth(const GXTexObj* to) {
+    GX_SETUP_TEXOBJ(t, to)
+    return (u16)(TX_SETIMAGE0_GET_IMAGE_WIDTH(t->image0) + 1);
 }
 
-// Symbol: GXGetTexObjWidth
-// PAL: 0x80170c68..0x80170c7c
-MARK_BINARY_BLOB(GXGetTexObjWidth, 0x80170c68, 0x80170c7c);
-asm UNKNOWN_FUNCTION(GXGetTexObjWidth) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 8(r3);
-  clrlwi r3, r0, 0x16;
-  addi r0, r3, 1;
-  clrlwi r3, r0, 0x10;
-  blr;
-  // clang-format on
+u16 GXGetTexObjHeight(const GXTexObj* to) {
+    GX_SETUP_TEXOBJ(t, to)
+    return (u16)(TX_SETIMAGE0_GET_IMAGE_HEIGHT(t->image0) + 1);
+}
+#pragma pop
+
+GXTexFmt GXGetTexObjFmt(const GXTexObj* to) {
+    GX_SETUP_TEXOBJ(t, to)
+    return (t->fmt);
 }
 
-// Symbol: GXGetTexObjHeight
-// PAL: 0x80170c7c..0x80170c90
-MARK_BINARY_BLOB(GXGetTexObjHeight, 0x80170c7c, 0x80170c90);
-asm UNKNOWN_FUNCTION(GXGetTexObjHeight) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 8(r3);
-  rlwinm r3, r0, 0x16, 0x16, 0x1f;
-  addi r0, r3, 1;
-  clrlwi r3, r0, 0x10;
-  blr;
-  // clang-format on
+// These SDK entry points are retained in the retail binary for the product.sel export symbol table.
+#pragma push
+#pragma force_active on
+GXTexWrapMode GXGetTexObjWrapS(const GXTexObj* to) {
+    GX_SETUP_TEXOBJ(t, to)
+    return (GXTexWrapMode)TX_SETMODE0_GET_WRAP_S(t->mode0);
 }
 
-// Symbol: GXGetTexObjFmt
-// PAL: 0x80170c90..0x80170c98
-MARK_BINARY_BLOB(GXGetTexObjFmt, 0x80170c90, 0x80170c98);
-asm UNKNOWN_FUNCTION(GXGetTexObjFmt) {
-  // clang-format off
-  nofralloc;
-  lwz r3, 0x14(r3);
-  blr;
-  // clang-format on
+GXTexWrapMode GXGetTexObjWrapT(const GXTexObj* to) {
+    GX_SETUP_TEXOBJ(t, to)
+    return (GXTexWrapMode)TX_SETMODE0_GET_WRAP_T(t->mode0);
+}
+#pragma pop
+
+GXBool GXGetTexObjMipMap(const GXTexObj* to) {
+    GX_SETUP_TEXOBJ(t, to)
+    return (GXBool)((t->flags & 1) == 1);
 }
 
-// Symbol: GXGetTexObjWrapS
-// PAL: 0x80170c98..0x80170ca4
-MARK_BINARY_BLOB(GXGetTexObjWrapS, 0x80170c98, 0x80170ca4);
-asm UNKNOWN_FUNCTION(GXGetTexObjWrapS) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 0(r3);
-  clrlwi r3, r0, 0x1e;
-  blr;
-  // clang-format on
+void GXGetTexObjLODAll(const GXTexObj* tex_obj, GXTexFilter* min_filt, GXTexFilter* mag_filt, f32* min_lod, f32* max_lod, f32* lod_bias,
+                       GXBool* bias_clamp, GXBool* do_edge_lod, GXAnisotropy* max_aniso) {
+    s16 tmp;
+    GX_SETUP_TEXOBJ(t, tex_obj)
+
+    *min_filt = (GXTexFilter)HW2GXFiltConv[TX_SETMODE0_GET_MIN_FILTER(t->mode0)];
+    *mag_filt = (GXTexFilter)TX_SETMODE0_GET_MAG_FILTER(t->mode0);
+    *min_lod = TX_SETMODE1_GET_MINLOD(t->mode1) / 16.0f;
+    *max_lod = TX_SETMODE1_GET_MAXLOD(t->mode1) / 16.0f;
+    tmp = (s16)TX_SETMODE0_GET_LODBIAS(t->mode0);
+    *lod_bias = ((f32)((s8)tmp) / 32.0f);
+    *bias_clamp = (GXBool)TX_SETMODE0_GET_LODCLAMP(t->mode0);
+    *do_edge_lod = (GXBool)!TX_SETMODE0_GET_DIAGLOD_ENABLE(t->mode0);
+    *max_aniso = (GXAnisotropy)TX_SETMODE0_GET_MAXANISO(t->mode0);
 }
 
-// Symbol: GXGetTexObjWrapT
-// PAL: 0x80170ca4..0x80170cb0
-MARK_BINARY_BLOB(GXGetTexObjWrapT, 0x80170ca4, 0x80170cb0);
-asm UNKNOWN_FUNCTION(GXGetTexObjWrapT) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 0(r3);
-  rlwinm r3, r0, 0x1e, 0x1e, 0x1f;
-  blr;
-  // clang-format on
+
+GXTexFilter GXGetTexObjMinFilt(const GXTexObj* tex_obj) {
+    GX_SETUP_TEXOBJ(t, tex_obj)
+    return (GXTexFilter)HW2GXFiltConv[TX_SETMODE0_GET_MIN_FILTER(t->mode0)];
 }
 
-// Symbol: GXGetTexObjMipMap
-// PAL: 0x80170cb0..0x80170cbc
-MARK_BINARY_BLOB(GXGetTexObjMipMap, 0x80170cb0, 0x80170cbc);
-asm UNKNOWN_FUNCTION(GXGetTexObjMipMap) {
-  // clang-format off
-  nofralloc;
-  lbz r0, 0x1f(r3);
-  clrlwi r3, r0, 0x1f;
-  blr;
-  // clang-format on
+GXTexFilter GXGetTexObjMagFilt(const GXTexObj* tex_obj) {
+    GX_SETUP_TEXOBJ(t, tex_obj)
+    return (GXTexFilter)TX_SETMODE0_GET_MAG_FILTER(t->mode0);
 }
 
-// Symbol: GXGetTexObjLODAll
-// PAL: 0x80170cbc..0x80170da0
-MARK_BINARY_BLOB(GXGetTexObjLODAll, 0x80170cbc, 0x80170da0);
-asm UNKNOWN_FUNCTION(GXGetTexObjLODAll) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x30(r1);
-  lwz r0, 4(r3);
-  stw r31, 0x2c(r1);
-  lis r31, 0x4330;
-  clrlwi r11, r0, 0x18;
-  lfd f5, unk_80388740;
-  stw r30, 0x28(r1);
-  lfs f3, unk_80388760;
-  stw r29, 0x24(r1);
-  addi r29, r13, -29304;
-  lfd f2, unk_80388768;
-  stw r28, 0x20(r1);
-  lwz r28, 0(r3);
-  rlwinm r3, r0, 0x18, 0x18, 0x1f;
-  stw r11, 0xc(r1);
-  rlwinm r0, r28, 0x17, 0x18, 0x1f;
-  rlwinm r11, r28, 0x1b, 0x1d, 0x1f;
-  stw r31, 8(r1);
-  extsh r0, r0;
-  extsb r0, r0;
-  lbzx r29, r29, r11;
-  xoris r12, r0, 0x8000;
-  lfd f0, 8(r1);
-  stw r3, 0x14(r1);
-  rlwinm r0, r28, 0x18, 0x1f, 0x1f;
-  fsubs f1, f0, f5;
-  cntlzw r0, r0;
-  stw r31, 0x10(r1);
-  rlwinm r30, r28, 0x1c, 0x1f, 0x1f;
-  rlwinm r3, r0, 0x1b, 0x18, 0x1f;
-  rlwinm r11, r28, 0xb, 0x1f, 0x1f;
-  stw r29, 0(r4);
-  fmuls f4, f1, f3;
-  lfd f0, 0x10(r1);
-  rlwinm r0, r28, 0xd, 0x1e, 0x1f;
-  stw r30, 0(r5);
-  fsubs f1, f0, f5;
-  lfs f0, unk_80388764;
-  stw r12, 0x1c(r1);
-  lwz r4, 0x38(r1);
-  stw r31, 0x18(r1);
-  fmuls f3, f1, f3;
-  lfd f1, 0x18(r1);
-  stfs f4, 0(r6);
-  fsubs f1, f1, f2;
-  stfs f3, 0(r7);
-  fmuls f0, f1, f0;
-  stfs f0, 0(r8);
-  stb r11, 0(r9);
-  stb r3, 0(r10);
-  stw r0, 0(r4);
-  lwz r31, 0x2c(r1);
-  lwz r30, 0x28(r1);
-  lwz r29, 0x24(r1);
-  lwz r28, 0x20(r1);
-  addi r1, r1, 0x30;
-  blr;
-  // clang-format on
+u32 GXGetTexObjTlut(const GXTexObj* tex_obj) {
+    GX_SETUP_TEXOBJ(t, tex_obj)
+    return t->tlutName;
 }
 
-// Symbol: GXGetTexObjMinFilt
-// PAL: 0x80170da0..0x80170db4
-MARK_BINARY_BLOB(GXGetTexObjMinFilt, 0x80170da0, 0x80170db4);
-asm UNKNOWN_FUNCTION(GXGetTexObjMinFilt) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 0(r3);
-  addi r3, r13, -29304;
-  rlwinm r0, r0, 0x1b, 0x1d, 0x1f;
-  lbzx r3, r3, r0;
-  blr;
-  // clang-format on
+void GXLoadTexObjPreLoaded(const GXTexObj* obj, const GXTexRegion* region, GXTexMapID id) {
+    GXTlutRegionInt* tlr;
+    u32 m0, m1, img0, img1, img2, img3;
+    GX_SETUP_ALL_TEXOBJS(t, obj, r, region)
+
+    m0 = t->mode0;
+    m1 = t->mode1;
+    img0 = t->image0;
+    img1 = r->image1;
+    img2 = r->image2;
+    img3 = t->image3;
+
+    SC_TX_SETMODE0_SET_RID(t->mode0, GXTexMode0Ids[id]);
+    SC_TX_SETMODE1_SET_RID(t->mode1, GXTexMode1Ids[id]);
+    SC_TX_SETIMAGE0_SET_RID(t->image0, GXTexImage0Ids[id]);
+    SC_TX_SETIMAGE1_SET_RID(r->image1, GXTexImage1Ids[id]);
+    SC_TX_SETIMAGE2_SET_RID(r->image2, GXTexImage2Ids[id]);
+    SC_TX_SETIMAGE3_SET_RID(t->image3, GXTexImage3Ids[id]);
+    GX_WRITE_RA_REG(t->mode0);
+    GX_WRITE_RA_REG(t->mode1);
+    GX_WRITE_RA_REG(t->image0);
+    GX_WRITE_RA_REG(r->image1);
+    GX_WRITE_RA_REG(r->image2);
+    GX_WRITE_RA_REG(t->image3);
+
+    if (!(t->flags & 2)) {
+        tlr = (GXTlutRegionInt*)(gx->tlutRegionCallback)(t->tlutName);
+
+        SC_TX_SETTLUT_SET_RID(tlr->tlutObj.tlut, GXTexTlutIds[id]);
+        GX_WRITE_RA_REG(tlr->tlutObj.tlut);
+    }
+
+    gx->tImage0[id] = t->image0;
+    gx->tMode0[id] = t->mode0;
+    gx->dirtyState |= 1;
+    BP_SENT();
 }
 
-// Symbol: GXGetTexObjMagFilt
-// PAL: 0x80170db4..0x80170dc0
-MARK_BINARY_BLOB(GXGetTexObjMagFilt, 0x80170db4, 0x80170dc0);
-asm UNKNOWN_FUNCTION(GXGetTexObjMagFilt) {
-  // clang-format off
-  nofralloc;
-  lwz r0, 0(r3);
-  rlwinm r3, r0, 0x1c, 0x1f, 0x1f;
-  blr;
-  // clang-format on
+void GXLoadTexObj(const GXTexObj* obj, GXTexMapID id) {
+    GXTexRegion* r;
+    r = (gx->texRegionCallback)(obj, id);
+    GXLoadTexObjPreLoaded(obj, r, id);
 }
 
-// Symbol: GXGetTexObjTlut
-// PAL: 0x80170dc0..0x80170dc8
-MARK_BINARY_BLOB(GXGetTexObjTlut, 0x80170dc0, 0x80170dc8);
-asm UNKNOWN_FUNCTION(GXGetTexObjTlut) {
-  // clang-format off
-  nofralloc;
-  lwz r3, 0x18(r3);
-  blr;
-  // clang-format on
+void GXInitTlutObj(GXTlutObj* tlut_obj, void* lut, GXTlutFmt fmt, u16 n_entries) {
+    GX_SETUP_TLUTOBJ(t, tlut_obj);
+    t->tlut = 0;
+    SC_TX_SETTLUT_SET_FORMAT(t->tlut, fmt);
+    SC_TX_LOADTLUT0_SET_TLUT_BASE(t->loadTlut0, (GX_PHY_ADDR(lut) >> 5));
+    SC_TX_LOADTLUT0_SET_RID(t->loadTlut0, 0x64);
+    t->numEntries = n_entries;
 }
 
-// Symbol: GXLoadTexObjPreLoaded
-// PAL: 0x80170dc8..0x80170f2c
-MARK_BINARY_BLOB(GXLoadTexObjPreLoaded, 0x80170dc8, 0x80170f2c);
-asm UNKNOWN_FUNCTION(GXLoadTexObjPreLoaded) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  addi r11, r13, -29368;
-  addi r10, r13, -29360;
-  stw r0, 0x24(r1);
-  addi r9, r13, -29352;
-  lwz r12, 0(r3);
-  addi r8, r13, -29344;
-  stw r31, 0x1c(r1);
-  addi r7, r13, -29336;
-  addi r6, r13, -29328;
-  mr r31, r5;
-  stw r30, 0x18(r1);
-  mr r30, r3;
-  stw r29, 0x14(r1);
-  lis r29, 0xcc01;
-  stw r28, 0x10(r1);
-  li r28, 0x61;
-  lbzx r0, r11, r5;
-  lwz r11, 4(r3);
-  rlwimi r12, r0, 0x18, 0, 7;
-  lbzx r0, r10, r5;
-  lbzx r10, r9, r5;
-  rlwimi r11, r0, 0x18, 0, 7;
-  lbzx r0, r7, r5;
-  lbzx r8, r8, r5;
-  lbzx r5, r6, r5;
-  lwz r9, 8(r3);
-  rlwimi r9, r10, 0x18, 0, 7;
-  stb r28, -0x8000(r29);
-  lwz r7, 0(r4);
-  rlwimi r7, r8, 0x18, 0, 7;
-  stw r12, -0x8000(r29);
-  lwz r6, 4(r4);
-  rlwimi r6, r0, 0x18, 0, 7;
-  stb r28, -0x8000(r29);
-  lbz r0, 0x1f(r3);
-  stw r11, -0x8000(r29);
-  rlwinm. r0, r0, 0, 0x1e, 0x1e;
-  lwz r0, 0xc(r3);
-  stb r28, -0x8000(r29);
-  rlwimi r0, r5, 0x18, 0, 7;
-  stw r9, -0x8000(r29);
-  stb r28, -0x8000(r29);
-  stw r7, -0x8000(r29);
-  stb r28, -0x8000(r29);
-  stw r6, -0x8000(r29);
-  stb r28, -0x8000(r29);
-  stw r12, 0(r3);
-  stw r11, 4(r3);
-  stw r9, 8(r3);
-  stw r7, 0(r4);
-  stw r6, 4(r4);
-  stw r0, 0xc(r3);
-  stw r0, -0x8000(r29);
-  bne lbl_80170edc;
-  lwz r4, gx;
-  lwz r3, 0x18(r3);
-  lwz r12, 0x51c(r4);
-  mtctr r12;
-  bctrl;
-  addi r4, r13, -29320;
-  lwz r0, 4(r3);
-  lbzx r4, r4, r31;
-  rlwimi r0, r4, 0x18, 0, 7;
-  stw r0, 4(r3);
-  stb r28, -0x8000(r29);
-  lwz r0, 4(r3);
-  stw r0, -0x8000(r29);
-lbl_80170edc:
-  lwz r6, gx;
-  slwi r3, r31, 2;
-  lwz r5, 8(r30);
-  li r0, 0;
-  add r4, r6, r3;
-  lwz r3, 0(r30);
-  stw r5, 0x564(r4);
-  stw r3, 0x584(r4);
-  lwz r3, 0x5fc(r6);
-  ori r3, r3, 1;
-  stw r3, 0x5fc(r6);
-  sth r0, 2(r6);
-  lwz r31, 0x1c(r1);
-  lwz r30, 0x18(r1);
-  lwz r29, 0x14(r1);
-  lwz r28, 0x10(r1);
-  lwz r0, 0x24(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+void GXLoadTlut(const GXTlutObj* tlut_obj, u32 tlut_name) {
+    GXTlutRegionInt* r;
+    u32 tlut_offset;
+    GX_SETUP_TLUTOBJ(t, tlut_obj);
+
+    r = (GXTlutRegionInt*)(gx->tlutRegionCallback)(tlut_name);
+
+    __GX_FLUSH_TEX_STATE();
+
+    GX_WRITE_RA_REG(t->loadTlut0);
+    GX_WRITE_RA_REG(r->loadTlut1);
+
+    __GX_FLUSH_TEX_STATE();
+
+    tlut_offset = TX_LOADTLUT1_GET_TMEM_OFFSET(r->loadTlut1);
+    SC_TX_SETTLUT_SET_TMEM_OFFSET(t->tlut, tlut_offset);
+    r->tlutObj = *t;
 }
 
-// Symbol: GXLoadTexObj
-// PAL: 0x80170f2c..0x80170f80
-MARK_BINARY_BLOB(GXLoadTexObj, 0x80170f2c, 0x80170f80);
-asm void GXLoadTexObj(GXTexObj*, int texMapID) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  mflr r0;
-  lwz r5, gx;
-  stw r0, 0x14(r1);
-  stw r31, 0xc(r1);
-  mr r31, r4;
-  stw r30, 8(r1);
-  mr r30, r3;
-  lwz r12, 0x518(r5);
-  mtctr r12;
-  bctrl;
-  mr r4, r3;
-  mr r3, r30;
-  mr r5, r31;
-  bl GXLoadTexObjPreLoaded;
-  lwz r0, 0x14(r1);
-  lwz r31, 0xc(r1);
-  lwz r30, 8(r1);
-  mtlr r0;
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+void GXInitTexCacheRegion(GXTexRegion* region, GXBool is_32b_mipmap, u32 tmem_even, GXTexCacheSize size_even, u32 tmem_odd, GXTexCacheSize size_odd) {
+    u32 WidthExp2;
+    GX_SETUP_TREGOBJ(t, region)
+
+    switch (size_even) {
+    case GX_TEXCACHE_32K:
+        WidthExp2 = 3;
+        break;
+    case GX_TEXCACHE_128K:
+        WidthExp2 = 4;
+        break;
+    case GX_TEXCACHE_512K:
+        WidthExp2 = 5;
+        break;
+    default:
+
+        break;
+    }
+
+    t->image1 = 0;
+    SC_TX_SETIMAGE1_SET_TMEM_OFFSET(t->image1, ((u32)tmem_even >> 5));
+    SC_TX_SETIMAGE1_SET_CACHE_WIDTH(t->image1, WidthExp2);
+    SC_TX_SETIMAGE1_SET_CACHE_HEIGHT(t->image1, WidthExp2);
+    SC_TX_SETIMAGE1_SET_IMAGE_TYPE(t->image1, 0);
+
+    switch (size_odd) {
+    case GX_TEXCACHE_32K:
+        WidthExp2 = 3;
+        break;
+    case GX_TEXCACHE_128K:
+        WidthExp2 = 4;
+        break;
+    case GX_TEXCACHE_512K:
+        WidthExp2 = 5;
+        break;
+    case GX_TEXCACHE_NONE:
+        WidthExp2 = 0;
+        break;
+    default:
+        break;
+    }
+
+    t->image2 = 0;
+    SC_TX_SETIMAGE2_SET_TMEM_OFFSET(t->image2, ((u32)tmem_odd >> 5));
+    SC_TX_SETIMAGE2_SET_CACHE_WIDTH(t->image2, WidthExp2);
+    SC_TX_SETIMAGE2_SET_CACHE_HEIGHT(t->image2, WidthExp2);
+
+    t->is32bMipmap = (u8)is_32b_mipmap;
+    t->isCached = GX_TRUE;
 }
 
-// Symbol: GXInitTlutObj
-// PAL: 0x80170f80..0x80170fa8
-MARK_BINARY_BLOB(GXInitTlutObj, 0x80170f80, 0x80170fa8);
-asm UNKNOWN_FUNCTION(GXInitTlutObj) {
-  // clang-format off
-  nofralloc;
-  lwz r7, 4(r3);
-  li r0, 0x64;
-  rlwimi r7, r4, 0x1b, 8, 0x1f;
-  li r4, 0;
-  rlwimi r4, r5, 0xa, 0x14, 0x15;
-  sth r6, 8(r3);
-  rlwimi r7, r0, 0x18, 0, 7;
-  stw r4, 0(r3);
-  stw r7, 4(r3);
-  blr;
-  // clang-format on
+void GXInitTexPreLoadRegion(GXTexRegion* region, u32 tmem_even, u32 size_even, u32 tmem_odd, u32 size_odd) {
+    GX_SETUP_TREGOBJ(t, region)
+
+    t->image1 = 0;
+    SC_TX_SETIMAGE1_SET_TMEM_OFFSET(t->image1, ((u32)tmem_even >> 5));
+    SC_TX_SETIMAGE1_SET_CACHE_WIDTH(t->image1, 0);
+    SC_TX_SETIMAGE1_SET_CACHE_HEIGHT(t->image1, 0);
+    SC_TX_SETIMAGE1_SET_IMAGE_TYPE(t->image1, 1);
+
+    t->image2 = 0;
+    SC_TX_SETIMAGE2_SET_TMEM_OFFSET(t->image2, ((u32)tmem_odd >> 5));
+    SC_TX_SETIMAGE2_SET_CACHE_WIDTH(t->image2, 0);
+    SC_TX_SETIMAGE2_SET_CACHE_HEIGHT(t->image2, 0);
+
+    t->is32bMipmap = 0;
+    t->isCached = GX_FALSE;
+    t->sizeEven = (u16)(size_even >> 5);
+    t->sizeOdd = (u16)(size_odd >> 5);
 }
 
-// Symbol: GXLoadTlut
-// PAL: 0x80170fa8..0x8017103c
-MARK_BINARY_BLOB(GXLoadTlut, 0x80170fa8, 0x8017103c);
-asm UNKNOWN_FUNCTION(GXLoadTlut) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  mflr r0;
-  lwz r5, gx;
-  stw r0, 0x14(r1);
-  stw r31, 0xc(r1);
-  stw r30, 8(r1);
-  mr r30, r3;
-  mr r3, r4;
-  lwz r12, 0x51c(r5);
-  mtctr r12;
-  bctrl;
-  mr r31, r3;
-  bl __GXFlushTextureState;
-  lis r3, 0xcc01;
-  li r4, 0x61;
-  stb r4, -0x8000(r3);
-  lwz r0, 4(r30);
-  stw r0, -0x8000(r3);
-  stb r4, -0x8000(r3);
-  lwz r0, 0(r31);
-  stw r0, -0x8000(r3);
-  bl __GXFlushTextureState;
-  lwz r0, 0(r31);
-  lwz r4, 0(r30);
-  rlwimi r4, r0, 0, 0x16, 0x1f;
-  lwz r3, 4(r30);
-  stw r4, 4(r31);
-  lwz r0, 8(r30);
-  stw r3, 8(r31);
-  stw r0, 0xc(r31);
-  stw r4, 0(r30);
-  lwz r31, 0xc(r1);
-  lwz r30, 8(r1);
-  lwz r0, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+void GXInitTlutRegion(GXTlutRegion* region, u32 tmem_addr, GXTlutSize tlut_size) {
+    GX_SETUP_TLUTREGOBJ(t, region)
+
+    t->loadTlut1 = 0;
+    tmem_addr -= 0x80000;
+    SC_TX_LOADTLUT1_SET_TMEM_OFFSET(t->loadTlut1, (tmem_addr >> 9));
+    SC_TX_LOADTLUT1_SET_COUNT(t->loadTlut1, tlut_size);
+    SC_TX_LOADTLUT1_SET_RID(t->loadTlut1, 0x65);
 }
 
-// Symbol: GXInitTexCacheRegion
-// PAL: 0x8017103c..0x801710f0
-MARK_BINARY_BLOB(GXInitTexCacheRegion, 0x8017103c, 0x801710f0);
-asm UNKNOWN_FUNCTION(GXInitTexCacheRegion) {
-  // clang-format off
-  nofralloc;
-  cmpwi r6, 1;
-  beq lbl_80171068;
-  bge lbl_80171054;
-  cmpwi r6, 0;
-  bge lbl_80171060;
-  b lbl_80171074;
-lbl_80171054:
-  cmpwi r6, 3;
-  bge lbl_80171074;
-  b lbl_80171070;
-lbl_80171060:
-  li r6, 3;
-  b lbl_80171074;
-lbl_80171068:
-  li r6, 4;
-  b lbl_80171074;
-lbl_80171070:
-  li r6, 5;
-lbl_80171074:
-  li r0, 0;
-  cmpwi r8, 2;
-  rlwimi r0, r5, 0x1b, 0x11, 0x1f;
-  rlwimi r0, r6, 0xf, 0xe, 0x10;
-  rlwimi r0, r6, 0x12, 0xb, 0xd;
-  stw r0, 0(r3);
-  beq lbl_801710c0;
-  bge lbl_801710a4;
-  cmpwi r8, 0;
-  beq lbl_801710b0;
-  bge lbl_801710b8;
-  b lbl_801710cc;
-lbl_801710a4:
-  cmpwi r8, 4;
-  bge lbl_801710cc;
-  b lbl_801710c8;
-lbl_801710b0:
-  li r6, 3;
-  b lbl_801710cc;
-lbl_801710b8:
-  li r6, 4;
-  b lbl_801710cc;
-lbl_801710c0:
-  li r6, 5;
-  b lbl_801710cc;
-lbl_801710c8:
-  li r6, 0;
-lbl_801710cc:
-  li r5, 0;
-  li r0, 1;
-  rlwimi r5, r7, 0x1b, 0x11, 0x1f;
-  stb r4, 0xc(r3);
-  rlwimi r5, r6, 0xf, 0xe, 0x10;
-  rlwimi r5, r6, 0x12, 0xb, 0xd;
-  stb r0, 0xd(r3);
-  stw r5, 4(r3);
-  blr;
-  // clang-format on
+void GXInvalidateTexAll(void) {
+    u32 reg0, reg1;
+    reg0 = TX_INVALTAGS(0, 8, 0x66);
+    reg1 = TX_INVALTAGS(256, 8, 0x66);
+    __GX_FLUSH_TEX_STATE();
+    GX_WRITE_RA_REG(reg0);
+    GX_WRITE_RA_REG(reg1);
+    __GX_FLUSH_TEX_STATE();
 }
 
-// Symbol: GXInitTlutRegion
-// PAL: 0x801710f0..0x80171110
-MARK_BINARY_BLOB(GXInitTlutRegion, 0x801710f0, 0x80171110);
-asm UNKNOWN_FUNCTION(GXInitTlutRegion) {
-  // clang-format off
-  nofralloc;
-  addis r0, r4, 0xfff8;
-  li r4, 0;
-  rlwimi r4, r0, 0x17, 0x16, 0x1f;
-  li r0, 0x65;
-  rlwimi r4, r5, 0xa, 0xb, 0x15;
-  rlwimi r4, r0, 0x18, 0, 7;
-  stw r4, 0(r3);
-  blr;
-  // clang-format on
+GXTexRegionCallback GXSetTexRegionCallback(GXTexRegionCallback f) {
+    GXTexRegionCallback oldcb = gx->texRegionCallback;
+    gx->texRegionCallback = f;
+    return oldcb;
 }
 
-// Symbol: GXInvalidateTexAll
-// PAL: 0x80171110..0x80171158
-MARK_BINARY_BLOB(GXInvalidateTexAll, 0x80171110, 0x80171158);
-asm UNKNOWN_FUNCTION(GXInvalidateTexAll) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  mflr r0;
-  stw r0, 0x14(r1);
-  bl __GXFlushTextureState;
-  lis r4, 0xcc01;
-  li r5, 0x61;
-  lis r3, 0x6600;
-  stb r5, -0x8000(r4);
-  addi r0, r3, 0x1000;
-  stw r0, -0x8000(r4);
-  addi r0, r3, 0x1100;
-  stb r5, -0x8000(r4);
-  stw r0, -0x8000(r4);
-  bl __GXFlushTextureState;
-  lwz r0, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+GXTlutRegionCallback GXSetTlutRegionCallback(GXTlutRegionCallback f) {
+    GXTlutRegionCallback oldcb = gx->tlutRegionCallback;
+    gx->tlutRegionCallback = f;
+    return oldcb;
 }
 
-// Symbol: GXSetTexRegionCallback
-// PAL: 0x80171158..0x8017116c
-MARK_BINARY_BLOB(GXSetTexRegionCallback, 0x80171158, 0x8017116c);
-asm UNKNOWN_FUNCTION(GXSetTexRegionCallback) {
-  // clang-format off
-  nofralloc;
-  lwz r4, gx;
-  mr r0, r3;
-  lwz r3, 0x518(r4);
-  stw r0, 0x518(r4);
-  blr;
-  // clang-format on
+
+
+void GXSetTexCoordScaleManually(GXTexCoordID coord, GXBool enable, u16 ss, u16 ts) {
+    gx->tcsManEnab = gx->tcsManEnab & ~(1 << coord) | (enable << coord);
+
+    if (enable) {
+        SC_SU_TS0_SET_SSIZE(gx->suTs0[coord], (u16)(ss - 1));
+        SC_SU_TS1_SET_TSIZE(gx->suTs1[coord], (u16)(ts - 1));
+
+        GX_WRITE_RA_REG(gx->suTs0[coord]);
+        GX_WRITE_RA_REG(gx->suTs1[coord]);
+        BP_SENT();
+    }
 }
 
-// Symbol: GXSetTlutRegionCallback
-// PAL: 0x8017116c..0x80171180
-MARK_BINARY_BLOB(GXSetTlutRegionCallback, 0x8017116c, 0x80171180);
-asm UNKNOWN_FUNCTION(GXSetTlutRegionCallback) {
-  // clang-format off
-  nofralloc;
-  lwz r4, gx;
-  mr r0, r3;
-  lwz r3, 0x51c(r4);
-  stw r0, 0x51c(r4);
-  blr;
-  // clang-format on
+void GXSetTexCoordBias(GXTexCoordID coord, GXBool s_enable, GXBool t_enable) {
+    SC_SU_TS0_SET_BS(gx->suTs0[coord], s_enable);
+    FAST_FLAG_SET(gx->suTs1[coord], t_enable, 16, 1);
+    if (gx->tcsManEnab & (1 << coord)) {
+        GX_WRITE_RA_REG(gx->suTs0[coord]);
+        GX_WRITE_RA_REG(gx->suTs1[coord]);
+        BP_SENT();
+    }
 }
 
-// Symbol: GXSetTexCoordScaleManually
-// PAL: 0x80171180..0x801711fc
-MARK_BINARY_BLOB(GXSetTexCoordScaleManually, 0x80171180, 0x801711fc);
-asm UNKNOWN_FUNCTION(GXSetTexCoordScaleManually) {
-  // clang-format off
-  nofralloc;
-  lwz r9, gx;
-  li r0, 1;
-  slw r7, r0, r3;
-  cmpwi r4, 0;
-  lwz r8, 0x5e4(r9);
-  slw r0, r4, r3;
-  andc r4, r8, r7;
-  or r0, r4, r0;
-  stw r0, 0x5e4(r9);
-  beqlr;
-  slwi r0, r3, 2;
-  addi r3, r5, -1;
-  add r8, r9, r0;
-  addi r5, r6, -1;
-  lwz r0, 0x108(r8);
-  rlwimi r0, r3, 0, 0x10, 0x1f;
-  lis r4, 0xcc01;
-  li r7, 0x61;
-  stw r0, 0x108(r8);
-  li r0, 0;
-  lwz r3, 0x128(r8);
-  rlwimi r3, r5, 0, 0x10, 0x1f;
-  stw r3, 0x128(r8);
-  stb r7, -0x8000(r4);
-  lwz r3, 0x108(r8);
-  stw r3, -0x8000(r4);
-  stb r7, -0x8000(r4);
-  lwz r3, 0x128(r8);
-  stw r3, -0x8000(r4);
-  sth r0, 2(r9);
-  blr;
-  // clang-format on
+void __SetSURegs(u32 tmap, u32 tcoord) NO_INLINE {
+    u32 w, h;
+    GXBool s_bias, t_bias;
+
+    w = ((gx->tImage0[tmap] & 0x3FF));
+    h = ((gx->tImage0[tmap] & 0xFFC00) >> 10);
+    FAST_FLAG_SET(gx->suTs0[tcoord], w, 0, 16);
+    FAST_FLAG_SET(gx->suTs1[tcoord], h, 0, 16);
+
+    s_bias = ((gx->tMode0[tmap] & 0x3)) == GX_REPEAT;
+    t_bias = ((gx->tMode0[tmap] & 0xC) >> 2) == GX_REPEAT;
+    FAST_FLAG_SET(gx->suTs0[tcoord], s_bias, 16, 1);
+    FAST_FLAG_SET(gx->suTs1[tcoord], t_bias, 16, 1);
+
+    GX_WRITE_RA_REG(gx->suTs0[tcoord]);
+    GX_WRITE_RA_REG(gx->suTs1[tcoord]);
+    gx->bpSentNot = GX_FALSE;
 }
 
-// Symbol: GXSetTexCoordBias
-// PAL: 0x801711fc..0x80171260
-MARK_BINARY_BLOB(GXSetTexCoordBias, 0x801711fc, 0x80171260);
-asm UNKNOWN_FUNCTION(GXSetTexCoordBias) {
-  // clang-format off
-  nofralloc;
-  lwz r8, gx;
-  slwi r6, r3, 2;
-  li r0, 1;
-  add r7, r8, r6;
-  lwz r6, 0x108(r7);
-  rlwimi r6, r4, 0x10, 0xf, 0xf;
-  slw r0, r0, r3;
-  stw r6, 0x108(r7);
-  lwz r3, 0x128(r7);
-  rlwimi r3, r5, 0x10, 0xf, 0xf;
-  stw r3, 0x128(r7);
-  lwz r3, 0x5e4(r8);
-  and. r0, r3, r0;
-  beqlr;
-  lis r4, 0xcc01;
-  li r5, 0x61;
-  stb r5, -0x8000(r4);
-  li r0, 0;
-  lwz r3, 0x108(r7);
-  stw r3, -0x8000(r4);
-  stb r5, -0x8000(r4);
-  lwz r3, 0x128(r7);
-  stw r3, -0x8000(r4);
-  sth r0, 2(r8);
-  blr;
-  // clang-format on
+void __GXSetSUTexRegs(void) {
+    u32 nStages, nIndStages, i, map, tmap, coord;
+    u32* ptref;
+
+    if (gx->tcsManEnab == 0xFF) {
+        return;
+    }
+
+    nStages = ((gx->genMode & 0x3C00) >> 10) + 1;
+    nIndStages = ((gx->genMode & 0x70000) >> 16);
+
+    for (i = 0; i < nIndStages; i++) {
+        switch (i + GX_INDTEXSTAGE0) {
+        case GX_INDTEXSTAGE0:
+            tmap = (gx->iref) & 0x7;
+            coord = ((gx->iref & 0x38) >> 3);
+            break;
+        case GX_INDTEXSTAGE1:
+            tmap = ((gx->iref & 0x1C0) >> 6);
+            coord = ((gx->iref & 0xE00) >> 9);
+            break;
+        case GX_INDTEXSTAGE2:
+            tmap = ((gx->iref & 0x7000) >> 12);
+            coord = ((gx->iref & 0x38000) >> 15);
+            break;
+        case GX_INDTEXSTAGE3:
+            tmap = ((gx->iref & 0x1C0000) >> 18);
+            coord = ((gx->iref & 0xE00000) >> 21);
+            break;
+        }
+
+        if (!(gx->tcsManEnab & (1 << coord))) {
+            __SetSURegs(tmap, coord);
+        }
+    }
+
+    for (i = 0; i < nStages; i++) {
+        ptref = &gx->tref[i / 2];
+        map = gx->texmapId[i];
+        tmap = map & ~256;
+
+        if (i & 1) {
+            coord = ((*ptref & 0x38000) >> 15);
+        } else {
+            coord = ((*ptref & 0x38) >> 3);
+        }
+
+        if ((tmap != GX_TEXMAP_NULL) && !(gx->tcsManEnab & (1 << coord)) && (gx->tevTcEnab & (1 << i))) {
+            __SetSURegs(tmap, coord);
+        }
+    }
 }
 
-// Symbol: __SetSURegs
-// PAL: 0x80171260..0x801712f0
-MARK_BINARY_BLOB(__SetSURegs, 0x80171260, 0x801712f0);
-asm UNKNOWN_FUNCTION(__SetSURegs) {
-  // clang-format off
-  nofralloc;
-  lwz r11, gx;
-  slwi r6, r4, 2;
-  slwi r0, r3, 2;
-  lis r5, 0xcc01;
-  add r10, r11, r0;
-  add r9, r11, r6;
-  lwz r3, 0x564(r10);
-  li r4, 0x61;
-  lwz r8, 0x108(r9);
-  li r0, 0;
-  clrlwi r6, r3, 0x16;
-  rlwinm r3, r3, 0x16, 0x16, 0x1f;
-  rlwimi r8, r6, 0, 0x10, 0x1f;
-  stw r8, 0x108(r9);
-  lwz r7, 0x128(r9);
-  rlwimi r7, r3, 0, 0x10, 0x1f;
-  stw r7, 0x128(r9);
-  lwz r3, 0x584(r10);
-  clrlwi r6, r3, 0x1e;
-  rlwinm r3, r3, 0x1e, 0x1e, 0x1f;
-  addi r6, r6, -1;
-  cntlzw r6, r6;
-  addi r3, r3, -1;
-  rlwimi r8, r6, 0xb, 0xf, 0xf;
-  cntlzw r3, r3;
-  stw r8, 0x108(r9);
-  rlwimi r7, r3, 0xb, 0xf, 0xf;
-  stw r7, 0x128(r9);
-  stb r4, -0x8000(r5);
-  lwz r3, 0x108(r9);
-  stw r3, -0x8000(r5);
-  stb r4, -0x8000(r5);
-  lwz r3, 0x128(r9);
-  stw r3, -0x8000(r5);
-  sth r0, 2(r11);
-  blr;
-  // clang-format on
-}
+void __GXSetTmemConfig(u32 config) {
+    switch (config) {
+    case 2:
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x00000 >> 5, 3, 3, 0, TX_SETIMAGE1_I0_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x80000 >> 5, 3, 3, TX_SETIMAGE2_I0_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x10000 >> 5, 3, 3, 0, TX_SETIMAGE1_I1_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x90000 >> 5, 3, 3, TX_SETIMAGE2_I1_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x20000 >> 5, 3, 3, 0, TX_SETIMAGE1_I2_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xA0000 >> 5, 3, 3, TX_SETIMAGE2_I2_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x30000 >> 5, 3, 3, 0, TX_SETIMAGE1_I3_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xB0000 >> 5, 3, 3, TX_SETIMAGE2_I3_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x40000 >> 5, 3, 3, 0, TX_SETIMAGE1_I4_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x88000 >> 5, 3, 3, TX_SETIMAGE2_I4_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x50000 >> 5, 3, 3, 0, TX_SETIMAGE1_I5_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x98000 >> 5, 3, 3, TX_SETIMAGE2_I5_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x60000 >> 5, 3, 3, 0, TX_SETIMAGE1_I6_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xA8000 >> 5, 3, 3, TX_SETIMAGE2_I6_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x70000 >> 5, 3, 3, 0, TX_SETIMAGE1_I7_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xB8000 >> 5, 3, 3, TX_SETIMAGE2_I7_ID));
+        break;
+    case 1:
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x00000 >> 5, 3, 3, 0, TX_SETIMAGE1_I0_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x80000 >> 5, 3, 3, TX_SETIMAGE2_I0_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x10000 >> 5, 3, 3, 0, TX_SETIMAGE1_I1_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x90000 >> 5, 3, 3, TX_SETIMAGE2_I1_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x20000 >> 5, 3, 3, 0, TX_SETIMAGE1_I2_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xa0000 >> 5, 3, 3, TX_SETIMAGE2_I2_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x30000 >> 5, 3, 3, 0, TX_SETIMAGE1_I3_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xb0000 >> 5, 3, 3, TX_SETIMAGE2_I3_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x40000 >> 5, 3, 3, 0, TX_SETIMAGE1_I4_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xc0000 >> 5, 3, 3, TX_SETIMAGE2_I4_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x50000 >> 5, 3, 3, 0, TX_SETIMAGE1_I5_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xd0000 >> 5, 3, 3, TX_SETIMAGE2_I5_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x60000 >> 5, 3, 3, 0, TX_SETIMAGE1_I6_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xe0000 >> 5, 3, 3, TX_SETIMAGE2_I6_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x70000 >> 5, 3, 3, 0, TX_SETIMAGE1_I7_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xf0000 >> 5, 3, 3, TX_SETIMAGE2_I7_ID));
+        break;
 
-// Symbol: __GXSetSUTexRegs
-// PAL: 0x801712f0..0x80171458
-MARK_BINARY_BLOB(__GXSetSUTexRegs, 0x801712f0, 0x80171458);
-asm UNKNOWN_FUNCTION(__GXSetSUTexRegs) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x30(r1);
-  mflr r0;
-  stw r0, 0x34(r1);
-  addi r11, r1, 0x30;
-  bl _savegpr_23;
-  lwz r29, gx;
-  lwz r0, 0x5e4(r29);
-  cmplwi r0, 0xff;
-  beq lbl_80171440;
-  lwz r0, 0x254(r29);
-  li r28, 0;
-  li r23, 1;
-  rlwinm r3, r0, 0x16, 0x1c, 0x1f;
-  rlwinm r27, r0, 0x10, 0x1d, 0x1f;
-  addi r26, r3, 1;
-  b lbl_801713b4;
-lbl_80171330:
-  cmpwi r28, 2;
-  beq lbl_80171378;
-  bge lbl_8017134c;
-  cmpwi r28, 0;
-  beq lbl_80171358;
-  bge lbl_80171368;
-  b lbl_80171394;
-lbl_8017134c:
-  cmpwi r28, 4;
-  bge lbl_80171394;
-  b lbl_80171388;
-lbl_80171358:
-  lwz r0, 0x170(r29);
-  clrlwi r25, r0, 0x1d;
-  rlwinm r24, r0, 0x1d, 0x1d, 0x1f;
-  b lbl_80171394;
-lbl_80171368:
-  lwz r0, 0x170(r29);
-  rlwinm r25, r0, 0x1a, 0x1d, 0x1f;
-  rlwinm r24, r0, 0x17, 0x1d, 0x1f;
-  b lbl_80171394;
-lbl_80171378:
-  lwz r0, 0x170(r29);
-  rlwinm r25, r0, 0x14, 0x1d, 0x1f;
-  rlwinm r24, r0, 0x11, 0x1d, 0x1f;
-  b lbl_80171394;
-lbl_80171388:
-  lwz r0, 0x170(r29);
-  rlwinm r25, r0, 0xe, 0x1d, 0x1f;
-  rlwinm r24, r0, 0xb, 0x1d, 0x1f;
-lbl_80171394:
-  lwz r3, 0x5e4(r29);
-  slw r0, r23, r24;
-  and. r0, r3, r0;
-  bne lbl_801713b0;
-  mr r3, r25;
-  mr r4, r24;
-  bl __SetSURegs;
-lbl_801713b0:
-  addi r28, r28, 1;
-lbl_801713b4:
-  cmplw r28, r27;
-  blt lbl_80171330;
-  lwz r28, gx;
-  li r27, 0;
-  li r23, 1;
-  mr r31, r28;
-  addi r30, r28, 0x150;
-  b lbl_80171438;
-lbl_801713d4:
-  clrlwi. r0, r27, 0x1f;
-  lwz r0, 0x5a4(r31);
-  rlwinm r3, r27, 1, 0, 0x1d;
-  rlwinm r25, r0, 0, 0x18, 0x16;
-  beq lbl_801713f4;
-  lwzx r0, r30, r3;
-  rlwinm r24, r0, 0x11, 0x1d, 0x1f;
-  b lbl_801713fc;
-lbl_801713f4:
-  lwzx r0, r30, r3;
-  rlwinm r24, r0, 0x1d, 0x1d, 0x1f;
-lbl_801713fc:
-  cmplwi r25, 0xff;
-  beq lbl_80171430;
-  lwz r3, 0x5e4(r29);
-  slw r0, r23, r24;
-  and. r0, r3, r0;
-  bne lbl_80171430;
-  lwz r3, 0x5e8(r28);
-  slw r0, r23, r27;
-  and. r0, r3, r0;
-  beq lbl_80171430;
-  mr r3, r25;
-  mr r4, r24;
-  bl __SetSURegs;
-lbl_80171430:
-  addi r31, r31, 4;
-  addi r27, r27, 1;
-lbl_80171438:
-  cmplw r27, r26;
-  blt lbl_801713d4;
-lbl_80171440:
-  addi r11, r1, 0x30;
-  bl _restgpr_23;
-  lwz r0, 0x34(r1);
-  mtlr r0;
-  addi r1, r1, 0x30;
-  blr;
-  // clang-format on
-}
-
-// Symbol: __GXSetTmemConfig
-// PAL: 0x80171458..0x801717ac
-MARK_BINARY_BLOB(__GXSetTmemConfig, 0x80171458, 0x801717ac);
-asm UNKNOWN_FUNCTION(__GXSetTmemConfig) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  cmpwi r3, 1;
-  stw r31, 0xc(r1);
-  stw r30, 8(r1);
-  beq lbl_80171588;
-  bge lbl_80171474;
-  b lbl_80171694;
-lbl_80171474:
-  cmpwi r3, 3;
-  bge lbl_80171694;
-  lis r3, 0xcc01;
-  li r0, 0x61;
-  lis r4, 0x8c0e;
-  stb r0, -0x8000(r3);
-  addi r4, r4, -32768;
-  lis r5, 0x900e;
-  stw r4, -0x8000(r3);
-  lis r4, 0x8d0e;
-  lis r31, 0x910e;
-  lis r30, 0x8e0e;
-  stb r0, -0x8000(r3);
-  addi r5, r5, -16384;
-  lis r12, 0x920e;
-  lis r11, 0x8f0e;
-  stw r5, -0x8000(r3);
-  lis r10, 0x930e;
-  lis r9, 0xac0e;
-  lis r8, 0xb00e;
-  stb r0, -0x8000(r3);
-  addi r4, r4, -30720;
-  lis r7, 0xad0e;
-  lis r6, 0xb10e;
-  stw r4, -0x8000(r3);
-  lis r5, 0xae0e;
-  lis r4, 0xb20e;
-  addi r31, r31, -14336;
-  stb r0, -0x8000(r3);
-  addi r30, r30, -28672;
-  addi r12, r12, -12288;
-  addi r11, r11, -26624;
-  stw r31, -0x8000(r3);
-  addi r10, r10, -10240;
-  addi r9, r9, -24576;
-  addi r8, r8, -15360;
-  stb r0, -0x8000(r3);
-  addi r7, r7, -22528;
-  addi r6, r6, -13312;
-  addi r5, r5, -20480;
-  stw r30, -0x8000(r3);
-  addi r4, r4, -11264;
-  stb r0, -0x8000(r3);
-  stw r12, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r11, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r10, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r9, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r8, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r7, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r6, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r5, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lis r5, 0xaf0e;
-  lis r4, 0xb30e;
-  addi r5, r5, -18432;
-  stw r5, -0x8000(r3);
-  addi r4, r4, -9216;
-  stb r0, -0x8000(r3);
-  stw r4, -0x8000(r3);
-  b lbl_8017179c;
-lbl_80171588:
-  lis r3, 0xcc01;
-  li r0, 0x61;
-  lis r4, 0x8c0e;
-  stb r0, -0x8000(r3);
-  addi r4, r4, -32768;
-  lis r5, 0x900e;
-  stw r4, -0x8000(r3);
-  lis r4, 0x8d0e;
-  lis r31, 0x910e;
-  lis r30, 0x8e0e;
-  stb r0, -0x8000(r3);
-  addi r5, r5, -16384;
-  lis r12, 0x920e;
-  lis r11, 0x8f0e;
-  stw r5, -0x8000(r3);
-  lis r10, 0x930e;
-  lis r9, 0xac0e;
-  lis r8, 0xb00e;
-  stb r0, -0x8000(r3);
-  addi r4, r4, -30720;
-  lis r7, 0xad0e;
-  lis r6, 0xb10e;
-  stw r4, -0x8000(r3);
-  lis r5, 0xae0e;
-  lis r4, 0xb20e;
-  addi r31, r31, -14336;
-  stb r0, -0x8000(r3);
-  addi r30, r30, -28672;
-  addi r12, r12, -12288;
-  addi r11, r11, -26624;
-  stw r31, -0x8000(r3);
-  addi r10, r10, -10240;
-  addi r9, r9, -24576;
-  addi r8, r8, -8192;
-  stb r0, -0x8000(r3);
-  addi r7, r7, -22528;
-  addi r6, r6, -6144;
-  addi r5, r5, -20480;
-  stw r30, -0x8000(r3);
-  addi r4, r4, -4096;
-  stb r0, -0x8000(r3);
-  stw r12, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r11, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r10, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r9, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r8, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r7, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r6, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r5, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lis r5, 0xaf0e;
-  lis r4, 0xb30e;
-  addi r5, r5, -18432;
-  stw r5, -0x8000(r3);
-  addi r4, r4, -2048;
-  stb r0, -0x8000(r3);
-  stw r4, -0x8000(r3);
-  b lbl_8017179c;
-lbl_80171694:
-  lis r3, 0xcc01;
-  li r0, 0x61;
-  lis r4, 0x8c0e;
-  stb r0, -0x8000(r3);
-  addi r4, r4, -32768;
-  lis r5, 0x900e;
-  stw r4, -0x8000(r3);
-  lis r4, 0x8d0e;
-  lis r30, 0x910e;
-  lis r31, 0x8e0e;
-  stb r0, -0x8000(r3);
-  addi r5, r5, -16384;
-  lis r12, 0x920e;
-  lis r11, 0x8f0e;
-  stw r5, -0x8000(r3);
-  lis r10, 0x930e;
-  lis r9, 0xac0e;
-  lis r8, 0xb00e;
-  stb r0, -0x8000(r3);
-  addi r4, r4, -31744;
-  lis r7, 0xad0e;
-  lis r6, 0xb10e;
-  stw r4, -0x8000(r3);
-  lis r5, 0xae0e;
-  lis r4, 0xb20e;
-  addi r30, r30, -15360;
-  stb r0, -0x8000(r3);
-  addi r31, r31, -30720;
-  addi r12, r12, -14336;
-  addi r11, r11, -29696;
-  stw r30, -0x8000(r3);
-  addi r10, r10, -13312;
-  addi r9, r9, -28672;
-  addi r8, r8, -12288;
-  stb r0, -0x8000(r3);
-  addi r7, r7, -27648;
-  addi r6, r6, -11264;
-  addi r5, r5, -26624;
-  stw r31, -0x8000(r3);
-  addi r4, r4, -10240;
-  stb r0, -0x8000(r3);
-  stw r12, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r11, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r10, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r9, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r8, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r7, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r6, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r5, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  stw r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lis r5, 0xaf0e;
-  lis r4, 0xb30e;
-  addi r5, r5, -25600;
-  stw r5, -0x8000(r3);
-  addi r4, r4, -9216;
-  stb r0, -0x8000(r3);
-  stw r4, -0x8000(r3);
-lbl_8017179c:
-  lwz r31, 0xc(r1);
-  lwz r30, 8(r1);
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+    default:
+    case 0:
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x00000 >> 5, 3, 3, 0, TX_SETIMAGE1_I0_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x80000 >> 5, 3, 3, TX_SETIMAGE2_I0_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x08000 >> 5, 3, 3, 0, TX_SETIMAGE1_I1_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x88000 >> 5, 3, 3, TX_SETIMAGE2_I1_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x10000 >> 5, 3, 3, 0, TX_SETIMAGE1_I2_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x90000 >> 5, 3, 3, TX_SETIMAGE2_I2_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x18000 >> 5, 3, 3, 0, TX_SETIMAGE1_I3_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0x98000 >> 5, 3, 3, TX_SETIMAGE2_I3_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x20000 >> 5, 3, 3, 0, TX_SETIMAGE1_I4_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xa0000 >> 5, 3, 3, TX_SETIMAGE2_I4_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x28000 >> 5, 3, 3, 0, TX_SETIMAGE1_I5_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xa8000 >> 5, 3, 3, TX_SETIMAGE2_I5_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x30000 >> 5, 3, 3, 0, TX_SETIMAGE1_I6_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xb0000 >> 5, 3, 3, TX_SETIMAGE2_I6_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE1(0x38000 >> 5, 3, 3, 0, TX_SETIMAGE1_I7_ID));
+        GX_WRITE_RA_REG(TX_SETIMAGE2(0xb8000 >> 5, 3, 3, TX_SETIMAGE2_I7_ID));
+        break;
+    }
 }

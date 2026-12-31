@@ -10,6 +10,14 @@ public:
 
   void reseed();
 
+  //! @brief Start the same sequence of numbers again.
+  void restart() { mX = mSeed; }
+
+  void setSeed(u32 seed) {
+    mX = seed;
+    mSeed = seed;
+  }
+
   Random(u32 seed);
 
   virtual ~Random();

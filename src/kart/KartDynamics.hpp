@@ -12,8 +12,8 @@ namespace Kart {
 
 class KartDynamics {
 public:
-  virtual ~KartDynamics() {}
-  virtual void stabilize();
+  virtual ~KartDynamics();
+  virtual void stabilize() NEVER_INLINE;
   virtual void forceUpright();
 
   //KartDynamics();
@@ -59,6 +59,8 @@ public:
   f32 speedNorm;
   EGG::Vector3f angVel2;
   // kart rotation with an without extra and special rot
+  EGG::Quatf& getMainRot() { return mainRot; }
+
   EGG::Quatf mainRot;
   EGG::Quatf fullRot;
   // forces acted on the vehicle ()

@@ -317,7 +317,7 @@ int PADInit(void) {
   return PADReset(0xf0000000);
 }
 
-void sub_801BB0D0(void);
+void __VIResetSIIdle(void);
 
 u32 PADRead(PADStatus* status) {
   int interrupts;
@@ -403,7 +403,7 @@ u32 PADRead(PADStatus* status) {
         (abs(abs(status->triggerR) - abs(PAD_AltStatus[i].triggerR))) >=
             thres ||
         status->button != PAD_AltStatus[i].button) {
-      sub_801BB0D0();
+      __VIResetSIIdle();
     }
 #undef abs
     memcpy(&PAD_AltStatus[i], status, 0xc);
@@ -673,3 +673,5 @@ int __PADDisableRecalibration(int disable) {
   OSRestoreInterrupts(interrupts);
   return prev;
 }
+
+unsigned int pad_08_80348230_bss[12];

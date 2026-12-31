@@ -117,6 +117,50 @@ asm void PSVECCrossProduct(const register Vec* vec1, const register Vec* vec2,
   blr;
 }
 
+#else
+
+#include <math.h>
+
+void PSVECAdd(const Vec* a, const Vec* b, Vec* out) {
+  out->x = a->x + b->x;
+  out->y = a->y + b->y;
+  out->z = a->z + b->z;
+}
+
+void PSVECScale(const Vec* in, Vec* out, f32 s) {
+  out->x = in->x * s;
+  out->y = in->y * s;
+  out->z = in->z * s;
+}
+
+void PSVECNormalize(const Vec* in, Vec* out) {
+  f32 magSq = in->x * in->x + in->y * in->y + in->z * in->z;
+  f32 invMag = 1.0f / sqrtf(magSq);
+  out->x = in->x * invMag;
+  out->y = in->y * invMag;
+  out->z = in->z * invMag;
+}
+
+f32 PSVECMag(const Vec* v) {
+  f32 magSq = v->x * v->x + v->y * v->y + v->z * v->z;
+  if (magSq == 0.0f)
+    return 0.0f;
+  return sqrtf(magSq);
+}
+
+f32 PSVECDotProduct(const Vec* a, const Vec* b) {
+  return a->x * b->x + a->y * b->y + a->z * b->z;
+}
+
+void PSVECCrossProduct(const Vec* a, const Vec* b, Vec* out) {
+  f32 x = a->y * b->z - a->z * b->y;
+  f32 y = a->z * b->x - a->x * b->z;
+  f32 z = a->x * b->y - a->y * b->x;
+  out->x = x;
+  out->y = y;
+  out->z = z;
+}
+
 #endif
 
 void C_VECHalfAngle(const Vec* a, const Vec* b, Vec* half) {
@@ -159,6 +203,15 @@ f32 PSVECSquareDistance(const register Vec* vec1, const register Vec* vec2) {
     ps_sum0 out, out, vv5, vv5;
   }
   return out;
+}
+
+#else
+
+f32 PSVECSquareDistance(const Vec* a, const Vec* b) {
+  f32 dx = a->x - b->x;
+  f32 dy = a->y - b->y;
+  f32 dz = a->z - b->z;
+  return dx * dx + dy * dy + dz * dz;
 }
 
 #endif

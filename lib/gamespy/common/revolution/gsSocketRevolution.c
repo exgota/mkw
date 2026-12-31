@@ -15,8 +15,6 @@
 // static variables
 // PAL: 0x80386354 @sbss
 int GSIRevolutionErrno;
-extern int lbl_80386350;
-int lbl_80386350; // FIXME does not exist but required as sbss padding.
 
 // prototypes of static functions
 static int CheckRcode(int rcode, int errCode);
@@ -188,6 +186,112 @@ int GSISocketSelect(SOCKET theSocket, int* theReadFlag, int* theWriteFlag,
       *theExceptFlag = 0;
   }
   return rcode;
+}
+
+typedef struct {
+  HOSTENT host;
+  char* key;
+} RevolutionHostCacheEntry;
+
+#define MAX_HOST_CACHE 31
+#define MAX_HOST_PROBES 15
+
+SOHostEnt* gethostbyname(const char* name) {
+  static RevolutionHostCacheEntry** sHostCache = NULL;
+  u32 len;
+  u32 hash;
+  u32 i;
+  HOSTENT* resolved;
+
+  if (strncmp("clear", name, strlen("clear")) == 0) {
+    if (sHostCache != NULL) {
+      for (i = 0; i < MAX_HOST_CACHE; i++) {
+        if (sHostCache[i] != NULL) {
+          int j = 0;
+          while (sHostCache[i]->host.h_addr_list[j] != NULL) {
+            gsifree(sHostCache[i]->host.h_addr_list[j]);
+            j++;
+          }
+          gsifree(sHostCache[i]->host.h_addr_list[j]);
+          gsifree(sHostCache[i]->host.h_addr_list);
+          gsifree(sHostCache[i]->key);
+        }
+        gsifree(sHostCache[i]);
+      }
+      gsifree(sHostCache);
+      sHostCache = NULL;
+    }
+    return NULL;
+  }
+
+  if (sHostCache == NULL) {
+    sHostCache = (RevolutionHostCacheEntry**)gsimalloc(
+        sizeof(RevolutionHostCacheEntry*) * MAX_HOST_CACHE);
+    memset(sHostCache, 0, sizeof(RevolutionHostCacheEntry*) * MAX_HOST_CACHE);
+  }
+
+  len = strlen(name);
+  hash = 0;
+  for (i = 0; i < len; i++) {
+    hash += name[i] << ((i & 7) * 4);
+  }
+  hash %= MAX_HOST_CACHE;
+
+  for (i = 0; i < MAX_HOST_PROBES; i++) {
+    RevolutionHostCacheEntry* entry =
+        sHostCache[(hash + i * i) % MAX_HOST_CACHE];
+    if (entry != NULL && strcmp(entry->key, name) == 0) {
+      return &entry->host;
+    }
+  }
+
+  if (sHostCache[hash] != NULL) {
+    u32 probe;
+    for (probe = 1; probe < MAX_HOST_PROBES; probe++) {
+      u32 idx = (hash + probe * probe) % MAX_HOST_CACHE;
+      if (sHostCache[idx] == NULL) {
+        hash = idx;
+        break;
+      }
+    }
+    if (probe == MAX_HOST_PROBES) {
+      return SOGetHostByName(name);
+    }
+  }
+
+  resolved = SOGetHostByName(name);
+  if (resolved == NULL) {
+    return NULL;
+  }
+
+  sHostCache[hash] =
+      (RevolutionHostCacheEntry*)gsimalloc(sizeof(RevolutionHostCacheEntry));
+  {
+    int count = 0;
+    int j;
+    while (resolved->h_addr_list[count] != NULL) {
+      count++;
+    }
+    sHostCache[hash]->host.h_addrtype = AF_INET;
+    sHostCache[hash]->host.h_length = resolved->h_length;
+    sHostCache[hash]->host.h_name = NULL;
+    sHostCache[hash]->host.h_aliases = NULL;
+    sHostCache[hash]->host.h_addr_list =
+        (u8**)gsimalloc((count + 1) * sizeof(u8*));
+    j = 0;
+    while (resolved->h_addr_list[j] != NULL) {
+      sHostCache[hash]->host.h_addr_list[j] =
+          (u8*)gsimalloc(resolved->h_length);
+      memcpy(sHostCache[hash]->host.h_addr_list[j], resolved->h_addr_list[j],
+             resolved->h_length);
+      j++;
+    }
+    sHostCache[hash]->host.h_addr_list[j] = NULL;
+    sHostCache[hash]->key = (char*)gsimalloc(strlen(name) + 1);
+    strcpy(sHostCache[hash]->key, name);
+  }
+
+  return resolved;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

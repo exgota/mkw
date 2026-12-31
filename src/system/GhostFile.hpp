@@ -10,7 +10,38 @@ namespace System {
 
 class Time {
 public:
+#ifdef GHOSTFILE_OUT_OF_LINE_TIME_CTOR
   Time();
+#else
+  Time() : mIsValid(false) {
+    mMinutes = 0;
+    mSeconds = 0;
+    mMilliseconds = 0;
+  }
+#endif
+
+  //! @brief Create the slowest possible time, or an invalid one.
+  explicit Time(bool isMax) {
+    if (isMax) {
+      set(0, 0, 0);
+      mMinutes = 0xffff;
+      mIsValid = true;
+      mSeconds = 0;
+      mMilliseconds = 0;
+    } else {
+      set(0, 0, 0, false);
+    }
+  }
+
+  Time(u16 minutes, u8 seconds, u16 milliseconds, bool isValid) {
+    set2(minutes, seconds, milliseconds, isValid);
+  }
+
+  Time(u16 minutes, u8 seconds, u16 milliseconds) : mIsValid(true) {
+    mMinutes = minutes;
+    mSeconds = seconds;
+    mMilliseconds = milliseconds;
+  }
 
 #pragma warn_unusedvar on
   virtual ~Time() { u8 i; } // Trust me bro
@@ -40,6 +71,7 @@ public:
     return mMilliseconds;
   }
 
+  bool isValid() const { return mIsValid; }
   void setIsValid(bool isValid) { mIsValid = isValid; }
 
   void set(u16 minutes, u8 seconds, u16 milliseconds, bool isValid = true) {
@@ -55,7 +87,73 @@ public:
     mIsValid = isValid;
   }
 
-private:
+  //! An invalid time counts as slower than any valid one.
+  bool operator<(const Time& other) const {
+    if (!mIsValid) {
+      return false;
+    }
+    if (!other.mIsValid) {
+      return true;
+    }
+    if (mMinutes < other.mMinutes) {
+      return true;
+    }
+    if (mMinutes == other.mMinutes) {
+      if (mSeconds < other.mSeconds) {
+        return true;
+      }
+      if (mSeconds == other.mSeconds && mMilliseconds < other.mMilliseconds) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool operator<=(const Time& other) const {
+    if (!mIsValid) {
+      return false;
+    }
+    if (!other.mIsValid) {
+      return true;
+    }
+    if (mMinutes < other.mMinutes) {
+      return true;
+    }
+    if (mMinutes == other.mMinutes) {
+      if (mSeconds < other.mSeconds) {
+        return true;
+      }
+      if (mSeconds == other.mSeconds && mMilliseconds <= other.mMilliseconds) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool operator==(const Time& other) const {
+    if (!other.mIsValid || !mIsValid) {
+      return false;
+    }
+    return mMilliseconds == other.mMilliseconds &&
+           mSeconds == other.mSeconds && mMinutes == other.mMinutes;
+  }
+
+  u64 toMilliseconds() const {
+    return (mMinutes * 60 + mSeconds) * 1000 + mMilliseconds;
+  }
+
+  //! @brief Scale a time, which ends at the slowest possible one.
+  Time operator*(f32 factor) const {
+    u64 total = factor * toMilliseconds();
+    if (total >= 999 * 60 * 1000) {
+      return Time(0xffff, 0, 0);
+    }
+    u16 minutes = total * (1.0f / 60000.0f);
+    total -= minutes * 60000;
+    u8 seconds = total * 0.001f;
+    return Time(minutes, seconds, (total - seconds * 1000) % 1000);
+  }
+
   u16 mMinutes;
   u8 mSeconds;
   u16 mMilliseconds;
@@ -73,6 +171,8 @@ public:
     mMonth = 0;
     mDay = 0;
   }
+
+  Date(u8 year, u8 month, u8 day) { set(year, month, day); }
 
   void set(u8 year, u8 month, u8 day) {
     mIsValid = true;
@@ -122,6 +222,8 @@ public:
 
   void reset();
 
+  void invalidate() { fourcc = 0; }
+
   bool isHeaderValid() const;
 
   bool isValid() const;
@@ -131,6 +233,8 @@ public:
   static bool decompress(const RawGhostFile& src, RawGhostFile& dst);
 
   u32 getSize() const;
+
+  bool isValidFor(u32 course) const { return isValid() && courseId == course; }
 
 private:
   void updateCrc32Uncompressed();
@@ -196,7 +300,13 @@ public:
 
   bool isValid() const { return mHeaderIsValid; }
 
+  bool hasInputs() const { return mHeaderIsValid && mInputs != nullptr; }
+
   void invalidate() { mHeaderIsValid = false; }
+
+  s32 getCourseId() const { return mCourseId; }
+
+  s32 getType() const { return mType; }
 
   u8 getLapCount() const { return mLapCount; }
 
@@ -247,9 +357,13 @@ public:
 
   GhostFile* get(u16 idx);
 
+  u16 getCount() const { return mCount; }
+
   void readHeader(u16 idx, const RawGhostFile& raw);
 
 private:
+  friend class SaveDataManager;
+
   u16 mCount;
   s32 mType;
   GhostFile* mFiles;

@@ -12,6 +12,8 @@ namespace snd {
 namespace detail {
 
 struct FrameHeap {
+  u32 GetFreeSize() const;
+
   u32 _unk00;
   ut::List _unk04;
 };

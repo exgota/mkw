@@ -1,0 +1,32 @@
+#pragma once
+
+// Class layouts adapted from Pulsar (GameSource/MarioKartWii/UI/Page/RaceMenu).
+// MIT License, Copyright (c) 2023 MelgMKW
+
+#include <ui/page/RaceMenu/RaceMenu.hpp>
+
+namespace UI {
+
+namespace Pages {
+
+class GPPause : public RaceMenu {
+public:
+  static const PageId id = PAGE_GP_PAUSE_MENU;
+
+  GPPause() { mMessageBMGId = 0; } // 80624af4
+  NW4R_UT_RTTI_DECL(GPPause);
+  ~GPPause() override {}
+  u32 getButtonCount() const override { return 2; }
+  const u32* getVariantsIdxArray() const override { return sButtonVariants; }
+  const char* getButtonsBRCTRName() const override { return "PauseMenuGrandPrix"; }
+  bool isPausePage() const override { return true; }
+  int getMessageBMG() const override { return mMessageBMGId; }
+
+  static const u32 sButtonVariants[];
+};
+static_assert(sizeof(GPPause) == 0x344);
+
+
+} // namespace Pages
+
+} // namespace UI

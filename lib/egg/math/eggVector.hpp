@@ -13,10 +13,7 @@
 namespace EGG {
 class Quatf;
 
-struct Vector2f {
-  float x;
-  float y;
-
+struct Vector2f : public Vec2 {
   float normalise();
   // uses fsqrt directly
   void normalise2();
@@ -25,10 +22,34 @@ struct Vector2f {
   // Basis vectors
   static const Vector2f ex, ey;
 
-  inline Vector2f(float _x, float _y) : x(_x), y(_y) {}
+  inline Vector2f(float _x, float _y) {
+    x = _x;
+    y = _y;
+  }
   inline Vector2f() {}
 
+  inline void set(float _x, float _y) {
+    x = _x;
+    y = _y;
+  }
+
+  inline Vector2f& operator=(const Vector2f& rhs) {
+    x = rhs.x;
+    y = rhs.y;
+    return *this;
+  }
+
+#ifndef REL
+#ifdef VEC2_DTOR_OUTLINE
+  ~Vector2f();
+#else
   inline ~Vector2f() {}
+#endif
+#elif defined(VEC2_DTOR_INLINE)
+  ~Vector2f();
+  Vector2f operator-(const Vector2f& rhs) const;
+  Vector2f operator+(const Vector2f& rhs) const;
+#endif
 };
 
 struct Vector3f : public nw4r::math::VEC3 {
@@ -54,6 +75,12 @@ struct Vector3f : public nw4r::math::VEC3 {
     z = _z;
   }
   inline Vector3f() {}
+  // The game's class has this destructor. A file with global vectors needs it to
+  // register them: it defines EGG_VECTOR3F_DESTRUCTOR before including this and
+  // then, after its globals, `inline EGG::Vector3f::~Vector3f() {}`.
+#ifdef EGG_VECTOR3F_DESTRUCTOR
+  ~Vector3f();
+#endif
 
   inline void setZero() {
     x = y = z = 0.0f;
@@ -61,6 +88,12 @@ struct Vector3f : public nw4r::math::VEC3 {
 
   inline void set(f32 val) {
     x = y = z = val;
+  }
+
+  inline void set(f32 _x, f32 _y, f32 _z) {
+    x = _x;
+    y = _y;
+    z = _z;
   }
 
   inline void setOne() {
@@ -96,6 +129,8 @@ struct Vector3f : public nw4r::math::VEC3 {
   // projection and rejection of v0 onto v1
   ~Vector3f();
 #endif
+#elif defined(VEC3_DTOR_INLINE)
+  inline ~Vector3f() {}
 #endif
 };
 

@@ -10,8 +10,27 @@
 namespace nw4r {
 namespace snd {
 
+namespace detail {
+class SoundArchiveFileReader;
+}
+
 class SoundArchive {
 public:
+  struct SoundInfo {
+    u32 fileId;
+    u8 pad[0x1C];
+  };
+
+  struct SeqSoundInfo {
+    u32 dataOffset;
+    u32 bankId;
+    u8 pad[0xC];
+  };
+
+  struct BankInfo {
+    u32 fileId;
+  };
+
   virtual ~SoundArchive();                                          // 0x8
   virtual const void* detail_GetFileAddress(u32) const = 0;         // 0xc
   virtual const void* detail_GetWaveDataFileAddress(u32) const = 0; // 0x10
@@ -28,6 +47,14 @@ public:
 
   // PAL: 0x8009dea0
   void Shutdown();
+  void Setup(detail::SoundArchiveFileReader* pFileReader);
+  void SetExternalFileRoot(const char* pExtFileRoot);
+
+  s32 GetSoundType(u32 soundId) const;
+  bool ReadSoundInfo(u32 soundId, SoundInfo* info) const;
+  bool ReadSeqSoundInfo(u32 soundId, SeqSoundInfo* info) const;
+  bool ReadBankInfo(u32 bankId, BankInfo* info) const;
+  u32 detail_GetFileCount() const;
 };
 
 } // namespace snd

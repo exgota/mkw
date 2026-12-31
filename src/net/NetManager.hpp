@@ -17,8 +17,21 @@
 
 namespace Net {
 
+//! A mutex that initializes itself.
+class Mutex {
+public:
+  Mutex() { OSInitMutex(&mutex); }
+  virtual ~Mutex() {}
+
+  OSMutex mutex;
+};
+static_assert(sizeof(Mutex) == 0x1c);
+
 class NetManager {
 public:
+  NetManager(EGG::ExpHeap* heap);
+  virtual ~NetManager();
+
   enum ConnectionState {
     CONNECTION_STATE_SHUTDOWN = 0x0, // offline
     CONNECTION_STATE_BEGIN_LOGIN = 0x1,
@@ -56,17 +69,17 @@ public:
 
   void scheduleShutdown();
 
-  void startWWVSSearch(u8 localPlayerCount);
+  void startWWVSSearch(u32 localPlayerCount);
 
-  void startRegionalVSSearch(u8 localPlayerCount);
+  void startRegionalVSSearch(u32 localPlayerCount);
 
-  void startWWBattleSearch(u8 localPlayerCount);
+  void startWWBattleSearch(u32 localPlayerCount);
 
-  void startRegionalBattleSearch(u8 localPlayerCount);
+  void startRegionalBattleSearch(u32 localPlayerCount);
 
-  void joinFriendPublicVS(u32 friendIdx, u8 localPlayerCount);
+  void joinFriendPublicVS(u32 friendIdx, u32 localPlayerCount);
 
-  void joinFriendPublicBT(u32 friendIdx, u8 localPlayerCount);
+  void joinFriendPublicBT(u32 friendIdx, u32 localPlayerCount);
 
   void joinFriendRoom(u32 friendIdx, u8 localPlayerCount);
 
@@ -136,6 +149,22 @@ public:
 
   s32 getLocalPlayerId(u32 hudId) const;
 
+  u8 getPlayerCountForAid(u8 aid) const {
+    if (aid == m_matchMakingInfos[m_currMMInfo].m_myAid) {
+      return m_matchMakingInfos[m_currMMInfo].m_localPlayerCount;
+    }
+    return m_matchMakingInfos[m_currMMInfo]
+        .m_localPlayerCounts[aid]
+        .localPlayerCount;
+  }
+
+  u8 getAidFromPlayerId(s32 playerId) const {
+    if (playerId >= 0 && playerId < MAX_PLAYER_COUNT) {
+      return m_playerIdToAidMapping[playerId];
+    }
+    return 0xff;
+  }
+
   FriendJoinableStatus getFriendJoinableStatus(u32 friendIdx) const;
 
   static NetManager* getInstance() { return spInstance; }
@@ -167,10 +196,28 @@ public:
   };
   static_assert(sizeof(MatchMakingInfo) == 0x58);
 
-  // Two vtables
-  void* m_vtable1; // offset 0xc is NetManager's dtor
-  void* m_vtable2; // unk dtor at 0xc, also present in FriendManager vtable
-  OSMutex m_mutex;
+  const MatchMakingInfo& getMatchMakingInfo() const {
+    return m_matchMakingInfos[m_currMMInfo];
+  }
+  u8 getHostAid() const { return m_matchMakingInfos[m_currMMInfo].m_hostAid; }
+  //! Whether the room no longer has its host (aid 0), or nobody else.
+  bool isHostGone() const {
+    const MatchMakingInfo& info = getMatchMakingInfo();
+    bool isGone = true;
+    if (info.m_numConnectedConsoles > 1 && (info.m_fullAidBitmap & 1)) {
+      isGone = false;
+    }
+    return isGone;
+  }
+  bool isAlone() const {
+    return getMatchMakingInfo().m_numConnectedConsoles <= 1;
+  }
+  bool isAidConnected(u8 aid) const {
+    return (1 << aid) & getMatchMakingInfo().m_fullAidBitmap;
+  }
+  bool isMyAid(u8 aid) const { return aid == getMatchMakingInfo().m_myAid; }
+
+  Mutex m_mutex;
   EGG::ExpHeap* m_heap;
   EGG::TaskThread* m_taskThread; // runs the mainLoop
   ConnectionState m_connectionState;
@@ -214,7 +261,10 @@ public:
   u32 m_disconnectedAids;      // disconnected if 1 << aid is 1
   u32 m_disconnectedPlayerIds; // disconnected if 1 << pid is 1
   u8 _2934[0x295c - 0x2934];   // elo based MM struct
-  u8 _295c[0x29c8 - 0x295c];   // some timers
+  u8 _295c[0x2960 - 0x295c];
+  u64 m_avgDelays[MAX_PLAYER_COUNT]; // 0x2960
+  u32 m_lastRaceTimer;               // 0x29c0
+  u8 _29c4[0x29c8 - 0x29c4];
 
   static NetManager* spInstance;
 };

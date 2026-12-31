@@ -12,6 +12,7 @@ namespace Enemy {
     };
 
     struct AISpeedBase {
+        AISpeedBase(const AIInfo&);
         virtual ~AISpeedBase();
         virtual void init();
         virtual void update();
@@ -25,12 +26,14 @@ namespace Enemy {
     };
 
     struct AISpeedBattle: public AISpeedBase {
+        AISpeedBattle(const AIInfo&);
         ~AISpeedBattle();
         void init();
         void update();
     };
 
     struct AISpeedBossRace: public AISpeedBase {
+        AISpeedBossRace(const AIInfo&);
         ~AISpeedBossRace();
         void init();
         void update();
@@ -40,12 +43,14 @@ namespace Enemy {
     };
 
     struct AISpeedDemo: public AISpeedBase {
+        AISpeedDemo(const AIInfo&);
         ~AISpeedDemo();
         void init();
         void update();
     };
 
     struct AISpeedRace: public AISpeedBase {
+        AISpeedRace(const AIInfo&);
         ~AISpeedRace();
         void init();
         void update();

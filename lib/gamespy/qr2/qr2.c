@@ -1,3 +1,5 @@
+unsigned int lbl_802F3720[64] __attribute__((aligned(8)));
+unsigned int lbl_802F3620[64] __attribute__((aligned(8)));
 /********
 INCLUDES
 ********/
@@ -433,26 +435,12 @@ void qr2_think(qr2_t qrec) {
   // NNThink();
 }
 
-// Linker will remove this function through dead-stripping.
-// We use this to force some strings to be defined.
-void qr2_define_some_strings();
-void qr2_define_some_strings() {
-  char* x;
-  void (*foo)(void);
-  x = "Received %d bytes on query socket\r\n"; // 0x8027d0a4
-  foo = (void (*)(void))x;
-  foo();
-  x = "CanReceiveOnSocket() returned true, but recvfrom return 0!\r\n"; // 0x8027d0c8
-  foo = (void (*)(void))x;
-  foo();
-  x = "CanReceiveOnSocket() returned true, but recvfrom failed!\r\n"; // 0x8027d108
-  foo = (void (*)(void))x;
-  foo();
-}
-
-char qr2_check_queries_indata[INBUF_LEN];
-#ifdef NON_MATCHING
+extern char qr2_check_queries_indata[INBUF_LEN];
 /* qr2_check_queries: Processes any waiting queries */
+// The original was built without the global optimizer here: the game still has the
+// empty comparison at the end of the loop, and the three debug strings below are
+// the only ones of this file in its data.
+#pragma global_optimizer off
 void qr2_check_queries(qr2_t qrec) {
   struct sockaddr_in saddr;
   int error;
@@ -482,67 +470,7 @@ void qr2_check_queries(qr2_t qrec) {
     }
   }
 }
-#else
-// clang-format off
-asm void qr2_check_queries(qr2_t qrec) {
-  nofralloc;
-  stwu    r1, -48(r1)
-  mflr    r0
-  stw     r0, 52(r1)
-  li      r0, 0x8
-  stw     r31, 44(r1)
-  stw     r30, 40(r1)
-  stw     r29, 36(r1)
-  stw     r28, 32(r1)
-  mr      r28, r3
-  stw     r0, 8(r1)
-  lwz     r0, 196(r3)
-  cmpwi   r0, 0x0
-  bne     loc2
-loc1:
-  b       loc7
-loc2:
-  lis     r29, qr2_check_queries_indata@ha
-  li      r30, 0x0
-  addi    r31, r29, qr2_check_queries_indata@l
-  b       loc6
-loc3:
-  lwz     r3, 0(r28)
-  addi    r4, r29, qr2_check_queries_indata@l
-  addi    r7, r1, 0x10
-  addi    r8, r1, 0x8
-  li      r5, 0xff
-  li      r6, 0x0
-  bl      recvfrom
-  cmpwi   r3, -0x1
-  mr      r5, r3
-  beq     loc5
-loc4:
-  stbx    r30, r31, r3
-  mr      r3, r28
-  mr      r4, r31
-  addi    r6, r1, 0x10
-  bl      qr2_parse_queryA
-  b       loc6
-loc5:
-  cmpwi   r3, 0x0
-loc6:
-  lwz     r3, 0(r28)
-  bl      CanReceiveOnSocket
-  cmpwi   r3, 0x0
-  bne     loc3
-loc7:
-  lwz     r0, 52(r1)
-  lwz     r31, 44(r1)
-  lwz     r30, 40(r1)
-  lwz     r29, 36(r1)
-  lwz     r28, 32(r1)
-  mtlr    r0
-  addi    r1, r1, 0x30
-  blr
-}
-// clang-format on
-#endif
+#pragma global_optimizer reset
 
 /* check_send_heartbeat: Perform any scheduled outgoing
 heartbeats */
@@ -1627,6 +1555,8 @@ static void send_heartbeat(qr2_t qrec, int statechanged) {
   gsDebugBinary(GSIDebugCat_QR2, GSIDebugType_Network, GSIDebugLevel_RawDump,
                 buf.buffer, buf.len);
 }
+
+char qr2_check_queries_indata[INBUF_LEN];
 
 #ifdef __cplusplus
 }

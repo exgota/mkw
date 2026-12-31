@@ -101,10 +101,8 @@ void gsiCancelResolvingHostname(GSIResolveHostnameHandle handle) {
   // cancel the thread
   gsiCancelThread(handle->threadID);
 
-  if (handle->hostname) {
-    gsifree(handle->hostname);
-    handle->hostname = NULL;
-  }
+  gsifree(handle->hostname);
+  handle->hostname = NULL;
   gsifree(handle);
   handle = NULL;
 }
@@ -188,7 +186,7 @@ void SocketShutDown() {}
 // PAL: 0x800f24c8
 gsi_time current_time() // returns current time in milliseconds
 {
-  OSTick aTickNow = OSGetTick();
+  OSTime aTickNow = OSGetTime();
   gsi_time aMilliseconds = (gsi_time)OSTicksToMilliseconds(aTickNow);
   return aMilliseconds;
 }
@@ -236,12 +234,47 @@ static struct tm tb = {0}; /* time block used in SecondsToDate */
 
 static char buf[26]; /* buffer used to store string in SecondsToString */
 
+#ifndef _T
 #define _T(a) L##a
+#endif
 static char* store_dt(char*, int);
 static char* store_dt(char* p, int val) {
   *p++ = (char)(_T('0') + val / 10);
   *p++ = (char)(_T('0') + val % 10);
   return (p);
+}
+
+char* gsiSecondsToString(const time_t* timp) {
+  struct tm* ptb = gsiSecondsToDate(timp);
+  char* p = buf;
+  int day, mon;
+  int i;
+
+  if (ptb == NULL)
+    return NULL;
+
+  day = ptb->tm_wday * 3;
+  mon = ptb->tm_mon * 3;
+  for (i = 0; i < 3; i++, p++) {
+    *p = *(_dnames + day + i);
+    *(p + 4) = *(_mnames + mon + i);
+  }
+  *p = ' ';
+  p += 4;
+  *p++ = ' ';
+  p = store_dt(p, ptb->tm_mday);
+  *p++ = ' ';
+  p = store_dt(p, ptb->tm_hour);
+  *p++ = ':';
+  p = store_dt(p, ptb->tm_min);
+  *p++ = ':';
+  p = store_dt(p, ptb->tm_sec);
+  *p++ = ' ';
+  p = store_dt(p, 19 + (ptb->tm_year / 100));
+  p = store_dt(p, ptb->tm_year % 100);
+  *p++ = '\n';
+  *p = '\0';
+  return buf;
 }
 
 //////////////////////////////////////////////////////////////////////

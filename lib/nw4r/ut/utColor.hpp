@@ -27,12 +27,14 @@ struct Color {
 
   inline Color() { *this = 0xFFFFFFFF; }
 
+#ifndef NW4R_UT_COLOR_NO_COPY_CTOR
   inline Color(const Color& other) {
     mChannels.r = other.mChannels.r;
     mChannels.g = other.mChannels.g;
     mChannels.b = other.mChannels.b;
     mChannels.a = other.mChannels.a;
   }
+#endif
 
   inline Color& operator=(const Color& other) {
     mChannels = other.mChannels;
@@ -41,6 +43,10 @@ struct Color {
   }
 
   inline Color(u32 rgba) { *this = rgba; }
+
+  inline Color(const GXColor& color) {
+    ToU32ref() = *reinterpret_cast<const u32*>(&color);
+  }
 
   inline Color(int red, int green, int blue, int alpha) {
     mChannels.r = red;
@@ -53,7 +59,9 @@ struct Color {
 
   inline operator GXColor() const { return mChannels; }
 
+#ifndef NW4R_UT_COLOR_NO_DESTRUCTOR
   inline ~Color() {}
+#endif
 } __attribute__((aligned(4)));
 
 } // namespace ut

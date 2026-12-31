@@ -18,7 +18,7 @@ public:
 
   virtual void callbackDrawSync(u16 token) = 0;
 
-  virtual void unused() = 0;
+  virtual void unused() {}
 
   virtual void draw() = 0;
 
@@ -27,19 +27,28 @@ public:
   virtual bool isVisible() = 0;
 };
 
+template <class T, u16 TOffset> class TNw4rList : public nw4r::ut::List {
+public:
+  TNw4rList() { List_Init(this, TOffset); }
+};
+
 class ProcessMeter : public Thread, public PerformanceView {
-private:
+public:
   class ProcessBar {
   public:
     enum Flags {
       HIDDEN = 1,
     };
 
-    ProcessBar(nw4r::ut::Color color, f32 posY, f32 dimY);
+    ProcessBar(const nw4r::ut::Color& color, f32 posY, f32 dimY);
 
-    void update(f32 posX);
+    bool update(f32 posX);
 
-    void update(u32 startTickInFrame);
+    bool update(s32 startTickInFrame);
+
+    void draw();
+
+    void draw(f32 posY, f32 dimY);
 
     f32 mPosX;
     f32 mDimX;
@@ -54,7 +63,7 @@ private:
 
   class CpuMonitor {
   public:
-    CpuMonitor(nw4r::ut::Color color, f32 posY);
+    CpuMonitor(const nw4r::ut::Color& color, f32 posY);
 
     virtual void show();
 
@@ -69,10 +78,7 @@ private:
 
   class CpuGpMonitor;
 
-  class GpFuture {
-  public:
-    GpFuture(CpuGpMonitor* cpuGpMonitor);
-
+  struct GpFuture {
     void* mWritePtr;
     u16 mToken;
     GpFuture* mNext;
@@ -87,7 +93,7 @@ private:
       NEXT_FUTURE_END = 2,
     };
 
-    CpuGpMonitor(nw4r::ut::Color cpuColor, nw4r::ut::Color gpColor, f32 cpuPosY,
+    CpuGpMonitor(u32 cpuColor, u32 gpColor, f32 cpuPosY,
                  f32 gpPosY);
 
     void show() override;
@@ -108,15 +114,20 @@ private:
 public:
   enum Flags {
     VISIBLE = 1,
+    FLAG_2 = 2,
   };
 
-  ProcessMeter(bool showGp);
+  explicit ProcessMeter(bool showGp);
 
-  ~ProcessMeter() override;
+  ~ProcessMeter() override {}
+
+  void* run() override;
 
   void setVisible(bool visible) override;
 
-  void* run() override;
+  bool isVisible() override;
+
+  void callbackDrawSync(u16 token) override;
 
   void measureBeginFrame() override;
 
@@ -126,13 +137,7 @@ public:
 
   void measureEndRender() override;
 
-  void callbackDrawSync(u16 token) override;
-
-  void unused() override;
-
   void draw() override;
-
-  bool isVisible() override;
 
   void setDrawSync(GpFuture* nextGpFuture);
 
@@ -144,13 +149,20 @@ public:
 
   void drawSetting(f32 width, f32 height, f32 unk);
 
-private:
+  inline void setRegion(f32 posX, f32 posY, f32 width, f32 height) {
+    _50 = posX;
+    _54 = posY;
+    _58 = width;
+    _5c = height;
+  }
+
+public:
   nw4r::ut::Color _4c;
   f32 _50;
   f32 _54;
   f32 _58;
   f32 _5c;
-  nw4r::ut::List mBarList;
+  TNw4rList<ProcessBar, 0x20> mBarList;
   GpFuture* mHeadGpFuture;
   GpFuture* mTailGpFuture;
   ProcessBar mBgBar;
@@ -161,6 +173,7 @@ private:
   u32 _14c; // TODO check type
   u16 mToken;
   u8 mFlags;
+  u8 _153;
 };
 
 } // namespace EGG

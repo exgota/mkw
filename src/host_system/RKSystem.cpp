@@ -1,3 +1,4 @@
+#define VEC2_DTOR_OUTLINE
 #include "RKSystem.hpp"
 
 #include <rvl/kpad/kpad.h>
@@ -14,38 +15,14 @@
 #include <host_system/SystemManager.hpp>
 
 
-// Despite having a lot of decompiled functions, this slice is not yet fully
-// matching. In fact, we can get everything to match
-// except __sinit, or, even more specifically, the inlined constructor of
-// RKSystem. So why not include everything but __sinit, then?
-//
-// Basically, virtual tables are the issue here. There are 3 vtables emitted
-// by this TU: RKSystem, TSystem, and RKSceneManager, in that order.
-// RKSceneManager's vtable is always emitted. If we include the definition of
-// main, RKSystem's vtable is emitted, but not TSystem's. Here we have a
-// problem. With only RKSceneManager's vtable, we can cut the slice to not
-// include the first 2, but with the one in the middle missing, we're out of
-// luck. The only way to emit TSystem's vtable is to instantiate sInstance,
-// but by doing so, we generate an __sinit section, and by extension the
-// non-matching constructor! Here is a link to the __sinit scratch:
-//
-//   https://decomp.me/scratch/7uWav
-//
-// We also had problems trying to get the Vectors' destructors to be emitted,
-// but thankfully, we figured that part out. More info at the end of this file.
-//
-// Before marking as `Matching`, two things need to be done. First, uncomment out
-// the inline definition of getSysHeap in RKSystem.hpp. Second, clean up the file.
-
-
 extern "C" {
 
 // Extern function references.
 // TODO: Use headers instead of this mess.
 // PAL: 0x80008c10
-extern void unk_80008c10(EGG::Heap*);
+extern void DiscCheckThread_create(EGG::Heap*);
 // PAL: 0x8000a06c
-extern void unk_8000a06c(void*, EGG::Heap*);
+extern void fn_8000A06C(void*, EGG::Heap*);
 // PAL: 0x801a25d0
 extern void OSReport(const char*, ...);
 // PAL: 0x801bab2c
@@ -68,24 +45,19 @@ extern void Exception_setUserCallBack(ExceptionUserCallback);
 // PAL: 0x80245910
 extern const GXRenderModeObj* lbl_80245910[];
 // PAL: 0x80270bd8
-extern void lbl_80270bd8(void);
-// PAL: 0x80385fd0
-extern float lbl_80385fd0;
-extern float lbl_80385fd8;
-// PAL: 0x80385fe0
-extern float lbl_80385fe0;
+extern void lbl_80270BD8(void);
 // PAL: 0x80385fe8
-extern int lbl_80385fe8; // argc
+extern int lbl_80385FE8; // argc
 // PAL: 0x80385fec
-extern char** lbl_80385fec; // argv
+extern char** lbl_80385FEC; // argv
 // PAL: 0x80385ff0
-extern System::SceneCreatorStatic* lbl_80385ff0;
+extern System::SceneCreatorStatic* lbl_80385FF0;
 // PAL: 0x80385ff8
-extern void* lbl_80385ff8;
+extern void* lbl_80385FF8;
 // PAL: 0x80386f4c
-extern int lbl_80386f4c;
+extern int lbl_80386F4C;
 // PAL: 0x80386f5c
-extern nw4r::ut::Color lbl_80386f5c;
+extern nw4r::ut::Color lbl_80386F5C;
 }
 
 extern "C" {
@@ -118,14 +90,14 @@ void RKSystem::main(int argc, char** argv) {
   spInstance = sys;
   EGG::BaseSystem::sSystem = sys;
 
-  lbl_80385fec = argv;
-  lbl_80385fe8 = argc;
+  lbl_80385FEC = argv;
+  lbl_80385FE8 = argc;
 
   // Cast needed to emit TSystem::initialize
   ((RKSystemTemplate*)sys)->initialize();
 
-  lbl_80385ff0 = new (sys->getSysHeap(), 4) SceneCreatorStatic();
-  spInstance->mSceneMgr->setCreator(lbl_80385ff0);
+  lbl_80385FF0 = new (sys->getSysHeap(), 4) SceneCreatorStatic();
+  spInstance->mSceneMgr->setCreator(lbl_80385FF0);
   spInstance->mSceneMgr->changeScene(RK_SCENE_ID_BOOTSTRAP);
 
   spInstance->run();
@@ -161,7 +133,7 @@ void RKSystem::initialize() {
   EGG::DvdFile::initialize();
 
   Exception_create(0x40, 0x20, 4, mRootHeapMem2, 2);
-  Exception_setUserCallBack(lbl_80270bd8);
+  Exception_setUserCallBack(lbl_80270BD8);
 
   mWPADHeap = EGG::ExpHeap::create(WPADGetWorkMemorySize() + 0x400, mRootHeapMem2, 0);
   mWPADAllocator = new EGG::Allocator(mWPADHeap, 8);
@@ -176,7 +148,7 @@ void RKSystem::initialize() {
   SystemManager::initStaticInstance(mSysHeap2);
   SystemManager::sInstance->setupSystem(mRootHeapMem2);
 
-  unk_80008c10(mRootHeapMem2);
+  DiscCheckThread_create(mRootHeapMem2);
 
   if (SystemManager::isPal50()) {
     OSReport("***********************************\n");
@@ -191,15 +163,15 @@ void RKSystem::initialize() {
   }
 
   ModuleLinker_initStaticInstance();
-  unk_8000a06c(lbl_80385ff8, mRootHeapDebug);
+  fn_8000A06C(lbl_80385FF8, mRootHeapDebug);
 
   EGG::Display* display = spInstance->mDisplay;
   nw4r::ut::Color color = 0;
   nw4r::ut::Color clearColor = 0;
   display->mClearColor = clearColor;
-  lbl_80386f5c = color;
+  lbl_80386F5C = color;
 
-  lbl_80386f4c = 1;
+  lbl_80386F4C = 1;
 
   VISetBlack(0);
 
@@ -379,28 +351,13 @@ void RKSceneManager::doCalcFader() {
 
 #include <egg/math/eggVector.hpp>
 
-namespace EGG {
+extern const EGG::Vector3f lbl_802A4100(0.f, 0.f, 0.f);
+extern const EGG::Vector3f RKSystem_ex(1.f, 0.f, 0.f);
+extern const EGG::Vector3f RKSystem_ey(0.f, 1.f, 0.f);
+extern const EGG::Vector3f lbl_802A4148(0.f, 0.f, 1.f);
+extern const EGG::Vector2f lbl_80385FD0(0.f, 0.f);
+extern const EGG::Vector2f lbl_80385FD8(1.f, 0.f);
+extern const EGG::Vector2f lbl_80385FE0(0.f, 1.f);
 
-const EGG::Vector3f V3F_ZERO(0.f, 0.f, 0.f);
-const EGG::Vector3f V3F_EX(1.f, 0.f, 0.f);
-const EGG::Vector3f V3F_EY(0.f, 1.f, 0.f);
-const EGG::Vector3f V3F_EZ(0.f, 0.f, 1.f);
-const EGG::Vector2f V2F_ZERO(0.f, 0.f);
-const EGG::Vector2f V2F_EX(1.f, 0.f);
-const EGG::Vector2f V2F_EY(0.f, 1.f);
-
-// This is how to generate a dtor after __sinit, templates! Unfortunately, this
-// isn't really feasible to do with the Vector classes at the moment, since
-// templated classes generate symbols that are unusable in C++ code, which
-// could make matching the entire rest of the project that relies on these
-// types a giant pain. This isn't really a problem for the moment, since we
-// can simply not include dtors in the slice until Vectors can be templated.
-//
-// template <class T>
-// struct example {
-// public:
-//   ~example() {}
-// };
-//
-// const example<void> instance;
-}
+inline EGG::Vector3f::~Vector3f() {}
+inline EGG::Vector2f::~Vector2f() {}

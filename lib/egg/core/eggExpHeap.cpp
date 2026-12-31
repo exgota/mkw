@@ -26,29 +26,30 @@ ExpHeap::~ExpHeap() {
 
 ExpHeap* ExpHeap::create(void* block, u32 size, u16 attr) {
   ExpHeap* createdHeap = nullptr; // r30
+  void* startBlock = block;
 
-  u32 heapEnd = nw4r::ut::RoundDown((u32)block + size, EXP_HEAP_ALIGN); // r3
-  u32 heapStart = nw4r::ut::RoundUp((u32)block, EXP_HEAP_ALIGN);        // r27
+  void* heapEnd = reinterpret_cast<void*>(
+      nw4r::ut::RoundDown((u32)block + size, EXP_HEAP_ALIGN));
+  block = reinterpret_cast<void*>(nw4r::ut::RoundUp((u32)block, EXP_HEAP_ALIGN));
 
   // Enforce requirement for 56 byte ExpHeap object + minimum 4 bytes in heap.
-  if (heapStart > heapEnd ||
-      heapEnd - heapStart < EXP_HEAP_BASE_SIZE + EXP_HEAP_ALIGN) {
-    createdHeap = nullptr;
-  } else {
-    // We reserve 56 bytes in the heap.
-    MEMHeapHandle hnd = MEMCreateExpHeapEx(
-        reinterpret_cast<void*>(heapStart + EXP_HEAP_BASE_SIZE),
-        heapEnd - heapStart - EXP_HEAP_BASE_SIZE, attr); // r28
+  if (block > heapEnd ||
+      (u32)heapEnd - (u32)block < EXP_HEAP_BASE_SIZE + EXP_HEAP_ALIGN) {
+    return nullptr;
+  }
 
-    if (hnd) {
-      Heap* contain =
-          Heap::findContainHeap(reinterpret_cast<void*>(heapStart)); // r31
+  // We reserve 56 bytes in the heap.
+  MEMHeapHandle hnd = MEMCreateExpHeapEx(
+      Heap::addOffset(block, EXP_HEAP_BASE_SIZE),
+      (u32)heapEnd - (u32)block - EXP_HEAP_BASE_SIZE, attr); // r28
 
-      createdHeap = new (reinterpret_cast<void*>(heapStart)) ExpHeap(hnd);
+  if (hnd) {
+    Heap* contain = Heap::findContainHeap(block); // r31
 
-      createdHeap->mParentBlock = block;
-      createdHeap->mParentHeap = contain;
-    }
+    createdHeap = new (block) ExpHeap(hnd);
+
+    createdHeap->mParentBlock = startBlock;
+    createdHeap->mParentHeap = contain;
   }
 
   return createdHeap;
@@ -129,7 +130,7 @@ u32 ExpHeap::adjust() {
     return adjustedSize;
   }
 
-  return nullptr;
+  return 0;
 }
 
 void ExpHeap::initAllocator(Allocator* allocator, s32 align) {

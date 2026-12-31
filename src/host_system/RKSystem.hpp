@@ -62,8 +62,7 @@ public:
 public:
   inline RKSystem() : RKSystemTemplate(), mFrameClock(true), _69(false) {}
 
-  // Uncomment out this inline definition when enabling WIP_DECOMP
-  EGG::Heap* getSysHeap() override;// { return mSysHeap2; }  // [vt+0x0c]
+  EGG::Heap* getSysHeap() override { return mSysHeap2; }  // [vt+0x0c]
 
   void run() override;                                    // [vt+0x34]
   void initialize() override;                             // [vt+0x38]

@@ -1,560 +1,347 @@
-#include "gxPerf.h"
+// Source: Petari (CC0-1.0) - src/RVL_SDK/gx/GXPerf.c
+#include "revolution/gx/GXPerf.h"
+#include "revolution/gx/GXRegs.h"
+#include "revolution/gx.h"
 
-#include "gx.h"
+void GXSetGPMetric(GXPerf0 perf0, GXPerf1 perf1) {
+    u32 reg;
 
-// Symbol: GXSetGPMetric
-// PAL: 0x801735cc..0x80173df8
-MARK_BINARY_BLOB(GXSetGPMetric, 0x801735cc, 0x80173df8);
-asm UNKNOWN_FUNCTION(GXSetGPMetric) {
-  // clang-format off
-  nofralloc;
-  lwz r5, gx;
-  lwz r0, 0x5ec(r5);
-  cmpwi r0, 0x22;
-  beq lbl_80173604;
-  bge lbl_80173650;
-  cmpwi r0, 0xb;
-  bge lbl_801735f4;
-  cmpwi r0, 0;
-  bge lbl_80173604;
-  b lbl_80173650;
-lbl_801735f4:
-  cmpwi r0, 0x1b;
-  bge lbl_8017363c;
-  b lbl_80173624;
-  b lbl_80173650;
-lbl_80173604:
-  lis r7, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r7);
-  li r6, 0x1006;
-  li r0, 0;
-  stw r6, -0x8000(r7);
-  stw r0, -0x8000(r7);
-  b lbl_80173650;
-lbl_80173624:
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  stb r0, -0x8000(r6);
-  lis r0, 0x2300;
-  stw r0, -0x8000(r6);
-  b lbl_80173650;
-lbl_8017363c:
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  stb r0, -0x8000(r6);
-  lis r0, 0x2400;
-  stw r0, -0x8000(r6);
-lbl_80173650:
-  lwz r0, 0x5f0(r5);
-  cmpwi r0, 0x15;
-  beq lbl_80173684;
-  bge lbl_801736d4;
-  cmpwi r0, 9;
-  bge lbl_80173674;
-  cmpwi r0, 0;
-  bge lbl_80173684;
-  b lbl_801736d4;
-lbl_80173674:
-  cmpwi r0, 0x11;
-  bge lbl_801736c8;
-  b lbl_8017369c;
-  b lbl_801736d4;
-lbl_80173684:
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  stb r0, -0x8000(r6);
-  lis r0, 0x6700;
-  stw r0, -0x8000(r6);
-  b lbl_801736d4;
-lbl_8017369c:
-  lwz r8, 0x5f4(r5);
-  lis r6, 0xcc01;
-  li r7, 8;
-  li r0, 0x20;
-  rlwinm r8, r8, 0, 0x1c, 0x17;
-  stw r8, 0x5f4(r5);
-  stb r7, -0x8000(r6);
-  stb r0, -0x8000(r6);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r6);
-  b lbl_801736d4;
-lbl_801736c8:
-  lwz r6, -0x6474(r13);
-  li r0, 0;
-  sth r0, 6(r6);
-lbl_801736d4:
-  cmplwi r3, 0x23;
-  stw r3, 0x5ec(r5);
-  bgt lbl_80173af8;
-  lis r6, 0x8029;
-  slwi r0, r3, 2;
-  addi r6, r6, -22860;
-  lwzx r6, r6, r0;
-  mtctr r6;
-  bctr;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x273;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x14a;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x16b;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x84;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0xc6;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x210;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x252;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x231;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x1ad;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x1ce;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x21;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x10;
-  stb r0, -0x8000(r6);
-  li r3, 0x1006;
-  li r0, 0x153;
-  stw r3, -0x8000(r6);
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -20865;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -29057;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -24961;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2300;
-  stb r0, -0x8000(r6);
-  addi r0, r3, 0x1e7f;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21441;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21377;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21313;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21249;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21185;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21121;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21057;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -20993;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -20929;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -23937;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -22913;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2301;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -21889;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2403;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -16186;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2403;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -16021;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2403;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -16153;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2403;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -16120;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2403;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -16087;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2403;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -16054;
-  stw r0, -0x8000(r6);
-  b lbl_80173af8;
-  lis r6, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x2403;
-  stb r0, -0x8000(r6);
-  addi r0, r3, -15955;
-  stw r0, -0x8000(r6);
-lbl_80173af8:
-  cmplwi r4, 0x16;
-  stw r4, 0x5f0(r5);
-  bgt lbl_80173dec;
-  lis r3, 0x8029;
-  slwi r0, r4, 2;
-  addi r3, r3, -22952;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x42;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x84;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x63;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x129;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x252;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x21;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x14b;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x18d;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x1cf;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lis r4, 0xcc01;
-  li r0, 0x61;
-  lis r3, 0x6700;
-  stb r0, -0x8000(r4);
-  addi r0, r3, 0x211;
-  stw r0, -0x8000(r4);
-  b lbl_80173dec;
-  lwz r4, 0x5f4(r5);
-  li r0, 2;
-  rlwimi r4, r0, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r4, 0x5f4(r5);
-  li r4, 8;
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  lwz r4, 0x5f4(r5);
-  li r0, 3;
-  rlwimi r4, r0, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r4, 0x5f4(r5);
-  li r4, 8;
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  lwz r4, 0x5f4(r5);
-  li r0, 4;
-  rlwimi r4, r0, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r4, 0x5f4(r5);
-  li r4, 8;
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  lwz r4, 0x5f4(r5);
-  li r0, 5;
-  rlwimi r4, r0, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r4, 0x5f4(r5);
-  li r4, 8;
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  lwz r4, 0x5f4(r5);
-  li r0, 6;
-  rlwimi r4, r0, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r4, 0x5f4(r5);
-  li r4, 8;
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  lwz r4, 0x5f4(r5);
-  li r0, 7;
-  rlwimi r4, r0, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r4, 0x5f4(r5);
-  li r4, 8;
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  lwz r4, 0x5f4(r5);
-  li r0, 9;
-  rlwimi r4, r0, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r4, 0x5f4(r5);
-  li r4, 8;
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  li r4, 8;
-  lwz r0, 0x5f4(r5);
-  rlwimi r0, r4, 4, 0x18, 0x1b;
-  lis r3, 0xcc01;
-  stw r0, 0x5f4(r5);
-  li r0, 0x20;
-  stb r4, -0x8000(r3);
-  stb r0, -0x8000(r3);
-  lwz r0, 0x5f4(r5);
-  stw r0, -0x8000(r3);
-  b lbl_80173dec;
-  lwz r3, -0x6474(r13);
-  li r0, 2;
-  sth r0, 6(r3);
-  b lbl_80173dec;
-  lwz r3, -0x6474(r13);
-  li r0, 3;
-  sth r0, 6(r3);
-  b lbl_80173dec;
-  lwz r3, -0x6474(r13);
-  li r0, 4;
-  sth r0, 6(r3);
-  b lbl_80173dec;
-  lwz r3, -0x6474(r13);
-  li r0, 5;
-  sth r0, 6(r3);
-lbl_80173dec:
-  li r0, 0;
-  sth r0, 2(r5);
-  blr;
-  // clang-format on
+    switch (gx->perf0) {
+        case GX_PERF0_VERTICES:
+        case GX_PERF0_CLIP_VTX:
+        case GX_PERF0_CLIP_CLKS:
+        case GX_PERF0_XF_WAIT_IN:
+        case GX_PERF0_XF_WAIT_OUT:
+        case GX_PERF0_XF_XFRM_CLKS:
+        case GX_PERF0_XF_LIT_CLKS:
+        case GX_PERF0_XF_BOT_CLKS:
+        case GX_PERF0_XF_REGLD_CLKS:
+        case GX_PERF0_XF_REGRD_CLKS:
+        case GX_PERF0_CLOCKS: 
+        case GX_PERF0_CLIP_RATIO:
+            GX_WRITE_XF_REG(0x1006, 0, 0);
+            break;
+        case GX_PERF0_TRIANGLES:
+        case GX_PERF0_TRIANGLES_CULLED:
+        case GX_PERF0_TRIANGLES_PASSED:
+        case GX_PERF0_TRIANGLES_SCISSORED:
+        case GX_PERF0_TRIANGLES_0TEX:
+        case GX_PERF0_TRIANGLES_1TEX:
+        case GX_PERF0_TRIANGLES_2TEX:
+        case GX_PERF0_TRIANGLES_3TEX:
+        case GX_PERF0_TRIANGLES_4TEX:
+        case GX_PERF0_TRIANGLES_5TEX:
+        case GX_PERF0_TRIANGLES_6TEX:
+        case GX_PERF0_TRIANGLES_7TEX:
+        case GX_PERF0_TRIANGLES_8TEX:
+        case GX_PERF0_TRIANGLES_0CLR:
+        case GX_PERF0_TRIANGLES_1CLR:
+        case GX_PERF0_TRIANGLES_2CLR:
+            GX_WRITE_RA_REG(0x23000000);
+            break;
+        case GX_PERF0_QUAD_0CVG:
+        case GX_PERF0_QUAD_NON0CVG:
+        case GX_PERF0_QUAD_1CVG:
+        case GX_PERF0_QUAD_2CVG:
+        case GX_PERF0_QUAD_3CVG:
+        case GX_PERF0_QUAD_4CVG:
+        case GX_PERF0_AVG_QUAD_CNT:
+            GX_WRITE_RA_REG(0x24000000);
+            break;
+        case GX_PERF0_NONE:
+        default:
+            break;
+    }
+
+    switch (gx->perf1) {
+        case GX_PERF1_TEXELS:
+        case GX_PERF1_TX_IDLE:
+        case GX_PERF1_TX_REGS:
+        case GX_PERF1_TX_MEMSTALL:
+        case GX_PERF1_TC_MISS:
+        case GX_PERF1_CLOCKS:
+        case GX_PERF1_TC_CHECK1_2:
+        case GX_PERF1_TC_CHECK3_4:
+        case GX_PERF1_TC_CHECK5_6:
+        case GX_PERF1_TC_CHECK7_8:
+            GX_WRITE_RA_REG(0x67000000);
+            break;
+
+        case GX_PERF1_VC_ELEMQ_FULL:
+        case GX_PERF1_VC_MISSQ_FULL:
+        case GX_PERF1_VC_MEMREQ_FULL:
+        case GX_PERF1_VC_STATUS7:
+        case GX_PERF1_VC_MISSREP_FULL:
+        case GX_PERF1_VC_STREAMBUF_LOW:
+        case GX_PERF1_VC_ALL_STALLS:
+        case GX_PERF1_VERTICES:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, STALLPERF_ZERO);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_FIFO_REQ:
+        case GX_PERF1_CALL_REQ:
+        case GX_PERF1_VC_MISS_REQ:
+        case GX_PERF1_CP_ALL_REQ:
+            reg = CP_REG_MEMPERFSEL(MEMPERF_ZERO);
+            GX_CP_REG_WRITE_U16(CP_MEMPERF_SEL, reg);
+            break;
+
+        case GX_PERF1_NONE:
+        default:
+            break;
+    }
+
+    gx->perf0 = perf0;
+
+    switch (gx->perf0) {
+        case GX_PERF0_VERTICES:
+            GX_WRITE_XF_REG(0x1006, 0x273, 0);
+            break;
+            case GX_PERF0_CLIP_VTX:
+            GX_WRITE_XF_REG(0x1006, 0x14a, 0);
+            break;
+        case GX_PERF0_CLIP_CLKS:
+            GX_WRITE_XF_REG(0x1006, 0x16b, 0);
+            break;
+        case GX_PERF0_XF_WAIT_IN:
+            GX_WRITE_XF_REG(0x1006, 0x84, 0);
+            break;
+        case GX_PERF0_XF_WAIT_OUT:
+            GX_WRITE_XF_REG(0x1006, 0xc6, 0);
+            break;
+        case GX_PERF0_XF_XFRM_CLKS:
+            GX_WRITE_XF_REG(0x1006, 0x210, 0);
+            break;
+        case GX_PERF0_XF_LIT_CLKS:
+            GX_WRITE_XF_REG(0x1006, 0x252, 0);
+            break;
+        case GX_PERF0_XF_BOT_CLKS:
+            GX_WRITE_XF_REG(0x1006, 0x231, 0);
+            break;
+        case GX_PERF0_XF_REGLD_CLKS:
+            GX_WRITE_XF_REG(0x1006, 0x1AD, 0);
+            break;
+        case GX_PERF0_XF_REGRD_CLKS:
+            GX_WRITE_XF_REG(0x1006, 0x1CE, 0);
+            break;
+        case GX_PERF0_CLOCKS:
+            GX_WRITE_XF_REG(0x1006, 0x21, 0);
+            break;
+        case GX_PERF0_CLIP_RATIO:
+            GX_WRITE_XF_REG(0x1006, 0x153, 0);
+            break;
+        case GX_PERF0_TRIANGLES:
+            GX_WRITE_RA_REG(0x2300ae7f);
+            break;
+        case GX_PERF0_TRIANGLES_CULLED:
+            GX_WRITE_RA_REG(0x23008e7f);
+            break;
+        case GX_PERF0_TRIANGLES_PASSED:
+            GX_WRITE_RA_REG(0x23009e7f);
+            break;
+        case GX_PERF0_TRIANGLES_SCISSORED:
+            GX_WRITE_RA_REG(0x23001e7f);
+            break;
+        case GX_PERF0_TRIANGLES_0TEX:
+            GX_WRITE_RA_REG(0x2300ac3f);
+            break;
+        case GX_PERF0_TRIANGLES_1TEX:
+            GX_WRITE_RA_REG(0x2300ac7f);
+            break;
+        case GX_PERF0_TRIANGLES_2TEX:
+            GX_WRITE_RA_REG(0x2300acbf);
+            break;
+        case GX_PERF0_TRIANGLES_3TEX:
+            GX_WRITE_RA_REG(0x2300acff);
+            break;
+
+        case GX_PERF0_TRIANGLES_4TEX:
+            GX_WRITE_RA_REG(0x2300ad3f);
+            break;
+
+        case GX_PERF0_TRIANGLES_5TEX:
+            GX_WRITE_RA_REG(0x2300ad7f);
+            break;
+
+        case GX_PERF0_TRIANGLES_6TEX:
+            GX_WRITE_RA_REG(0x2300adbf);
+            break;
+
+        case GX_PERF0_TRIANGLES_7TEX:
+            GX_WRITE_RA_REG(0x2300adff);
+            break;
+
+        case GX_PERF0_TRIANGLES_8TEX:
+            GX_WRITE_RA_REG(0x2300ae3f);
+            break;
+
+        case GX_PERF0_TRIANGLES_0CLR:
+            GX_WRITE_RA_REG(0x2300a27f);
+            break;
+
+        case GX_PERF0_TRIANGLES_1CLR:
+            GX_WRITE_RA_REG(0x2300a67f);
+            break;
+
+        case GX_PERF0_TRIANGLES_2CLR:
+            GX_WRITE_RA_REG(0x2300aa7f);
+            break;
+
+        case GX_PERF0_QUAD_0CVG:
+            GX_WRITE_RA_REG(0x2402c0c6);
+            break;
+
+        case GX_PERF0_QUAD_NON0CVG:
+            GX_WRITE_RA_REG(0x2402c16b);
+            break;
+
+        case GX_PERF0_QUAD_1CVG:
+            GX_WRITE_RA_REG(0x2402c0e7);
+            break;
+
+        case GX_PERF0_QUAD_2CVG:
+            GX_WRITE_RA_REG(0x2402c108);
+            break;
+
+        case GX_PERF0_QUAD_3CVG:
+            GX_WRITE_RA_REG(0x2402c129);
+            break;
+
+        case GX_PERF0_QUAD_4CVG:
+            GX_WRITE_RA_REG(0x2402c14a);
+            break;
+
+        case GX_PERF0_AVG_QUAD_CNT:
+            GX_WRITE_RA_REG(0x2402c1ad);
+            break;
+        case GX_PERF0_NONE:
+            break;
+
+        default:
+            break;
+    }
+
+    gx->perf1 = perf1;
+
+    switch (gx->perf1) {
+        case GX_PERF1_TEXELS:
+            GX_WRITE_RA_REG(0x67000042);
+            break;
+
+        case GX_PERF1_TX_IDLE:
+            GX_WRITE_RA_REG(0x67000084);
+            break;
+
+        case GX_PERF1_TX_REGS:
+            GX_WRITE_RA_REG(0x67000063);
+            break;
+
+        case GX_PERF1_TX_MEMSTALL:
+            GX_WRITE_RA_REG(0x67000129);
+            break;
+
+        case GX_PERF1_TC_MISS:
+            GX_WRITE_RA_REG(0x67000252);
+            break;
+
+        case GX_PERF1_CLOCKS:
+            GX_WRITE_RA_REG(0x67000021);
+            break;
+
+        case GX_PERF1_TC_CHECK1_2:
+            GX_WRITE_RA_REG(0x6700014b);
+            break;
+
+        case GX_PERF1_TC_CHECK3_4:
+            GX_WRITE_RA_REG(0x6700018d);
+            break;
+
+        case GX_PERF1_TC_CHECK5_6:
+            GX_WRITE_RA_REG(0x670001cf);
+            break;
+
+        case GX_PERF1_TC_CHECK7_8:
+            GX_WRITE_RA_REG(0x67000211);
+            break;
+
+        case GX_PERF1_VC_ELEMQ_FULL:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, ELEMQ_FULL);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_VC_MISSQ_FULL:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, MISSQ_FULL);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_VC_MEMREQ_FULL:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, MEMREQ_FULL);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_VC_STATUS7:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, VC_STATCNT7);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_VC_MISSREP_FULL:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, VC_MISS_REP_FULL);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_VC_STREAMBUF_LOW:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, VC_STALL_STMBUFLOW);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_VC_ALL_STALLS:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, ALL_STALL);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_VERTICES:
+            SC_CP_STAT_SEL_REG_SET_STALLPERF_SEL(gx->perfSel, VTX_CNT);
+            GX_WRITE_CP_STRM_REG(CP_STAT_SEL, 0, gx->perfSel);
+            break;
+
+        case GX_PERF1_FIFO_REQ:
+            reg = CP_REG_MEMPERFSEL(DFIFO_REQ_CNT);
+            GX_CP_REG_WRITE_U16(CP_MEMPERF_SEL, reg);
+            break;
+
+        case GX_PERF1_CALL_REQ:
+            reg = CP_REG_MEMPERFSEL(OBJCALL_REQ_CNT);
+            GX_CP_REG_WRITE_U16(CP_MEMPERF_SEL, reg);
+            break;
+
+        case GX_PERF1_VC_MISS_REQ:
+            reg = CP_REG_MEMPERFSEL(VCMISS_REQ_CNT);
+            GX_CP_REG_WRITE_U16(CP_MEMPERF_SEL, reg);
+            break;
+
+        case GX_PERF1_CP_ALL_REQ:
+            reg = CP_REG_MEMPERFSEL(ALL_MEMREQ_CNT);
+            GX_CP_REG_WRITE_U16(CP_MEMPERF_SEL, reg);
+            break;
+
+        case GX_PERF1_NONE:
+            break;
+
+        default:
+            break;
+    }
+
+    gx->bpSentNot = GX_FALSE;
 }
 
-// Symbol: GXClearGPMetric
-// PAL: 0x80173df8..0x80173e08
-MARK_BINARY_BLOB(GXClearGPMetric, 0x80173df8, 0x80173e08);
-asm UNKNOWN_FUNCTION(GXClearGPMetric) {
-  // clang-format off
-  nofralloc;
-  lwz r3, -0x6474(r13);
-  li r0, 4;
-  sth r0, 4(r3);
-  blr;
-  // clang-format on
+void GXClearGPMetric(void) {
+    GX_CP_REG_WRITE_U16(2, 4);
+}
+
+void GXReadXfRasMetric(u32 *xf_wait_in, u32* xf_wait_out, u32* ras_busy, u32* clocks) {
+    *ras_busy = GX_CP_COUNTER_READ_U32(CP_COUNTER0);
+    *clocks = GX_CP_COUNTER_READ_U32(CP_COUNTER1);
+    *xf_wait_in = GX_CP_COUNTER_READ_U32(CP_COUNTER2);
+    *xf_wait_out = GX_CP_COUNTER_READ_U32(CP_COUNTER3);
 }

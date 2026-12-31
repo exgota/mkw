@@ -11,6 +11,9 @@
 
 #include <nw4r/g3d/g3d_resfile.h>
 
+class ModelDirector;
+struct MaterialColor;
+
 namespace Field {
 class CourseModel {
 public:
@@ -20,8 +23,12 @@ public:
 
   CourseModel();
   ~CourseModel();
-  static void loadModels(bool isCourse, nw4r::g3d::ResFile& resFile, System::DrawModel** drawModel, const char* modelPath, char* modelName, u32 flags);
+  static void loadModels(bool isCourse, nw4r::g3d::ResFile& resFile, ModelDirector** drawModel, const char* modelPath, char* modelName, u32 flags);
   void setSoftWallColInfo(SoftWallColInfo* softWallColInfo);
+
+  void resetMoonMaterials();
+  void setMoonMaterialsDefault();
+  void setMoonMaterialsColor(const MaterialColor& color);
 
   // collision query funcs
   void narrowScopeLocal(const EGG::Vector3f& pos, f32 radius, u32 typeMask, u32 unused);
@@ -46,11 +53,15 @@ public:
   bool checkSphereCachedFull(const EGG::Vector3f& pos, const EGG::Vector3f& prevPos, u32 typeMask, ColInfo* colInfo, u32* typeMaskOut, f32 radius, u32 start);
   bool checkSphereCachedFullPush(const EGG::Vector3f& pos, const EGG::Vector3f& prevPos, u32 typeMask, ColInfo* colInfo, u32* typeMaskOut, f32 radius, u32 start);
 
+  const nw4r::g3d::ResFile& getCourseRes() const { return courseRes; }
+
 private:
-  System::DrawModel* courseModel;
-  System::DrawModel* vrcornModel;
+  ModelDirector* courseModel;
+  ModelDirector* vrcornModel;
   nw4r::g3d::ResFile courseRes;
   nw4r::g3d::ResFile vrcornRes;
   SoftWallColInfo* softWallColInfo;
+
+  void setMoonMaterials(const GXColor& color);
 };
 }

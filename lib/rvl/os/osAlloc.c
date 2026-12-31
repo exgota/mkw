@@ -1,144 +1,196 @@
-#include "osAlloc.h"
+// Source: ogws (CC0-1.0) - src/revolution/OS/OSAlloc.c
+#include <revolution/OS.h>
 
-volatile int __OSCurrentHeap = -1;
+typedef struct OSHeapDescriptor {
+    s32 size;                    // at 0x0
+    struct OSHeapCell* freeList; // at 0x4
+    struct OSHeapCell* usedList; // at 0x8
+} OSHeapDescriptor;
 
-static OSAllocHeap* OS_AllocHeapArray;
-static int OS_AllocNumHeaps;
-static void* OS_AllocArenaStart;
-static void* OS_AllocArenaStop;
+typedef struct OSHeapCell {
+    struct OSHeapCell* prev;     // at 0x0
+    struct OSHeapCell* next;     // at 0x4
+    s32 size;                    // at 0x8
+    struct OSHeapDescriptor* hd; // at 0xC
+    s32 usedSize;                // at 0x10
+    char UNK_0x14[0x20 - 0x14];
+} OSHeapCell;
 
-// Symbol: DLInsert
-OSAllocCell* DLInsert(OSAllocCell* list, OSAllocCell* cell) {
-  OSAllocCell* pred;
-  OSAllocCell* succ;
-  for (succ = list, pred = NULL; succ; pred = succ, succ = succ->succ)
-    if (cell <= succ)
-      break;
-  cell->succ = succ;
-  cell->pred = pred;
-  if (succ) {
-    succ->pred = cell;
-    if ((char*)cell + cell->size == (char*)succ) {
-      cell->size += succ->size;
-      cell->succ = succ = succ->succ;
-      if (succ)
-        succ->pred = cell;
+volatile s32 __OSCurrentHeap = -1;
+
+static void* ArenaEnd = NULL;
+static void* ArenaStart = NULL;
+static s32 NumHeaps = 0;
+static OSHeapDescriptor* HeapArray = NULL;
+
+static OSHeapCell* DLAddFront(OSHeapCell* list, OSHeapCell* child) {
+    child->next = list;
+    child->prev = NULL;
+
+    if (list != NULL) {
+        list->prev = child;
     }
-  }
-  if (pred) {
-    pred->succ = cell;
-    if ((char*)pred + pred->size == (char*)cell) {
-      pred->size += cell->size;
-      pred->succ = succ;
-      if (succ)
-        succ->pred = pred;
+
+    return child;
+}
+
+static OSHeapCell* DLExtract(OSHeapCell* list, OSHeapCell* child) {
+    if (child->next != NULL) {
+        child->next->prev = child->prev;
     }
+
+    if (child->prev == NULL) {
+        return child->next;
+    }
+
+    child->prev->next = child->next;
     return list;
-  } else {
-    return cell;
-  }
 }
 
-static inline OSAllocCell* DLExtract(OSAllocCell* list, OSAllocCell* cell) {
-  if (cell->succ)
-    cell->succ->pred = cell->pred;
-  if (!cell->pred) {
-    return cell->succ;
-  } else {
-    cell->pred->succ = cell->succ;
-    return list;
-  }
-}
+static OSHeapCell* DLInsert(OSHeapCell* list, OSHeapCell* child) {
+    OSHeapCell* prev = NULL;
+    OSHeapCell* next = list;
 
-static inline OSAllocCell* DLAddFront(OSAllocCell* list, OSAllocCell* cell) {
-  cell->succ = list;
-  cell->pred = NULL;
-  if (list)
-    list->pred = cell;
-  return cell;
-}
+    for (; next != NULL; prev = next, next = next->next) {
+        if (child <= next) {
+            break;
+        }
+    }
 
-// Symbol: OSAllocFromHeap
-void* OSAllocFromHeap(int heapIdx, u32 size) {
-  OSAllocHeap* heap = &OS_AllocHeapArray[heapIdx];
-  size += 0x20;
-  size = (size + 0x1f) & 0xffffffe0;
-  OSAllocCell* cell;
-  for (cell = heap->free; cell != NULL; cell = cell->succ)
-    if ((s32)size <= cell->size)
-      break;
-  if (!cell)
-    return NULL;
-  int rightBytes = cell->size - (int)size;
-  if ((u32)rightBytes < 64) {
-    heap->free = DLExtract(heap->free, cell);
-  } else {
-    cell->size = (int)size;
-    OSAllocCell* rightCell = (OSAllocCell*)((char*)cell + size);
-    rightCell->size = rightBytes;
-    rightCell->pred = cell->pred;
-    rightCell->succ = cell->succ;
-    if (rightCell->succ)
-      rightCell->succ->pred = rightCell;
-    if (rightCell->pred) {
-      rightCell->pred->succ = rightCell;
+    child->next = next;
+    child->prev = prev;
+
+    if (next != NULL) {
+        next->prev = child;
+
+        if ((u8*)child + child->size == (u8*)next) {
+            child->size += next->size;
+            next = next->next;
+            child->next = next;
+            if (next != NULL) {
+                next->prev = child;
+            }
+        }
+    }
+
+    if (prev != NULL) {
+        prev->next = child;
+
+        if ((u8*)prev + prev->size == (u8*)child) {
+            prev->size += child->size;
+            prev->next = next;
+            if (next != NULL) {
+                next->prev = prev;
+            }
+        }
+
+        return list;
     } else {
-      heap->free = rightCell;
+        return child;
     }
-  }
-  heap->allocated = DLAddFront(heap->allocated, cell);
-  return (void*)((char*)cell + 32);
 }
 
-// Symbol: OSFreeToHeap
-void OSFreeToHeap(int heapIdx, void* data) {
-  OSAllocCell* cell = (OSAllocCell*)((u32)data - 0x20);
-  OSAllocHeap* heap = &OS_AllocHeapArray[heapIdx];
-  heap->allocated = DLExtract(heap->allocated, cell);
-  heap->free = DLInsert(heap->free, cell);
-}
+void* OSAllocFromHeap(s32 handle, s32 size) {
+    OSHeapDescriptor* hd = &HeapArray[handle];
+    OSHeapCell* cell;
+    u32 avail;
 
-// Symbol: OSSetCurrentHeap
-int OSSetCurrentHeap(int newHeap) {
-  int oldHeap = __OSCurrentHeap;
-  __OSCurrentHeap = newHeap;
-  return oldHeap;
-}
+    hd = &HeapArray[handle];
+    size = ROUND_UP(size + sizeof(OSHeapCell), 32);
 
-// Symbol: OSInitAlloc
-void* OSInitAlloc(void* a1, void* a2, int count) {
-  u32 size = sizeof(OSAllocHeap) * count;
-  OS_AllocHeapArray = a1;
-  OS_AllocNumHeaps = count;
-  for (int i = 0; i < OS_AllocNumHeaps; i++) {
-    OSAllocHeap* heap = &OS_AllocHeapArray[i];
-    heap->size = -1;
-    heap->free = heap->allocated = NULL;
-  }
-  __OSCurrentHeap = -1;
-  a1 = (void*)((char*)OS_AllocHeapArray + size);
-  a1 = (void*)(((u32)a1 + 31) & ~31);
-  OS_AllocArenaStart = a1;
-  OS_AllocArenaStop = (void*)(((u32)a2) & ~31);
-  return a1;
-}
-
-// Symbol: OSCreateHeap
-int OSCreateHeap(void* start, void* stop) {
-  start = (void*)(((u32)start + 0x1f) & 0xffffffe0);
-  stop = (void*)((u32)stop & 0xffffffe0);
-  for (int i = 0; i < OS_AllocNumHeaps; i++) {
-    OSAllocHeap* heap = &OS_AllocHeapArray[i];
-    if (heap->size < 0) {
-      heap->size = (char*)stop - (char*)start;
-      OSAllocCell* cell = (OSAllocCell*)start;
-      cell->pred = NULL;
-      cell->succ = NULL;
-      cell->size = heap->size;
-      heap->free = cell;
-      heap->allocated = 0;
-      return i;
+    for (cell = hd->freeList; cell != NULL; cell = cell->next) {
+        if (size <= cell->size) {
+            break;
+        }
     }
-  }
-  return -1;
+
+    if (cell == NULL) {
+        return NULL;
+    }
+
+    avail = cell->size - size;
+    if (avail < 64) {
+        hd->freeList = DLExtract(hd->freeList, cell);
+    } else {
+        OSHeapCell* adj;
+        cell->size = size;
+
+        adj = (OSHeapCell*)((u8*)cell + size);
+        adj->size = avail;
+        adj->prev = cell->prev;
+        adj->next = cell->next;
+
+        if (adj->next != NULL) {
+            adj->next->prev = adj;
+        }
+
+        if (adj->prev != NULL) {
+            adj->prev->next = adj;
+        } else {
+            hd->freeList = adj;
+        }
+    }
+
+    hd->usedList = DLAddFront(hd->usedList, cell);
+    return (u8*)cell + sizeof(OSHeapCell);
+}
+
+void OSFreeToHeap(s32 handle, void* p) {
+    OSHeapDescriptor* hd = &HeapArray[handle];
+    OSHeapCell* cell = (OSHeapCell*)((u8*)p - sizeof(OSHeapCell));
+    hd->usedList = DLExtract(hd->usedList, cell);
+    hd->freeList = DLInsert(hd->freeList, cell);
+}
+
+s32 OSSetCurrentHeap(s32 handle) {
+    s32 old = __OSCurrentHeap;
+    __OSCurrentHeap = handle;
+    return old;
+}
+
+void* OSInitAlloc(void* start, void* end, s32 numHeaps) {
+    u32 headerSize;
+    int i;
+
+    headerSize = numHeaps * sizeof(OSHeapDescriptor);
+    HeapArray = (OSHeapDescriptor*)start;
+    NumHeaps = numHeaps;
+
+    for (i = 0; i < NumHeaps; i++) {
+        OSHeapDescriptor* hd = &HeapArray[i];
+        hd->size = -1;
+        hd->usedList = NULL;
+        hd->freeList = NULL;
+    }
+
+    __OSCurrentHeap = -1;
+    ArenaStart = ROUND_UP_PTR((u8*)HeapArray + headerSize, 32);
+    ArenaEnd = ROUND_DOWN_PTR(end, 32);
+
+    return ArenaStart;
+}
+
+s32 OSCreateHeap(void* start, void* end) {
+    s32 handle;
+
+    start = ROUND_UP_PTR(start, 32);
+    end = ROUND_DOWN_PTR(end, 32);
+
+    for (handle = 0; handle < NumHeaps; handle++) {
+        OSHeapCell* cell = (OSHeapCell*)start;
+        OSHeapDescriptor* hd = &HeapArray[handle];
+        if (hd->size < 0) {
+            hd->size = (uintptr_t)end - (uintptr_t)start;
+
+            cell->prev = NULL;
+            cell->next = NULL;
+            cell->size = hd->size;
+
+            hd->freeList = cell;
+            hd->usedList = NULL;
+            return handle;
+        }
+    }
+
+    return -1;
 }

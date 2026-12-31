@@ -575,6 +575,189 @@ void PSMTXQuat(register Mtx m, const register Quaternion* quat) {
   }
 }
 
+#else
+
+void PSMTXIdentity(Mtx m) {
+  m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+  m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+  m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+}
+
+void PSMTXCopy(const Mtx in, Mtx out) {
+  int r, c;
+  if (in == out)
+    return;
+  for (r = 0; r < 3; r++)
+    for (c = 0; c < 4; c++)
+      out[r][c] = in[r][c];
+}
+
+void PSMTXConcat(const Mtx mA, const Mtx mB, Mtx mAB) {
+  Mtx tmp;
+  MtxPtr dst = (mAB == mA || mAB == mB) ? tmp : mAB;
+  int r;
+  for (r = 0; r < 3; r++) {
+    dst[r][0] = mA[r][0] * mB[0][0] + mA[r][1] * mB[1][0] + mA[r][2] * mB[2][0];
+    dst[r][1] = mA[r][0] * mB[0][1] + mA[r][1] * mB[1][1] + mA[r][2] * mB[2][1];
+    dst[r][2] = mA[r][0] * mB[0][2] + mA[r][1] * mB[1][2] + mA[r][2] * mB[2][2];
+    dst[r][3] = mA[r][0] * mB[0][3] + mA[r][1] * mB[1][3] + mA[r][2] * mB[2][3] + mA[r][3];
+  }
+  if (dst == tmp)
+    PSMTXCopy(tmp, mAB);
+}
+
+void PSMTXConcatArray(const Mtx mA, const Mtx* mB, Mtx* mAB, u32 count) {
+  u32 i;
+  for (i = 0; i < count; i++) {
+    PSMTXConcat(mA, mB[i], mAB[i]);
+  }
+}
+
+u32 PSMTXInverse(const Mtx src, Mtx inv) {
+  Mtx tmp;
+  MtxPtr dst = (inv == src) ? tmp : inv;
+  f32 c00 = src[1][1] * src[2][2] - src[2][1] * src[1][2];
+  f32 c01 = src[2][1] * src[0][2] - src[0][1] * src[2][2];
+  f32 c02 = src[0][1] * src[1][2] - src[1][1] * src[0][2];
+  f32 det = src[0][0] * c00 + src[1][0] * c01 + src[2][0] * c02;
+  f32 invDet;
+  if (det == 0.0f)
+    return 0;
+  invDet = 1.0f / det;
+  dst[0][0] = c00 * invDet;
+  dst[0][1] = c01 * invDet;
+  dst[0][2] = c02 * invDet;
+  dst[1][0] = (src[2][0] * src[1][2] - src[1][0] * src[2][2]) * invDet;
+  dst[1][1] = (src[0][0] * src[2][2] - src[2][0] * src[0][2]) * invDet;
+  dst[1][2] = (src[1][0] * src[0][2] - src[0][0] * src[1][2]) * invDet;
+  dst[2][0] = (src[1][0] * src[2][1] - src[2][0] * src[1][1]) * invDet;
+  dst[2][1] = (src[2][0] * src[0][1] - src[0][0] * src[2][1]) * invDet;
+  dst[2][2] = (src[0][0] * src[1][1] - src[1][0] * src[0][1]) * invDet;
+  dst[0][3] = -(dst[0][0] * src[0][3] + dst[0][1] * src[1][3] + dst[0][2] * src[2][3]);
+  dst[1][3] = -(dst[1][0] * src[0][3] + dst[1][1] * src[1][3] + dst[1][2] * src[2][3]);
+  dst[2][3] = -(dst[2][0] * src[0][3] + dst[2][1] * src[1][3] + dst[2][2] * src[2][3]);
+  if (dst == tmp)
+    PSMTXCopy(tmp, inv);
+  return 1;
+}
+
+u32 PSMTXInvXpose(const Mtx src, Mtx invX) {
+  Mtx tmp;
+  MtxPtr dst = (invX == src) ? tmp : invX;
+  f32 c00 = src[1][1] * src[2][2] - src[2][1] * src[1][2];
+  f32 c01 = src[2][1] * src[0][2] - src[0][1] * src[2][2];
+  f32 c02 = src[0][1] * src[1][2] - src[1][1] * src[0][2];
+  f32 det = src[0][0] * c00 + src[1][0] * c01 + src[2][0] * c02;
+  f32 invDet;
+  if (det == 0.0f)
+    return 0;
+  invDet = 1.0f / det;
+  dst[0][0] = c00 * invDet;
+  dst[0][1] = (src[2][0] * src[1][2] - src[1][0] * src[2][2]) * invDet;
+  dst[0][2] = (src[1][0] * src[2][1] - src[2][0] * src[1][1]) * invDet;
+  dst[0][3] = 0.0f;
+  dst[1][0] = c01 * invDet;
+  dst[1][1] = (src[0][0] * src[2][2] - src[2][0] * src[0][2]) * invDet;
+  dst[1][2] = (src[2][0] * src[0][1] - src[0][0] * src[2][1]) * invDet;
+  dst[1][3] = 0.0f;
+  dst[2][0] = c02 * invDet;
+  dst[2][1] = (src[1][0] * src[0][2] - src[0][0] * src[1][2]) * invDet;
+  dst[2][2] = (src[0][0] * src[1][1] - src[1][0] * src[0][1]) * invDet;
+  dst[2][3] = 0.0f;
+  if (dst == tmp)
+    PSMTXCopy(tmp, invX);
+  return 1;
+}
+
+void PSMTXRotTrig(Mtx m, char axis, f32 sinA, f32 cosA) {
+  switch (axis | 0x20) {
+  case 'x':
+    m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f;  m[0][3] = 0.0f;
+    m[1][0] = 0.0f; m[1][1] = cosA; m[1][2] = -sinA; m[1][3] = 0.0f;
+    m[2][0] = 0.0f; m[2][1] = sinA; m[2][2] = cosA;  m[2][3] = 0.0f;
+    break;
+  case 'y':
+    m[0][0] = cosA;  m[0][1] = 0.0f; m[0][2] = sinA; m[0][3] = 0.0f;
+    m[1][0] = 0.0f;  m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+    m[2][0] = -sinA; m[2][1] = 0.0f; m[2][2] = cosA; m[2][3] = 0.0f;
+    break;
+  case 'z':
+    m[0][0] = cosA; m[0][1] = -sinA; m[0][2] = 0.0f; m[0][3] = 0.0f;
+    m[1][0] = sinA; m[1][1] = cosA;  m[1][2] = 0.0f; m[1][3] = 0.0f;
+    m[2][0] = 0.0f; m[2][1] = 0.0f;  m[2][2] = 1.0f; m[2][3] = 0.0f;
+    break;
+  default:
+    break;
+  }
+}
+
+void PSMTXRotRad(Mtx m, char axis, f32 rad) {
+  f32 sinA = sinf(rad);
+  f32 cosA = cosf(rad);
+  PSMTXRotTrig(m, axis, sinA, cosA);
+}
+
+void __PSMTXRotAxisRadInternal(Mtx m, const Vec* axis, f32 sinA, f32 cosA) {
+  f32 x = axis->x, y = axis->y, z = axis->z;
+  f32 lenSq = x * x + y * y + z * z;
+  f32 invLen = 1.0f / sqrtf(lenSq);
+  f32 t = 1.0f - cosA;
+  x *= invLen;
+  y *= invLen;
+  z *= invLen;
+  m[0][0] = t * x * x + cosA;     m[0][1] = t * x * y - z * sinA; m[0][2] = t * x * z + y * sinA; m[0][3] = 0.0f;
+  m[1][0] = t * x * y + z * sinA; m[1][1] = t * y * y + cosA;     m[1][2] = t * y * z - x * sinA; m[1][3] = 0.0f;
+  m[2][0] = t * x * z - y * sinA; m[2][1] = t * y * z + x * sinA; m[2][2] = t * z * z + cosA;     m[2][3] = 0.0f;
+}
+
+void PSMTXRotAxisRad(Mtx m, const Vec* axis, f32 rad) {
+  f32 sinA = sinf(rad);
+  f32 cosA = cosf(rad);
+  __PSMTXRotAxisRadInternal(m, axis, sinA, cosA);
+}
+
+void PSMTXTrans(Mtx m, f32 x, f32 y, f32 z) {
+  m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = x;
+  m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = y;
+  m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = z;
+}
+
+void PSMTXTransApply(const Mtx in, Mtx out, f32 x, f32 y, f32 z) {
+  if (in != out) {
+    out[0][0] = in[0][0]; out[0][1] = in[0][1]; out[0][2] = in[0][2];
+    out[1][0] = in[1][0]; out[1][1] = in[1][1]; out[1][2] = in[1][2];
+    out[2][0] = in[2][0]; out[2][1] = in[2][1]; out[2][2] = in[2][2];
+  }
+  out[0][3] = in[0][3] + x;
+  out[1][3] = in[1][3] + y;
+  out[2][3] = in[2][3] + z;
+}
+
+void PSMTXScale(Mtx m, f32 x, f32 y, f32 z) {
+  m[0][0] = x;    m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+  m[1][0] = 0.0f; m[1][1] = y;    m[1][2] = 0.0f; m[1][3] = 0.0f;
+  m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z;    m[2][3] = 0.0f;
+}
+
+void PSMTXScaleApply(const Mtx in, Mtx out, f32 x, f32 y, f32 z) {
+  out[0][0] = in[0][0] * x; out[0][1] = in[0][1] * x; out[0][2] = in[0][2] * x; out[0][3] = in[0][3] * x;
+  out[1][0] = in[1][0] * y; out[1][1] = in[1][1] * y; out[1][2] = in[1][2] * y; out[1][3] = in[1][3] * y;
+  out[2][0] = in[2][0] * z; out[2][1] = in[2][1] * z; out[2][2] = in[2][2] * z; out[2][3] = in[2][3] * z;
+}
+
+void PSMTXQuat(Mtx m, const Quaternion* quat) {
+  f32 x = quat->x, y = quat->y, z = quat->z, w = quat->w;
+  f32 normSq = x * x + y * y + z * z + w * w;
+  f32 s = (normSq == 0.0f) ? 0.0f : (2.0f / normSq);
+  f32 xs = x * s, ys = y * s, zs = z * s;
+  f32 wx = w * xs, wy = w * ys, wz = w * zs;
+  f32 xx = x * xs, xy = x * ys, xz = x * zs;
+  f32 yy = y * ys, yz = y * zs, zz = z * zs;
+  m[0][0] = 1.0f - (yy + zz); m[0][1] = xy - wz;          m[0][2] = xz + wy;          m[0][3] = 0.0f;
+  m[1][0] = xy + wz;          m[1][1] = 1.0f - (xx + zz); m[1][2] = yz - wx;          m[1][3] = 0.0f;
+  m[2][0] = xz - wy;          m[2][1] = yz + wx;          m[2][2] = 1.0f - (xx + yy); m[2][3] = 0.0f;
+}
+
 #endif
 
 void C_MTXLookAt(Mtx m, const Vec* _pos, const Vec* _up, const Vec* _dest) {
@@ -708,6 +891,26 @@ asm void PSMTXMultVecSR(const register Mtx m, const register Vec* in,
   ps_madd fp13, fp5, fp7, fp12;
   psq_st fp13, 8(out), 1, 0;
   blr;
+}
+
+#else
+
+void PSMTXMultVec(const Mtx m, const Vec* in, Vec* out) {
+  f32 x = m[0][0] * in->x + m[0][1] * in->y + m[0][2] * in->z + m[0][3];
+  f32 y = m[1][0] * in->x + m[1][1] * in->y + m[1][2] * in->z + m[1][3];
+  f32 z = m[2][0] * in->x + m[2][1] * in->y + m[2][2] * in->z + m[2][3];
+  out->x = x;
+  out->y = y;
+  out->z = z;
+}
+
+void PSMTXMultVecSR(const Mtx m, const Vec* in, Vec* out) {
+  f32 x = m[0][0] * in->x + m[0][1] * in->y + m[0][2] * in->z;
+  f32 y = m[1][0] * in->x + m[1][1] * in->y + m[1][2] * in->z;
+  f32 z = m[2][0] * in->x + m[2][1] * in->y + m[2][2] * in->z;
+  out->x = x;
+  out->y = y;
+  out->z = z;
 }
 
 #endif

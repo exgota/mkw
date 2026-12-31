@@ -10,6 +10,11 @@
 
 namespace Enemy {
 
+static f32 sAlignmentMin = 5.0f;
+static f32 sAlignmentMax = 15.0f;
+static f32 sOffsetRateMin = -500.0f;
+static f32 sOffsetRateMax = -650.0f;
+
 AI::AI(bool isBike) {
     mpEngine = nullptr;
     mFlags = 0;
@@ -78,12 +83,12 @@ void AI::update() {
     }
 }
 
-const EGG::Vector2f& AI::getStick() const {
-    if (isCpu()) {
+const EGG::Vector2f& AI::getStick() {
+    if (static_cast<const AI*>(this)->isCpu()) {
         return mCpuStick;
     }
     
-    return getInput().currentInputState.mStick;
+    return static_cast<const AI*>(this)->getInput().currentInputState.mStick;
 }
 
 bool AI::isCPU() {
@@ -96,7 +101,7 @@ bool AI::isRealLocal() {
 
 bool AI::isRealLocalAndCPU() {
     if (System::RaceConfig::spInstance->mRaceScenario.getPlayerType(getPlayerIdx()) == System::RaceConfig::Player::TYPE_REAL_LOCAL) {
-        if (isCpu()) {
+        if (static_cast<const AI*>(this)->isCpu()) {
             return true;
         }
     }
@@ -105,19 +110,19 @@ bool AI::isRealLocalAndCPU() {
 }
 
 bool AI::isAICPU() {
-    return isCpu();
+    return static_cast<const AI*>(this)->isCpu();
 }
 
 bool AI::isGhost() {
     return System::RaceConfig::spInstance->mRaceScenario.getPlayerType(getPlayerIdx()) == System::RaceConfig::Player::TYPE_GHOST;
 }
 
-bool AI::isSameTeam(const AI& other) {
+bool AI::isSameTeam(AI* other) {
     if (mTeam < 0) {
         return false;
     }
 
-    return mTeam == other.mTeam;
+    return mTeam == other->mTeam;
 }
 
 void AI::endRace() {
@@ -137,14 +142,8 @@ void AI::handleBump(const EGG::Vector3f& bumpDirection, const AI& other) {
     f32 alignment;
     f32 alignmentSign;
     f32 alignmentFactor;
-
-    // [alignmentMin, alignmentMax, offsetRateMin, offsetRateMax]
-    static f32 alignmentParameters[] = {
-        5.0f, 15.0f, -500.0f, -650.0f
-    };
-    f32* alignmentParametersPtr = alignmentParameters;
     
-    if (isCpu()) {
+    if (static_cast<const AI*>(this)->isCpu()) {
         getBodyForward(bodyForward);
         alignment = bodyForward.x * bumpDirection.x + bodyForward.y * bumpDirection.y + bodyForward.z * bumpDirection.z;
         if (alignment > 0.0f) {
@@ -154,7 +153,7 @@ void AI::handleBump(const EGG::Vector3f& bumpDirection, const AI& other) {
             alignmentSign = -1.0f; // Bump is from the back
         }
         
-        alignmentFactor = (fabsf(alignment) - alignmentParametersPtr[0]) / (alignmentParametersPtr[1] - alignmentParametersPtr[0]);
+        alignmentFactor = (fabsf(alignment) - sAlignmentMin) / (sAlignmentMax - sAlignmentMin);
         if (alignmentFactor > 1.0f) {
             alignmentFactor = 1.0f;
         }
@@ -162,7 +161,7 @@ void AI::handleBump(const EGG::Vector3f& bumpDirection, const AI& other) {
             alignmentFactor = 0.0f;
         }
         
-        f32 offsetRate = alignmentParametersPtr[2] + (alignmentFactor * (alignmentParametersPtr[3] - alignmentParametersPtr[2]));
+        f32 offsetRate = sOffsetRateMin + (alignmentFactor * (sOffsetRateMax - sOffsetRateMin));
         mpEngine->mpControl->mpPathHandler->addOffsetRateAndRecalcTargetTrans(offsetRate * alignmentSign);
     }
 

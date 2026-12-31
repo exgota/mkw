@@ -35,6 +35,9 @@ public:
   void calc(const EGG::Vector3f& forward, const EGG::Vector3f& vehicleMovement);
   void calcCollision(const EGG::Vector3f& gravity, const EGG::Matrix34f& mtx, f32 dt);
 
+  KartWheelType getWheelType() const { return wheelType; }
+  s32 getBspWheelIdx() const { return static_cast<s32>(bspWheelIdx); }
+
 private:
 public:
   BspWheel* bspWheel;

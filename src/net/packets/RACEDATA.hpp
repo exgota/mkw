@@ -5,6 +5,10 @@
 namespace Net {
 
 class RACEDATAPacket {
+public:
+  ~RACEDATAPacket() {}
+
+private:
   u8 _00[0x40 - 0x00];
 };
 static_assert(sizeof(RACEDATAPacket) == 0x40);

@@ -27,8 +27,8 @@ struct BoxColUnit {
   void makeDynamic();
   void resizeSphere(float radius, float thickness);
 
-  void _80786F98();
-  void _80786FA8();
+  void reinsert();
+  void search(u32 flag);
 
   /*
   MKDS:
@@ -46,8 +46,8 @@ struct BoxColUnit {
   f32 range;
   u32 flags; // Value of BoxColFlag
   void* userData;
-  u16 rightPointID;
-  u16 leftPointID;
+  s16 rightPointID;
+  s16 leftPointID;
   f32 xMax;
   f32 xMin;
 };

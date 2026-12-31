@@ -6,6 +6,10 @@
 
 #include "nw4r/math/config.h"
 
+#ifndef __MWERKS__
+#include <math.h>
+#endif
+
 namespace nw4r {
 namespace math {
 
@@ -49,7 +53,10 @@ struct _MTX34 {
 };
 
 struct _MTX44 {
-  f32 arr[16];
+  union {
+    f32 mtx[4][4];
+    f32 arr[16];
+  };
 };
 
 // forward decls
@@ -98,6 +105,9 @@ public:
 };
 
 struct VEC2 : public _VEC2 {
+  VEC2() {}
+  VEC2(f32 fx, f32 fy) { x = fx; y = fy; }
+
   bool operator==(const VEC3& o) const { return x == o.x && y == o.y; }
   bool operator!=(const VEC3& o) const { return x != o.x || y != o.y; }
 };
@@ -154,9 +164,10 @@ public:
   operator ConstMtx44Ptr() const { return (ConstMtx44Ptr)&arr[0]; }
 };
 
-inline VEC3* VEC3Add(register VEC3* pOut, const register VEC3* p1, const register VEC3* p2)
+inline VEC3* VEC3Add(MWREG VEC3* pOut, const MWREG VEC3* p1, const MWREG VEC3* p2)
 {
 #if defined(NW4R_MATH_BROADWAY)
+#ifdef __MWERKS__
     register f32 a, b, c;
     asm
     {
@@ -175,12 +186,18 @@ inline VEC3* VEC3Add(register VEC3* pOut, const register VEC3* p1, const registe
     pOut->y = p1->y + p2->y;
     pOut->z = p1->z + p2->z;
 #endif
+#else
+    pOut->x = p1->x + p2->x;
+    pOut->y = p1->y + p2->y;
+    pOut->z = p1->z + p2->z;
+#endif
     return pOut;
 }
 
-inline VEC3* VEC3Sub(register VEC3* pOut, const register VEC3* p1, const register VEC3* p2)
+inline VEC3* VEC3Sub(MWREG VEC3* pOut, const MWREG VEC3* p1, const MWREG VEC3* p2)
 {
 #if defined(NW4R_MATH_BROADWAY)
+#ifdef __MWERKS__
     register f32 a, b, c;
     asm
     {
@@ -199,12 +216,18 @@ inline VEC3* VEC3Sub(register VEC3* pOut, const register VEC3* p1, const registe
     pOut->y = p1->y - p2->y;
     pOut->z = p1->z - p2->z;
 #endif
+#else
+    pOut->x = p1->x - p2->x;
+    pOut->y = p1->y - p2->y;
+    pOut->z = p1->z - p2->z;
+#endif
     return pOut;
 }
 
-inline VEC3* VEC3Scale(register VEC3* pOut, const register VEC3* p, register f32 scale)
+inline VEC3* VEC3Scale(MWREG VEC3* pOut, const MWREG VEC3* p, MWREG f32 scale)
 {
 #if defined(NW4R_MATH_BROADWAY)
+#ifdef __MWERKS__
     register f32 a, b;
     asm
     {
@@ -221,12 +244,47 @@ inline VEC3* VEC3Scale(register VEC3* pOut, const register VEC3* p, register f32
     pOut->y = p->y * scale;
     pOut->z = p->z * scale;
 #endif
+#else
+    pOut->x = p->x * scale;
+    pOut->y = p->y * scale;
+    pOut->z = p->z * scale;
+#endif
     return pOut;
 }
 
-inline f32 VEC3Dot(const register VEC3* p1, const register VEC3* p2)
+inline VEC3* VEC3Lerp(MWREG VEC3* pOut, const MWREG VEC3* p1, const MWREG VEC3* p2,
+                      MWREG f32 t)
+{
+#ifdef __MWERKS__
+    register f32 d, b, a;
+    asm {
+        psq_l     a, VEC3.x(p1), 0, 0
+        psq_l     b, VEC3.x(p2), 0, 0
+        ps_sub    d, b, a
+        ps_madds0 d, d, t, a
+        psq_st    d, VEC3.x(pOut), 0, 0
+
+        psq_l     a, VEC3.z(p1), 1, 0
+        psq_l     b, VEC3.z(p2), 1, 0
+        ps_sub    d, b, a
+        ps_madds0 d, d, t, a
+        psq_st    d, VEC3.z(pOut), 1, 0
+    }
+#else
+    const f32 rx = fmaf(p2->x - p1->x, t, p1->x);
+    const f32 ry = fmaf(p2->y - p1->y, t, p1->y);
+    const f32 rz = fmaf(p2->z - p1->z, t, p1->z);
+    pOut->x = rx;
+    pOut->y = ry;
+    pOut->z = rz;
+#endif
+    return pOut;
+}
+
+inline f32 VEC3Dot(const MWREG VEC3* p1, const MWREG VEC3* p2)
 {
 #if defined(NW4R_MATH_BROADWAY)
+#ifdef __MWERKS__
     register f32 _v1, _v2, _v3, _v4, _v5;
     asm
     {
@@ -242,13 +300,17 @@ inline f32 VEC3Dot(const register VEC3* p1, const register VEC3* p2)
     }
     return _v1;
 #else
+    return fmaf(p1->x, p2->x, p1->y * p2->y) + p1->z * p2->z;
+#endif
+#else
     return p1->x * p2->x + p1->y * p2->y + p1->z * p2->z;
 #endif
 }
 
-inline f32 VEC3LenSq(const register VEC3* p)
+inline f32 VEC3LenSq(const MWREG VEC3* p)
 {
 #if defined(NW4R_MATH_BROADWAY)
+#ifdef __MWERKS__
     register f32 vxy, vzz, sqmag;
 
     asm
@@ -265,6 +327,9 @@ inline f32 VEC3LenSq(const register VEC3* p)
     }
 
     return sqmag;
+#else
+    return fmaf(p->z, p->z, p->x * p->x) + p->y * p->y;
+#endif
 #else
     return p->x * p->x + p->y * p->y + p->z * p->z;
 #endif
@@ -283,6 +348,9 @@ inline f32 VEC3LenSq(const register VEC3* p)
 #endif
 
 inline VEC3* VEC3Cross(VEC3* pOut, const VEC3* p1, const VEC3* p2) { NW4R_VECCROSS(*p1, *p2, *pOut); return pOut; }
+inline VEC3* VEC3Normalize(VEC3* pOut, const VEC3* p) { PSVECNormalize(*p, *pOut); return pOut; }
+inline f32 VEC3Len(const VEC3* p) { return PSVECMag(*p); }
+inline MTX34* MTX34Identity(MTX34* pOut) { PSMTXIdentity(*pOut); return pOut; }
 
 VEC3* VEC3Maximize(VEC3* pOut, const VEC3* p1, const VEC3* p2);
 VEC3* VEC3Minimize(VEC3* pOut, const VEC3* p1, const VEC3* p2);
@@ -313,7 +381,7 @@ MTX34* MTX34MAdd(MTX34*, f32, const MTX34*, const MTX34*);
 MTX34* MTX34RotAxisFIdx(MTX34*, const VEC3*, f32);
 
 // PAL: 0x80085b80
-MTX44* MTX44Copy(MTX44*, MTX44*);
+MTX44* MTX44Copy(MTX44*, const MTX44*);
 
 inline VEC3*
 VEC3Transform(VEC3* pOut, const MTX34* pM, const VEC3* pV) { PSMTXMultVec(*pM, *pV, *pOut); return pOut; }

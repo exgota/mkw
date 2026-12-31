@@ -20,6 +20,9 @@ struct SoundHeap : SoundMemoryAllocatable {
   bool Create(void*, u32);
   void Destroy();
   virtual void* Alloc(u32); // vt 0x0c
+  void Clear();
+  int SaveState();
+  void LoadState(int id);
 
   OSMutex mMutex; // 0x00
   detail::FrameHeap mFrameHeap;

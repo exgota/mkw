@@ -309,4 +309,101 @@ _again:
   blr;
 }
 
+static char error[] = ">>> L2 INVALIDATE : SHOULD NEVER HAPPEN\n";
+
+static inline void L2Disable(void) {
+  __sync();
+  PPCMtl2cr(PPCMfl2cr() & ~0x80000000);
+  __sync();
+}
+
+static inline void L2GlobalInvalidate(void) {
+  L2Disable();
+
+  PPCMtl2cr(PPCMfl2cr() | 0x200000);
+  while (PPCMfl2cr() & 1) {
+  }
+  PPCMtl2cr(PPCMfl2cr() & ~0x200000);
+
+  while (PPCMfl2cr() & 1) {
+    DBPrintf(error);
+  }
+}
+
+static inline void L2Init(void) {
+  u32 old;
+  old = PPCMfmsr();
+  __sync();
+  PPCMtmsr(0x30);
+  __sync();
+  L2Disable();
+
+  L2GlobalInvalidate();
+  PPCMtmsr(old);
+}
+
+static inline void L2Enable(void) {
+  PPCMtl2cr((PPCMfl2cr() | 0x80000000) & ~0x200000);
+}
+
+// Symbol: DMAErrorHandler
+void DMAErrorHandler(u8 err, OSContext* ctx, u32 dsisr, u32 dar, ...) {
+  u32 hid = PPCMfhid2();
+  (void)err;
+  (void)dsisr;
+  (void)dar;
+
+  OSReport("Machine check received\n");
+  OSReport("HID2 = 0x%x   SRR1 = 0x%x\n", hid, ctx->srr1);
+
+  if (!(hid & 0xF00000) || !(ctx->srr1 & 0x00200000)) {
+    OSReport("Machine check was not DMA/locked cache related\n");
+    OSDumpContext(ctx);
+    PPCHalt();
+  }
+
+  OSReport("DMAErrorHandler(): An error occurred while processing DMA.\n");
+  OSReport("The following errors have been detected and cleared :\n");
+
+  if (hid & 0x00800000) {
+    OSReport("\t- Requested a locked cache tag that was already in the cache\n");
+  }
+
+  if (hid & 0x00400000) {
+    OSReport("\t- DMA attempted to access normal cache\n");
+  }
+
+  if (hid & 0x00200000) {
+    OSReport("\t- DMA missed in data cache\n");
+  }
+
+  if (hid & 0x00100000) {
+    OSReport("\t- DMA queue overflowed\n");
+  }
+
+  PPCMthid2(hid);
+}
+
+// Symbol: __OSCacheInit
+void __OSCacheInit(void) {
+  if (!(PPCMfhid0() & 0x8000)) {
+    ICEnable();
+    DBPrintf("L1 i-caches initialized\n");
+  }
+
+  if (!(PPCMfhid0() & 0x4000)) {
+    DCEnable();
+    DBPrintf("L1 d-caches initialized\n");
+  }
+
+  if (!(PPCMfl2cr() & 0x80000000)) {
+    L2Init();
+    L2Enable();
+    DBPrintf("L2 cache initialized\n");
+  }
+
+  OSSetErrorHandler(1, (OSErrorHandler)DMAErrorHandler);
+  DBPrintf("Locked cache machine check handler installed\n");
+}
+
 #endif

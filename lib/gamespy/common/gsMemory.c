@@ -43,24 +43,7 @@ typedef struct {
   void*(MEM_MANAGER_CALL* memalign)(size_t boundary, size_t size);
 } MemManagerCallbacks;
 
-static void* MEM_MANAGER_CALL _gsi_malloc(size_t size) { return malloc(size); }
-
-static void MEM_MANAGER_CALL _gsi_free(void* ptr) { free(ptr); }
-
-static void* MEM_MANAGER_CALL _gsi_realloc(void* ptr, size_t size) {
-  return realloc(ptr, size);
-}
-
-// no built in system memalign
-static void* _gsi_memalign(size_t boundary, size_t size) {
-  void* ptr = calloc((size) / (boundary), (boundary));
-  // check alignment
-  GS_ASSERT((((gsi_u32)ptr) % boundary) == 0);
-  return ptr;
-}
-
-static MemManagerCallbacks memmanagercallbacks = {
-    &_gsi_malloc, &_gsi_free, &_gsi_realloc, &_gsi_memalign};
+static MemManagerCallbacks memmanagercallbacks;
 
 void gsiMemoryCallbacksSet(gsMallocCB p_malloc, gsFreeCB p_free,
                            gsReallocCB p_realloc, gsMemalignCB p_memalign) {

@@ -49,3 +49,44 @@ lbl_80006380:
   #endif
   // clang-format on
 }
+
+// Below: adapted from the CC0 ogws decompilation (revolution/OS/__ppc_eabi_init.c).
+typedef void (*funcptr_t)(void);
+
+extern funcptr_t _ctors[];
+extern funcptr_t _dtors[];
+
+void PPCHalt(void);
+
+static void __init_cpp(void);
+
+// Assembly in the SDK: the compiler builds the frame, the body is one call.
+asm void __init_user(void) {
+  // clang-format off
+  #ifdef __CWCC__
+    fralloc
+
+    bl __init_cpp
+
+    frfree
+    blr
+  #endif
+  // clang-format on
+}
+
+static void __init_cpp(void) {
+    funcptr_t* p;
+
+    for (p = _ctors; *p; p++) {
+        (*p)();
+    }
+}
+
+void exit(void) {
+    funcptr_t* p;
+
+    for (p = _dtors; *p; p++) {
+        (*p)();
+    }
+    PPCHalt();
+}

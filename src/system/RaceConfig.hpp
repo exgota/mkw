@@ -52,19 +52,19 @@ public:
     s32 computeGpRank() const;
     void reset(s8 pos);
 
-    CharacterId getCharacter();
-    Mii& getMii();
+    CharacterId getCharacter() const;
+    const Mii& getMii() const;
     const Type getPlayerType() const;
 
-    BattleTeam getTeam();
-    u8 getUnkPos();
-    VehicleId getVehicle();
+    BattleTeam getTeam() const;
+    u8 getUnkPos() const;
+    VehicleId getVehicle() const;
 
     void setCharacter(CharacterId character);
     void setMii(const Mii& mii);
     void setPlayerType(Type playerType);
-    void setPrevFinishPos(s8 pos);
-    void setUnkPos(s8 pos);
+    void setPrevFinishPos(u8 pos);
+    void setUnkPos(u8 pos);
     void setVehicle(VehicleId vehicle);
 
     unk8 _04;
@@ -105,6 +105,10 @@ public:
       GAMEMODE_CREDITS,
     };
 
+    enum BattleType {
+      BATTLE_BALLOON,
+      BATTLE_COIN_RUNNERS,
+    };
     enum CameraMode {
       CAMERA_MODE_GAMEPLAY_NO_INTRO,
       CAMERA_MODE_REPLAY,
@@ -148,6 +152,13 @@ public:
       return *this;
     }
 
+    GameMode getGameMode() const { return mGameMode; }
+    CameraMode getCameraMode() const { return mCameraMode; }
+    bool isOnline() const {
+      return mGameMode >= GAMEMODE_PRIVATE_VS &&
+             getGameMode() <= GAMEMODE_PRIVATE_BATTLE;
+    }
+
     CourseId mCourseId;
     u32 mEngineClass; // probably an enum
     GameMode mGameMode;
@@ -169,8 +180,6 @@ public:
     Scenario(RawGhostFile* ghost);
     virtual ~Scenario();
 
-    Scenario& copy(const Scenario& other);
-
     void appendParamFile(RaceConfig* raceConfig);
     void clear();
     void computePlayerCounts(u8& playerCount, u8& hudCount,
@@ -187,11 +196,16 @@ public:
     void postInitControllers(Scenario* scenario);
     void resetPlayers();
     u8 update();
+    void updatePoints();
 
     Settings::CameraMode getCameraMode();
     const Player& getPlayer(u8 idx) const;
     Player& getPlayer(u8 idx);
+    //! @brief Inline form of getPlayer().
+    inline Player& playerAt(u8 idx) { return mPlayers[idx]; }
     inline const Player::Type getPlayerType(u8 idx) const { return mPlayers[idx].mPlayerType; }
+    inline u8 getPlayerCount() const { return mPlayerCount; }
+    inline u8 getHudCount() const { return mHudCount; }
     inline BattleTeam getPlayerTeam(u8 idx) { return mPlayers[idx].mTeam; }
 
     inline bool isOnline(Settings::GameMode mode) {
@@ -221,6 +235,8 @@ public:
 
   void clear();
   void init();
+  void initAwards();
+  void initCredits();
   void initRace();
   bool isLiveView(u8 hudPlayerIdx);
   bool isTimeAttackReplay();

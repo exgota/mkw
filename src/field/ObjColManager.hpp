@@ -41,6 +41,13 @@ public:
   bool checkSphereCachedFull(const EGG::Vector3f& pos, const EGG::Vector3f& prevPos, u32 typeMask, ColInfo* colInfo, u32* typeMaskOut, f32 radius);
   bool checkSphereCachedFullPush(const EGG::Vector3f& pos, const EGG::Vector3f& prevPos, u32 typeMask, ColInfo* colInfo, u32* typeMaskOut, f32 radius);
 
+  void setMtx(const EGG::Matrix34f& newMtx, const EGG::Matrix34f& newMtxInv) {
+    mtx.copyFrom(newMtx);
+    mtxInv.copyFrom(newMtxInv);
+  }
+  void setScale(f32 scale) { kclScale = scale; }
+  void setVelocity(const EGG::Vector3f& velocity) { _68 = velocity; }
+
 private:
   RKGndCol* colMgr;
   EGG::Matrix34f mtx;

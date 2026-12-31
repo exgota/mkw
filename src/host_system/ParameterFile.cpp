@@ -1,5 +1,5 @@
 #include "ParameterFile.hpp"
-#include <Static/System/SystemManager.hpp>
+#include <host_system/SystemManager.hpp>
 
 #include <egg/util/eggStream.hpp>
 
@@ -28,28 +28,24 @@ void ParameterFile::appendData(char* str, u32 str_capacity, EGG::Heap* heap) {
 }
 
 void ParameterFile::read(EGG::Heap* heap) {
-  if (*m_path == '\0') {
-    // No path to load from
+  if (*mPath == '\0') {
     return;
   }
 
   u32 fileSize;
-  u8* data = SystemManager::ripFromDisc(m_path, heap, true, &fileSize);
+  u8* data = SystemManager::ripFromDisc(mPath, heap, true, &fileSize);
 
   if (data == nullptr) {
-    // Specified parameter file does not exist
     return;
   }
 
-  EGG::Stream stream(data, fileSize);
+  EGG::RamStream stream(data, fileSize);
 
   if (stream.read_u32() != 'RKPF' || stream.eof()) {
-    // Identifier mismatch
     return;
   }
 
   if (stream.read_u32() < _18 || stream.eof()) {
-    // ?
     return;
   }
 
@@ -61,5 +57,9 @@ void ParameterFile::read(EGG::Heap* heap) {
     stream.readString(it->data(), it->size());
   }
 }
+
+void ParameterFile::emptySub3() {}
+void ParameterFile::emptySub2() {}
+void ParameterFile::emptySub1() {}
 
 } // namespace System

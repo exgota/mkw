@@ -155,7 +155,10 @@ void ArrayAppend(DArray array, const void* newElem) {
     ArrayInsertAt(array, newElem, array->count);
 }
 
-static inline void ArrayInsertAt(DArray array, const void* newElem, int n) {
+#ifdef __MWERKS__
+static inline
+#endif
+void ArrayInsertAt(DArray array, const void* newElem, int n) {
   GS_ASSERT(array)
   GS_ASSERT((n >= 0) && (n <= array->count));
 

@@ -1,4 +1,12 @@
+#pragma explicit_zero_data on
+extern "C" {
+extern const unsigned int lbl_1_rodata_880[2] __attribute__((aligned(8))) = {0x00140000, 0x00000000};
+}
+#pragma explicit_zero_data reset
+
 #include "RaceConfig.hpp"
+
+#include <system/RaceManager.hpp>
 
 #pragma legacy_struct_alignment off
 
@@ -114,7 +122,7 @@ BattleTeam RaceConfig::Scenario::computeWinningTeam() {
   return (results[0] < results[1]) ? BATTLE_TEAM_BLUE : BATTLE_TEAM_RED;
 }
 
-BattleTeam RaceConfig::Player::getTeam() { return mTeam; }
+BattleTeam RaceConfig::Player::getTeam() const { return mTeam; }
 
 const RaceConfig::Player& RaceConfig::Scenario::getPlayer(u8 idx) const {
   return mPlayers[idx];
@@ -125,10 +133,6 @@ const u8 RaceConfig::getRacePlayerCount() {
 }
 
 #pragma legacy_struct_alignment on
-inline void as_scenarios(RaceConfig::Scenario& s1, RaceConfig::Scenario& s2) {
-  s1 = s2;
-}
-
 void RaceConfig::init() {
   Player* player;
   mMenuScenario.mSettings.mCourseId = GCN_MARIO_CIRCUIT;
@@ -152,9 +156,7 @@ void RaceConfig::init() {
   mMenuScenario.appendParamFile(this);
   read(InitScene::spInstance->mHeapCollection
            .mpHeaps[HeapCollection::HEAP_ID_MEM2]); // ParamFile base function
-  mMenuScenario.initRace(&mRaceScenario);
-  as_scenarios(mRaceScenario, mMenuScenario);
-  // mRaceScenario = mMenuScenario;
+  initRace();
 }
 
 void RaceConfig::Player::setCharacter(CharacterId character) {
@@ -183,9 +185,9 @@ void RaceConfig::Player::reset(s8 pos) {
   this->_e0 = pos;
 }
 
-void RaceConfig::Player::setPrevFinishPos(s8 pos) { mPrevFinishPos = pos; }
+void RaceConfig::Player::setPrevFinishPos(u8 pos) { mPrevFinishPos = pos; }
 
-void RaceConfig::Player::setUnkPos(s8 pos) { this->_e0 = pos; }
+void RaceConfig::Player::setUnkPos(u8 pos) { this->_e0 = pos; }
 
 void RaceConfig::Scenario::clear() {
   mSettings.mItemMode = 0;
@@ -240,6 +242,113 @@ s16 RaceConfig::updateRating(u8 playerIdx) {
   return totalPoints;
 }
 
+static inline bool isBattle(RaceConfig::Settings::GameMode mode) {
+  return mode == RaceConfig::Settings::GAMEMODE_BATTLE ||
+         mode == RaceConfig::Settings::GAMEMODE_PUBLIC_BATTLE ||
+         mode == RaceConfig::Settings::GAMEMODE_PRIVATE_BATTLE;
+}
+
+static inline void updateGpRankScores(RaceManager* raceManager) {
+  for (u8 i = 0; i < RaceConfig::getRacePlayerCount(); i++) {
+    if (RaceConfig::spInstance->mRaceScenario.getPlayerType(i) ==
+        RaceConfig::Player::TYPE_REAL_LOCAL) {
+      raceManager->players[i]->updateGpRankScore();
+    }
+  }
+}
+
+void RaceConfig::Scenario::updatePoints() {
+  const u8 playerCount = RaceConfig::getRacePlayerCount();
+  if (mSettings.mCameraMode != Settings::CAMERA_MODE_GAMEPLAY_NO_INTRO) {
+    return;
+  }
+
+  s16 ratingChanges[MAX_PLAYER_COUNT];
+
+  for (u8 i = 0; i < playerCount; i++) {
+    const u8 position = RaceManager::spInstance->players[i]->position;
+    RaceConfig* rc = RaceConfig::spInstance;
+    const u16 battleScore =
+        (rc->mRaceScenario.mSettings.mGameMode == Settings::GAMEMODE_BATTLE ||
+         rc->mRaceScenario.mSettings.mGameMode == Settings::GAMEMODE_PUBLIC_BATTLE ||
+         rc->mRaceScenario.mSettings.mGameMode == Settings::GAMEMODE_PRIVATE_BATTLE)
+            ? RaceManager::spInstance->players[i]->battleScore
+            : 0;
+
+    ratingChanges[i] = 0;
+    const Settings::GameMode gameMode = mSettings.mGameMode;
+    if (isOnline(gameMode)) {
+      f32 totalPoints = ZERO_FLOAT;
+
+      for (u8 j = 0; j < playerCount; j++) {
+        if (i == j) {
+          continue;
+        }
+
+        bool isAhead = false;
+        bool isBehind = false;
+        if (isBattle(
+                RaceConfig::spInstance->mRaceScenario.mSettings.mGameMode)) {
+          if (battleScore > RaceManager::spInstance->players[j]->battleScore) {
+            isAhead = true;
+          } else if (battleScore <
+                     RaceManager::spInstance->players[j]->battleScore) {
+            isBehind = true;
+          }
+        } else {
+          if (position < (u8)RaceManager::spInstance->players[j]->position) {
+            isAhead = true;
+          } else if (position >
+                     (u8)RaceManager::spInstance->players[j]->position) {
+            isBehind = true;
+          }
+        }
+
+        const Player& player = mPlayers[i];
+        if (isAhead) {
+          totalPoints += player.mRating.calcPosPoints(mPlayers[j].mRating);
+        } else if (isBehind) {
+          totalPoints += player.mRating.calcNegPoints(mPlayers[j].mRating);
+        }
+      }
+
+      // The winner of a race always gains at least one point.
+      s16 change = totalPoints;
+      if (!isBattle(
+              RaceConfig::spInstance->mRaceScenario.mSettings.mGameMode) &&
+          position == 1 && change < 1) {
+        change = 1;
+      }
+      ratingChanges[i] = change;
+    }
+
+    if (position != 0 && playerCount != 0) {
+      Player& player = mPlayers[i];
+      player.mFinishPos = position;
+
+      u16 points;
+      switch ((Settings::GameMode)(u32)mSettings.mGameMode) {
+      case Settings::GAMEMODE_BATTLE:
+      case Settings::GAMEMODE_PUBLIC_BATTLE:
+      case Settings::GAMEMODE_PRIVATE_BATTLE:
+        points = RaceManager::spInstance->players[i]->battleScore;
+        break;
+      default:
+        points = VS_POINT_DISTRIBUTION[playerCount - 1][position - 1];
+        break;
+      }
+      player.mGpScore = player.mPreviousScore + points;
+    }
+  }
+
+  for (u8 i = 0; i < playerCount; i++) {
+    mPlayers[i].mRating.updatePoints(ratingChanges[i]);
+  }
+
+  if (mSettings.mGameMode == Settings::GAMEMODE_GRAND_PRIX) {
+    updateGpRankScores(RaceManager::spInstance);
+  }
+}
 
 RaceConfig::Settings::CameraMode RaceConfig::Scenario::getCameraMode() {
   return mSettings.mCameraMode;
@@ -247,6 +356,69 @@ RaceConfig::Settings::CameraMode RaceConfig::Scenario::getCameraMode() {
 
 const RaceConfig::Player::Type RaceConfig::Player::getPlayerType() const {
   return mPlayerType;
+}
+
+void RaceConfig::Scenario::postInitControllers(Scenario* scenario) {
+  switch (mSettings.mCameraMode) {
+  case Settings::CAMERA_MODE_GAMEPLAY_INTRO:
+    for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+      if (mPlayers[i].getPlayerType() == Player::TYPE_REAL_LOCAL) {
+        const s8 inputIdx = mPlayers[i].mPlayerInputIdx;
+        if (inputIdx >= 0) {
+          KPadDirector::spInstance->refreshPlayerController(inputIdx);
+        }
+      }
+    }
+    break;
+  case Settings::CAMERA_MODE_GAMEPLAY_NO_INTRO:
+    for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+      if (mPlayers[i].getPlayerType() == Player::TYPE_REAL_LOCAL) {
+        const s8 inputIdx = mPlayers[i].mPlayerInputIdx;
+        if (inputIdx >= 0) {
+          KPadDirector::spInstance->restorePlayerController(inputIdx);
+        }
+      }
+    }
+    break;
+  case Settings::CAMERA_MODE_REPLAY:
+    if (scenario->mSettings.mCameraMode ==
+        Settings::CAMERA_MODE_GAMEPLAY_NO_INTRO) {
+      for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+        if (mPlayers[i].getPlayerType() == Player::TYPE_REAL_LOCAL) {
+          const s8 inputIdx = mPlayers[i].mPlayerInputIdx;
+          if (inputIdx >= 0) {
+            KPadDirector::spInstance->setGhostController(inputIdx);
+          }
+        }
+      }
+    }
+    break;
+  }
+}
+
+static inline bool initGhostForPlayer(RaceConfig::Scenario* self,
+                                      RaceConfig::Player& player,
+                                      s8 playerInputIdx) {
+  bool ret = false;
+  if (self->mGhost->isValid()) {
+    GhostFile ghost;
+    ghost.read(*self->mGhost);
+
+    if (ghost.mCourseId == self->mSettings.mCourseId) {
+      if (playerInputIdx >= 0) {
+        KPadDirector::spInstance->setGhostController(
+            playerInputIdx, (u16*)ghost.mInputs, ghost.mDriftIsAuto);
+      }
+
+      player.mCharacterId = (CharacterId)ghost.mCharacterId;
+      player.mVehicleId = (VehicleId)ghost.mVehicleId;
+      player.mPlayerInputIdx = playerInputIdx;
+      player.mControllerId = ghost.mControllerId;
+      ret = true;
+    }
+  }
+
+  return ret;
 }
 
 bool RaceConfig::Scenario::initGhost(u8 playerIdx, s8 playerInputIdx) {
@@ -296,35 +468,63 @@ void RaceConfig::Scenario::initPlayers(u8 playerCount) {
     player._e0 = playerCount - i;
   }
 }
+
+void RaceConfig::Scenario::copyPrevPositions() {
+  if (mSettings.mGameMode == Settings::GAMEMODE_GRAND_PRIX &&
+      mSettings.mRaceNumber <= 4 &&
+      mSettings.mCameraMode != Settings::CAMERA_MODE_REPLAY) {
+    mSettings.mCourseId = COURSE_ORDER[mSettings.mCupId][mSettings.mRaceNumber];
+  }
+
+  const Settings::GameMode gameMode = mSettings.mGameMode;
+  if (isOnline(gameMode)) {
+    u8 nextPosition = 1;
+    u8 positions[MAX_PLAYER_COUNT];
+    for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+      positions[i] = i + 1;
+    }
+
+    // Close the gaps left by players who disconnected.
+    for (u8 position = 1; position <= MAX_PLAYER_COUNT; position++) {
+      for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+        if (getPlayer(i).getPlayerType() != Player::TYPE_NONE &&
+            position == getPlayer(i).mPrevFinishPos) {
+          positions[i] = nextPosition++;
+        }
+      }
+    }
+
+    // Players who just joined go last.
+    for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+      if (getPlayer(i).getPlayerType() != Player::TYPE_NONE &&
+          getPlayer(i).mPrevFinishPos == 0) {
+        positions[i] = nextPosition++;
+      }
+    }
+
+    for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+      getPlayer(i).setPrevFinishPos(positions[i]);
+    }
+  }
 }
 
-
-#ifdef NON_MATCHING
-namespace System {
 void RaceConfig::Scenario::initControllers(u8 controllerCount) {
-  Controller* controller;
-  s32 controllerId;
-  u8 localPlayerNum = 0;
-  u8 playerInputIdx = 0;
+  s8 localPlayerNum = 0;
+  s8 playerInputIdx = 0;
 
-  mSettings.mHudPlayerIds[0] = -1;
-  mSettings.mHudPlayerIds[1] = -1;
-  mSettings.mHudPlayerIds[2] = -1;
-  mSettings.mHudPlayerIds[3] = -1;
+  for (u8 i = 0; i < 4; i++) {
+    mSettings.mHudPlayerIds[i] = -1;
+  }
 
-  for (s32 i = 0; i < MAX_PLAYER_COUNT; i++) {
-    switch (mPlayers[i].getPlayerType()) {
+  for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+    Player& player = mPlayers[i];
+    switch (player.mPlayerType) {
     case Player::TYPE_REAL_LOCAL:
-      mPlayers[i].mLocalPlayerNum = localPlayerNum;
-      mPlayers[i].mPlayerInputIdx = playerInputIdx;
-      controller =
-          KPadDirector::spInstance->playerInputs[playerInputIdx].controller;
-      if (controller == nullptr) {
-        controllerId = -1;
-      } else {
-        controllerId = controller->getControllerId();
-      }
-      mPlayers[i].mControllerId = controllerId;
+      player.mLocalPlayerNum = localPlayerNum;
+      player.mPlayerInputIdx = playerInputIdx;
+      player.mControllerId =
+          KPadDirector::spInstance->mPlayers[(u8)playerInputIdx]
+              .getControlSource();
       if (mSettings.mHudPlayerIds[localPlayerNum] == -1) {
         mSettings.mHudPlayerIds[localPlayerNum] = i;
       }
@@ -332,35 +532,36 @@ void RaceConfig::Scenario::initControllers(u8 controllerCount) {
       playerInputIdx++;
       break;
     case Player::TYPE_GHOST:
-      if (initGhost(i, playerInputIdx)) {
+      if (initGhostForPlayer(this, player, playerInputIdx)) {
         playerInputIdx++;
       } else {
-        mPlayers[i].mPlayerType = Player::TYPE_NONE;
-        mPlayers[i].mControllerId = -1;
+        player.mPlayerType = Player::TYPE_NONE;
+        player.mControllerId = -1;
       }
       break;
     case Player::TYPE_CPU:
-      mPlayers[i].mControllerId = -1;
+      player.mControllerId = -1;
+      break;
     }
   }
 
-  // For spectating?
-  for (s32 i = 0; i < MAX_PLAYER_COUNT; i++) {
-    if (mPlayers[i].mPlayerType != Player::TYPE_NONE &&
-        mPlayers[i].mLocalPlayerNum == -1) {
-      s32 hudIdx = localPlayerNum;
-      mPlayers[i].mLocalPlayerNum = localPlayerNum;
-      localPlayerNum++;
-      mSettings.mHudPlayerIds[hudIdx] = i;
-      if (localPlayerNum >= controllerCount)
-        break;
+  // Give the remaining screens to other players.
+  if (localPlayerNum < controllerCount) {
+    for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+      Player& player = mPlayers[i];
+      if (player.mPlayerType != Player::TYPE_NONE &&
+          player.mLocalPlayerNum == -1) {
+        player.mLocalPlayerNum = localPlayerNum;
+        mSettings.mHudPlayerIds[localPlayerNum] = i;
+        localPlayerNum++;
+        if (localPlayerNum >= controllerCount) {
+          break;
+        }
+      }
     }
   }
 }
-} // namespace System
-#endif
 
-namespace System {
 
 void RaceConfig::Scenario::computePlayerCounts(u8& playerCount, u8& hudCount,
                                                u8& localPlayerCount) {
@@ -495,9 +696,10 @@ extern void* ptr_Nwc24Manager;
 void RaceConfig::Scenario::initCompetitionSettings() {
   CompetitionSettings settings; // 0x28-0x98
   memset(&settings, 0, sizeof(CompetitionSettings));
-  CompetitionWrapper wrapper; // 0x8-0x24
-  wrapper.isValid = false;
-  wrapper.fileRaw = (u32) nullptr;
+  // Four bytes follow the wrapper on the stack here, but not in the pages that use it. What they are is not known.
+  struct : CompetitionWrapper {
+    s32 unknown;
+  } wrapper; // 0x8-0x28
   getCompetitionWrapper(ptr_Nwc24Manager, &wrapper);
   RawCompetitionFile* file = wrapper.fileRaw;
 
@@ -622,177 +824,166 @@ void RaceConfig::initRace() {
   mRaceScenario = mMenuScenario;
 }
 
-RaceConfig::Scenario&
-RaceConfig::Scenario::copy(const RaceConfig::Scenario& other) {
-  mPlayerCount = other.mPlayerCount;
-  mHudCount = other.mHudCount;
-  mLocalPlayerCount = other.mLocalPlayerCount;
-  mHudCount2 = other.mHudCount2;
-
-  RaceConfig::Player* thisPlayer = mPlayers;
-  const RaceConfig::Player* otherPlayer = other.mPlayers;
-  RaceConfig::Player* end = mPlayers + MAX_PLAYER_COUNT;
-  do {
-    *thisPlayer = *otherPlayer;
-    thisPlayer++;
-    otherPlayer++;
-  } while (thisPlayer < end);
-
-  mSettings = other.mSettings;
-#ifdef __CWCC__
-  __memcpy(&mCompetitionSettings, &other.mCompetitionSettings,
-           sizeof(CompetitionSettings));
-#else
-  memcpy(&mCompetitionSettings, &other.mCompetitionSettings,
-         sizeof(CompetitionSettings));
-#endif
-  mGhost = other.mGhost;
-  return *this;
-}
-
-} // namespace System
-
-// Requires some inline-related pragma to be implemented correctly
-// Scratch link: https://decomp.me/scratch/4L7ac
-#ifdef EQUIVALENT
-namespace System {
+// Fill podium slot `dst` with the player who raced as `src`.
+#define COPY_PLAYER_TO_MENU(src, dst, pos)                                     \
+  mMenuScenario.getPlayer(dst).setCharacter(                                   \
+      static_cast<const Scenario&>(mRaceScenario).getPlayer(src).getCharacter());                             \
+  mMenuScenario.getPlayer(dst).setVehicle(                                     \
+      static_cast<const Scenario&>(mRaceScenario).getPlayer(src).getVehicle());                               \
+  mMenuScenario.getPlayer(dst).setPlayerType(Player::TYPE_CPU);                \
+  mMenuScenario.getPlayer(dst).setPrevFinishPos(pos);                          \
+  mMenuScenario.getPlayer(dst).setUnkPos(pos);                                 \
+  mMenuScenario.getPlayer(dst).setMii(static_cast<const Scenario&>(mRaceScenario).getPlayer(src).getMii())
 
 void RaceConfig::initAwards() {
   initRace();
   mAwardsScenario = mRaceScenario;
 
-  for (u8 i = 0; i < 12; i++) {
-    mMenuScenario.getPlayer(i)->setPlayerType(PLAYER_TYPE_NONE);
-    mMenuScenario.getPlayer(i)->setPrevFinishPos(i + 1);
-    mMenuScenario.getPlayer(i)->setUnkPos(i + 1);
+  for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+    mMenuScenario.getPlayer(i).setPlayerType(Player::TYPE_NONE);
+    mMenuScenario.getPlayer(i).setPrevFinishPos(i + 1);
+    mMenuScenario.getPlayer(i).setUnkPos(i + 1);
   }
 
-  bool isGpWin = mMenuScenario.getGameType() == GAMETYPE_GRAND_PRIX_WIN;
-  bool isLoss = mMenuScenario.getGameType() == GAMETYPE_LOSS;
-  bool isTeamMode = mMenuScenario.isTeamMode();
+  const bool isGpWin =
+      mMenuScenario.getCameraMode() == Settings::CAMERA_MODE_GRAND_PRIX_WIN;
+  const bool isLoss =
+      mMenuScenario.getCameraMode() == Settings::CAMERA_MODE_LOSS;
+  const bool isTeamMode = mMenuScenario.isTeamMode();
 
   if (isGpWin) {
-    for (u8 i = 1; i <= 3; i++) {
-      for (u8 j = 0; j < 12; j++) {
-        u8 unkPos = mRaceScenario.getPlayer(j)->getUnkPos();
-        if (i != unkPos) {
-          continue;
-        }
-
-        PlayerType playerType = mRaceScenario.getPlayer(j)->getPlayerType();
-        if (playerType == PLAYER_TYPE_NONE) {
-          continue;
-        }
-
-        u8 idx = i - 1;
-        copy(i, j, idx);
-        break;
-      }
-    }
-  } else if (isTeamMode) {
-    BattleTeam winningTeam = mRaceScenario.computeWinningTeam();
-    BattleTeam winningTeam_ = (BattleTeam)(winningTeam == 0);
-    for (u8 i = 0; i < getRacePlayerCount(); i++) {
-      PlayerType playerType = mRaceScenario.getPlayer(i)->getPlayerType();
-      if (playerType == PLAYER_TYPE_REAL_LOCAL) {
-        BattleTeam playerTeam = mRaceScenario.getPlayer(i)->getTeam();
-        if (winningTeam == playerTeam) {
-          winningTeam_ = winningTeam;
+    for (u8 position = 1; position <= 3; position++) {
+      for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+        if (position == static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getUnkPos() &&
+            static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getPlayerType() != Player::TYPE_NONE) {
+          const u8 idx = position - 1;
+          COPY_PLAYER_TO_MENU(i, idx, position);
           break;
         }
       }
     }
+  } else if (isTeamMode) {
+    // Show the winning team, or the losing team if no local player won.
+    const BattleTeam winningTeam = mRaceScenario.computeWinningTeam();
+    BattleTeam team = (BattleTeam)(winningTeam == BATTLE_TEAM_RED);
+    for (u8 i = 0; i < getRacePlayerCount(); i++) {
+      if (static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getPlayerType() ==
+              Player::TYPE_REAL_LOCAL &&
+          winningTeam == static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getTeam()) {
+        team = winningTeam;
+        break;
+      }
+    }
 
     u8 idx = 0;
-    for (u8 i = 1; i <= 12; i++) {
-      for (u8 j = 0; j < 12; j++) {
-        u8 unkPos = mRaceScenario.getPlayer(j)->getUnkPos();
-        if (i != unkPos) {
-          continue;
-        }
-
-        PlayerType playerType = mRaceScenario.getPlayer(j)->getPlayerType();
-        if (playerType == PLAYER_TYPE_REAL_LOCAL) {
-          BattleTeam playerTeam = mRaceScenario.getPlayer(j)->getTeam();
-          if (winningTeam_ != playerTeam) {
-            continue;
-          }
-
-          copy(idx + 1, j, idx);
+    for (u8 position = 1; position <= MAX_PLAYER_COUNT; position++) {
+      for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+        if (position == static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getUnkPos() &&
+            static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getPlayerType() ==
+                Player::TYPE_REAL_LOCAL &&
+            team == static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getTeam()) {
+          COPY_PLAYER_TO_MENU(i, idx, idx + 1);
           idx++;
         }
       }
     }
 
-    for (u8 i = 1; i <= 12; i++) {
-      for (u8 j = 0; j < 12; j++) {
-        u8 unkPos = mRaceScenario.getPlayer(j)->getUnkPos();
-        if (i != unkPos) {
-          continue;
-        }
-
-        PlayerType playerType = mRaceScenario.getPlayer(j)->getPlayerType();
-        if (playerType == PLAYER_TYPE_NONE) {
-          continue;
-        }
-
-        playerType = mRaceScenario.getPlayer(j)->getPlayerType();
-        if (playerType != PLAYER_TYPE_REAL_LOCAL) {
-          BattleTeam playerTeam = mRaceScenario.getPlayer(j)->getTeam();
-          if (winningTeam_ != playerTeam) {
-            continue;
-          }
-
-          copy(idx + 1, j, idx);
+    for (u8 position = 1; position <= MAX_PLAYER_COUNT; position++) {
+      for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+        if (position == static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getUnkPos() &&
+            static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getPlayerType() != Player::TYPE_NONE &&
+            static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getPlayerType() !=
+                Player::TYPE_REAL_LOCAL &&
+            team == static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getTeam()) {
+          COPY_PLAYER_TO_MENU(i, idx, idx + 1);
           idx++;
         }
       }
     }
   } else if (isLoss) {
     u8 idx = 0;
-    for (u8 i = 1; i <= 12; i++) {
-      for (u8 j = 0; j < 12; j++) {
-        u8 unkPos = mRaceScenario.getPlayer(j)->getUnkPos();
-        if (i != unkPos) {
-          continue;
+    for (u8 position = 1; position <= MAX_PLAYER_COUNT; position++) {
+      for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+        if (position == static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getUnkPos() &&
+            static_cast<const Scenario&>(mRaceScenario).getPlayer(i).getPlayerType() ==
+                Player::TYPE_REAL_LOCAL) {
+          COPY_PLAYER_TO_MENU(i, idx, idx + 1);
+          idx++;
         }
-
-        PlayerType playerType = mRaceScenario.getPlayer(j)->getPlayerType();
-        if (playerType != PLAYER_TYPE_REAL_LOCAL) {
-          continue;
-        }
-
-        copy(idx + 1, j, idx);
-        idx++;
       }
     }
   } else {
-    copy(1, 0, 0);
+    COPY_PLAYER_TO_MENU(0, 0, 1);
   }
 
   initRace();
 }
 
-} // namespace System
-#endif
-
-namespace System {
-
 bool RaceConfig::Scenario::isTeamMode() {
   return mSettings.mModeFlags >> 1 & 1;
 }
 
-u8 RaceConfig::Player::getUnkPos() { return this->_e0; }
+u8 RaceConfig::Player::getUnkPos() const { return this->_e0; }
 
-CharacterId RaceConfig::Player::getCharacter() { return mCharacterId; }
+CharacterId RaceConfig::Player::getCharacter() const { return mCharacterId; }
 
-VehicleId RaceConfig::Player::getVehicle() { return mVehicleId; }
+VehicleId RaceConfig::Player::getVehicle() const { return mVehicleId; }
 
 #pragma legacy_struct_alignment on
 void RaceConfig::Player::setMii(const Mii& mii) { mMii = mii; }
 #pragma legacy_struct_alignment off
 
-Mii& RaceConfig::Player::getMii() { return mMii; }
+const Mii& RaceConfig::Player::getMii() const { return mMii; }
+
+static inline void copyPlayer(RaceConfig::Player& dst,
+                              const RaceConfig::Player& src, u8 pos) {
+  dst.setCharacter(src.getCharacter());
+  dst.setVehicle(src.getVehicle());
+  dst.setPrevFinishPos(pos);
+  dst.setUnkPos(pos);
+  dst.setPlayerType(RaceConfig::Player::TYPE_CPU);
+  dst.setMii(src.getMii());
+}
+
+#pragma legacy_struct_alignment on
+void RaceConfig::initCredits() {
+  mMenuScenario = mAwardsScenario;
+  initRace();
+
+  mMenuScenario.mSettings.mGameMode = Settings::GAMEMODE_CREDITS;
+  mMenuScenario.mSettings.mCourseId = SUNSET_LUIGI_CIRCUIT;
+
+  for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+    mMenuScenario.getPlayer(i).setPlayerType(Player::TYPE_NONE);
+    mMenuScenario.getPlayer(i).setPrevFinishPos(i + 1);
+    mMenuScenario.getPlayer(i).setUnkPos(i + 1);
+  }
+
+  u8 idx = 0;
+  for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+    if (spInstance->mRaceScenario.mPlayers[i].mPlayerType ==
+        Player::TYPE_REAL_LOCAL) {
+      copyPlayer(mMenuScenario.getPlayer(idx), mRaceScenario.getPlayer(i),
+                 idx + 1);
+      idx++;
+    }
+  }
+
+  for (u8 position = 1; position <= MAX_PLAYER_COUNT; position++) {
+    for (u8 i = 0; i < MAX_PLAYER_COUNT; i++) {
+      if (position == spInstance->mRaceScenario.getPlayer(i).getUnkPos() &&
+          spInstance->mRaceScenario.getPlayer(i).getPlayerType() !=
+              Player::TYPE_REAL_LOCAL) {
+        copyPlayer(mMenuScenario.getPlayer(idx), mRaceScenario.getPlayer(i),
+                 idx + 1);
+        idx++;
+      }
+    }
+  }
+
+  initRace();
+}
+#pragma legacy_struct_alignment off
 
 u8 RaceConfig::update() { return mMenuScenario.update(); }
 

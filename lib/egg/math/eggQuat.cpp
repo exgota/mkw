@@ -13,15 +13,6 @@ namespace EGG {
 #undef FLT_EPSILON
 #define FLT_EPSILON 1.192092896e-07F
 
-float _() {
-  (void)0.5f;
-  (void)2.0f;
-  (void)0.0f;
-  (void)FLT_EPSILON;
-  (void)1.0f;
-  return 2.0f;
-}
-
 // Symbol: set__Q23EGG5QuatfFffff
 void Quatf::set(float a, float b, float c, float d) {
   w = a;
@@ -59,6 +50,10 @@ void Quatf::setRPY(float x, float y, float z) {
 }
 
 void Quatf::setAxisRotation(const Vector3f &axis, f32 rot) {
+  // Only the constants of unused code are left here
+  2.0f;
+  0.0f;
+
   const f32 half_angle = rot * 0.5f;
   const f32 cos = Math<f32>::cos(half_angle);
   const f32 sin = Math<f32>::sin(half_angle);
@@ -66,7 +61,7 @@ void Quatf::setAxisRotation(const Vector3f &axis, f32 rot) {
 }
 
 
-float Quatf::squareNorm() const {
+float Quatf::squareNorm() {
   return axisSquareNorm() + w*w;
 }
 
@@ -80,19 +75,20 @@ void Quatf::normalise() {
   }
 }
 
-void Quatf::inverse(Quatf& out) const {
+void Quatf::inverse(Quatf& out) {
+  Quatf conj = conjugate();
   f32 sqNorm = squareNorm();
   if (sqNorm > 0.0f) {
     f32 sqNormInv = 1.0f / sqNorm;
-    out.x = sqNormInv * -x;
-    out.y = sqNormInv * -y;
-    out.z = sqNormInv * -z;
-    out.w = sqNormInv * w;
+    out.x = sqNormInv * conj.x;
+    out.y = sqNormInv * conj.y;
+    out.z = sqNormInv * conj.z;
+    out.w = sqNormInv * conj.w;
   } else {
-    out.w = w;
-    out.x = -x;
-    out.y = -y;
-    out.z = -z;
+    out.w = conj.w;
+    out.x = conj.x;
+    out.y = conj.y;
+    out.z = conj.z;
   }
 }
 
@@ -100,10 +96,35 @@ void Quatf::rotateVector(const Vector3f& vec, Vector3f& ret) const {
   Quatf conj = conjugate();
   Quatf res;
   vecMul(*this, vec, res);
+  quatMul(res, res, conj);
+  ret.set(res.x, res.y, res.z);
+}
 
-  ret.x = (res.y * conj.z + (res.x * conj.w + res.w * conj.x)) - res.z * conj.y;
-  ret.y = (res.z * conj.x + (res.y * conj.w + res.w * conj.y)) - res.x * conj.z;
-  ret.z = (res.x * conj.y + (res.z * conj.w + res.w * conj.z)) - res.y * conj.x;
+void Quatf::rotateVectorInv(const Vector3f& vec, Vector3f& ret) const {
+  Quatf conj = conjugate();
+  Quatf res;
+  vecMul(conj, vec, res);
+  quatMul(res, res, *this);
+  ret.set(res.x, res.y, res.z);
+}
+
+static inline void addScaled(Quatf& out, const Vector3f& v, f32 scale) {
+  out.x += scale * v.x;
+  out.y += scale * v.y;
+  out.z += scale * v.z;
+}
+
+void Quatf::vecMul(const Quatf& q, const Vector3f& v, Quatf& out) const {
+  out.w = -(q.x * v.x + q.y * v.y + q.z * v.z);
+  // The cross product goes into out first. The final code only has the sums,
+  // but these stores decide the order of the instructions.
+  f32 z = q.x * v.y - q.y * v.x;
+  f32 y = q.z * v.x - q.x * v.z;
+  f32 x = q.y * v.z - q.z * v.y;
+  out.x = x;
+  out.y = y;
+  out.z = z;
+  addScaled(out, v, q.w);
 }
 
 void Quatf::slerpTo(const EGG::Quatf &q1, f32 t, EGG::Quatf &dst) const {
@@ -131,6 +152,7 @@ void Quatf::slerpTo(const EGG::Quatf &q1, f32 t, EGG::Quatf &dst) const {
   f32 recip;
   if (Mathf::abs(sin) < 0.00001f) {
     s = 1.0f - t;
+    recip = t;
   } else {
     f32 invSin = 1.0f / sin;
     f32 tmp0 = t * acos;
@@ -145,8 +167,21 @@ void Quatf::slerpTo(const EGG::Quatf &q1, f32 t, EGG::Quatf &dst) const {
   dst.w = s * w + recip * q1.w;
 }
 
-void Quatf::makeVectorRotation(const Vector3f& v0, const Vector3f& v1) {
+extern "C" EGG::Vector3f Vector3f_cross(const EGG::Vector3f*, const EGG::Vector3f*);
 
+void Quatf::makeVectorRotation(const Vector3f& v0, const Vector3f& v1) {
+  Vector3f cross = Vector3f_cross(&v0, &v1);
+  f32 t0 = (v0.dot(v1) + 1.0f) * 2.0f;
+  if (t0 < 0.0f) {
+    t0 = 0.0f;
+  }
+  f32 s = Math<f32>::sqrt(t0);
+  if (s <= FLT_EPSILON) {
+    setIdentity();
+  } else {
+    f32 inv = 1.0f / s;
+    set(s * 0.5f, cross.x * inv, cross.y * inv, cross.z * inv);
+  }
 }
 
 } // namespace EGG

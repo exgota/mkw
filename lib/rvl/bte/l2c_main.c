@@ -1,1159 +1,546 @@
-#include "l2c_main.h"
+#include <l2c_int.h>
 
-#include <string.h>
+/* Original source:
+ * bluedroid <android.googlesource.com/platform/external/bluetooth/bluedroid>
+ * stack/l2cap/l2c_main.c
+ */
 
-#include "gki_buffer.h"
-#include "bte_logmsg.h"
-#include "bte_task1.h"
-#include "btm_sec.h"
-#include "l2c_csm.h"
-#include "l2c_link.h"
-#include "l2c_utils.h"
+/******************************************************************************
+ *
+ *  Copyright (C) 1999-2012 Broadcom Corporation
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at:
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ ******************************************************************************/
 
-// Symbol: l2c_init
-// PAL: 0x8014d294..0x8014d3a8
-MARK_BINARY_BLOB(l2c_init, 0x8014d294, 0x8014d3a8);
-asm UNKNOWN_FUNCTION(l2c_init) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x10(r1);
-  mflr r0;
-  li r4, 0;
-  li r5, 0x7e8;
-  stw r0, 0x14(r1);
-  stw r31, 0xc(r1);
-  lis r31, 0x8034;
-  addi r3, r31, -27840;
-  bl memset;
-  li r4, 1;
-  li r0, 2;
-  mulli r3, r4, 0x7c;
-  addi r11, r31, -27840;
-  li r7, 3;
-  li r4, 4;
-  add r8, r11, r3;
-  addi r5, r11, 0x178;
-  mulli r6, r7, 0x7c;
-  li r7, 6;
-  addi r10, r8, 0x178;
-  stw r10, 0x180(r11);
-  mulli r9, r0, 0x7c;
-  li r0, 5;
-  add r6, r11, r6;
-  add r8, r11, r9;
-  addi r6, r6, 0x178;
-  mulli r3, r4, 0x7c;
-  li r4, 7;
-  addi r8, r8, 0x178;
-  stw r8, 0x1fc(r11);
-  add r8, r11, r3;
-  mulli r9, r0, 0x7c;
-  stw r6, 0x278(r11);
-  addi r10, r8, 0x178;
-  stw r10, 0x2f4(r11);
-  li r0, 8;
-  mulli r6, r7, 0x7c;
-  add r8, r11, r9;
-  li r7, 9;
-  addi r8, r8, 0x178;
-  mulli r3, r4, 0x7c;
-  add r6, r11, r6;
-  stw r8, 0x370(r11);
-  addi r4, r11, 0x5d4;
-  addi r6, r6, 0x178;
-  add r8, r11, r3;
-  mulli r9, r0, 0x7c;
-  stw r6, 0x3ec(r11);
-  addi r10, r8, 0x178;
-  stw r10, 0x468(r11);
-  li r3, 0;
-  mulli r6, r7, 0x7c;
-  add r8, r11, r9;
-  li r0, 2;
-  addi r8, r8, 0x178;
-  add r6, r11, r6;
-  stw r8, 0x4e4(r11);
-  addi r6, r6, 0x178;
-  stw r6, 0x560(r11);
-  stw r5, 0x7b0(r11);
-  stw r4, 0x7b4(r11);
-  stb r3, 1(r11);
-  sth r0, 0x7ba(r11);
-  stb r3, -0x6cc0(r31);
-  lwz r31, 0xc(r1);
-  lwz r0, 0x14(r1);
-  mtlr r0;
-  addi r1, r1, 0x10;
-  blr;
-  // clang-format on
+/* Includes changes by muff1n1634 */
+
+/*******************************************************************************
+ * headers
+ */
+
+#include "revolution/types.h"
+#include <cstring>
+
+#include <bt_target.h>
+#include <bt_trace.h>
+#include <bt_types.h>
+#include <data_types.h>
+
+#include <btm_int.h>
+#include <btu.h>
+#include <gki.h>
+#include <hcidefs.h>
+#include <hcimsgs.h>
+#include <l2c_api.h>
+#include <l2cdefs.h>
+
+/*******************************************************************************
+ * local function declarations
+ */
+
+static void process_l2cap_cmd(tL2C_LCB* p_lcb, UINT8* p, UINT16 pkt_len);
+
+/*******************************************************************************
+ * variables
+ */
+
+// .bss
+tL2C_CB l2cb;
+
+/*******************************************************************************
+ * functions
+ */
+
+void l2c_init(void) {
+    INT16 xx;
+
+    memset(&l2cb, 0, sizeof l2cb);
+
+    for (xx = 0; xx < MAX_L2CAP_CHANNELS - 1; ++xx)
+        l2cb.ccb_pool[xx].p_next_ccb = &l2cb.ccb_pool[xx + 1];
+
+    l2cb.p_free_ccb_first = &l2cb.ccb_pool[0];
+    l2cb.p_free_ccb_last = &l2cb.ccb_pool[MAX_L2CAP_CHANNELS - 1];
+    l2cb.desire_role = HCI_ROLE_MASTER;
+    l2cb.idle_timeout = L2CAP_LINK_INACTIVITY_TOUT;
+    l2cb.l2cap_trace_level = BT_TRACE_LEVEL_NONE;
 }
 
-// Symbol: l2c_rcv_acl_data
-// PAL: 0x8014d3a8..0x8014d6d8
-MARK_BINARY_BLOB(l2c_rcv_acl_data, 0x8014d3a8, 0x8014d6d8);
-asm UNKNOWN_FUNCTION(l2c_rcv_acl_data) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x30(r1);
-  mflr r0;
-  stw r0, 0x34(r1);
-  addi r11, r1, 0x30;
-  bl _savegpr_24;
-  lhz r0, 4(r3);
-  lis r30, 0x8028;
-  mr r27, r3;
-  li r28, 0;
-  add r31, r3, r0;
-  addi r30, r30, 0x66d8;
-  lbz r0, 9(r31);
-  lbz r3, 8(r31);
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  rlwinm r5, r0, 0x14, 0x1e, 0x1f;
-  cmplwi r5, 2;
-  clrlwi r26, r0, 0x14;
-  beq lbl_8014d420;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 2;
-  blt lbl_8014d414;
-  lis r3, 8;
-  addi r4, r30, 0;
-  addi r3, r3, 1;
-  bl LogMsg_1;
-lbl_8014d414:
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d420:
-  mr r3, r26;
-  bl l2cu_find_lcb_by_handle;
-  cmpwi r3, 0;
-  mr r29, r3;
-  bne lbl_8014d500;
-  lbz r3, 0xf(r31);
-  lhz r0, 6(r27);
-  lbz r4, 0xe(r31);
-  slwi r3, r3, 8;
-  cmpwi r0, 0;
-  lbz r28, 0x10(r31);
-  add r0, r4, r3;
-  clrlwi r24, r0, 0x10;
-  bne lbl_8014d4f4;
-  cmplwi r24, 1;
-  bne lbl_8014d4f4;
-  cmplwi r28, 0xa;
-  beq lbl_8014d470;
-  cmplwi r28, 2;
-  bne lbl_8014d4f4;
-lbl_8014d470:
-  mr r3, r26;
-  bl btm_sec_is_bonding;
-  clrlwi. r0, r3, 0x18;
-  bne lbl_8014d4f4;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 2;
-  blt lbl_8014d4b8;
-  addi r3, r3, -27840;
-  lis r4, 8;
-  lhz r9, 0x7c8(r3);
-  addi r3, r4, 1;
-  lhz r6, 6(r27);
-  mr r5, r26;
-  mr r7, r24;
-  mr r8, r28;
-  addi r4, r30, 0x24;
-  bl LogMsg_5;
-lbl_8014d4b8:
-  li r0, 2;
-  lis r28, 0x8034;
-  addi r28, r28, -27840;
-  sth r0, 6(r27);
-  mr r4, r27;
-  addi r3, r28, 0x7c0;
-  bl GKI_enqueue;
-  lhz r0, 0x7c8(r28);
-  cmplwi r0, 1;
-  bne lbl_8014d6c0;
-  addi r3, r28, 0x7cc;
-  li r4, 4;
-  li r5, 1;
-  bl btu_start_timer;
-  b lbl_8014d6c0;
-lbl_8014d4f4:
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d500:
-  lhz r4, 4(r27);
-  lbz r5, 0xb(r31);
-  addi r0, r4, 4;
-  lbz r6, 0xa(r31);
-  slwi r4, r5, 8;
-  sth r0, 4(r27);
-  add r0, r6, r4;
-  clrlwi r25, r0, 0x10;
-  lbz r0, 0xf(r31);
-  lbz r4, 0xe(r31);
-  slwi r0, r0, 8;
-  lbz r5, 0xd(r31);
-  add r0, r4, r0;
-  lbz r4, 0xc(r31);
-  clrlwi r26, r0, 0x10;
-  slwi r0, r5, 8;
-  add r0, r4, r0;
-  cmplwi r26, 2;
-  clrlwi r24, r0, 0x10;
-  ble lbl_8014d594;
-  mr r4, r26;
-  bl l2cu_find_ccb_by_cid;
-  cmpwi r3, 0;
-  mr r28, r3;
-  bne lbl_8014d594;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 2;
-  blt lbl_8014d588;
-  lis r3, 8;
-  mr r5, r26;
-  addi r3, r3, 1;
-  addi r4, r30, 0x78;
-  bl LogMsg_1;
-lbl_8014d588:
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d594:
-  cmplwi r25, 4;
-  blt lbl_8014d5b4;
-  lhz r3, 4(r27);
-  addi r4, r25, -4;
-  sth r4, 2(r27);
-  addi r0, r3, 4;
-  sth r0, 4(r27);
-  b lbl_8014d5e0;
-lbl_8014d5b4:
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 2;
-  blt lbl_8014d5d4;
-  lis r3, 8;
-  addi r4, r30, 0x90;
-  addi r3, r3, 1;
-  bl LogMsg_0;
-lbl_8014d5d4:
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d5e0:
-  clrlwi r6, r4, 0x10;
-  cmplw r24, r6;
-  beq lbl_8014d61c;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 2;
-  blt lbl_8014d610;
-  lis r3, 8;
-  mr r5, r24;
-  addi r4, r30, 0xb4;
-  addi r3, r3, 1;
-  bl LogMsg_2;
-lbl_8014d610:
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d61c:
-  cmplwi r26, 1;
-  bne lbl_8014d640;
-  mr r3, r29;
-  mr r5, r24;
-  addi r4, r31, 0x10;
-  bl process_l2cap_cmd;
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d640:
-  cmplwi r26, 2;
-  bne lbl_8014d69c;
-  clrlwi r3, r0, 0x10;
-  lbz r4, 0x11(r31);
-  lbz r5, 0x10(r31);
-  addi r3, r3, 2;
-  addi r0, r6, -2;
-  slwi r4, r4, 8;
-  sth r3, 4(r27);
-  lis r3, 0x8034;
-  add r4, r5, r4;
-  sth r0, 2(r27);
-  clrlwi r5, r4, 0x10;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 5;
-  blt lbl_8014d690;
-  lis r3, 8;
-  addi r4, r30, 0xe0;
-  addi r3, r3, 4;
-  bl LogMsg_1;
-lbl_8014d690:
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d69c:
-  cmpwi r28, 0;
-  bne lbl_8014d6b0;
-  mr r3, r27;
-  bl GKI_freebuf;
-  b lbl_8014d6c0;
-lbl_8014d6b0:
-  mr r3, r28;
-  mr r5, r27;
-  li r4, 0x13;
-  bl l2c_csm_execute;
-lbl_8014d6c0:
-  addi r11, r1, 0x30;
-  bl _restgpr_24;
-  lwz r0, 0x34(r1);
-  mtlr r0;
-  addi r1, r1, 0x30;
-  blr;
-  // clang-format on
+void l2c_rcv_acl_data(BT_HDR* p_msg) {
+    UINT8* p = (UINT8*)(p_msg + 1) + p_msg->offset;
+    UINT16 handle;
+    UINT16 hci_len;
+    UINT8 pkt_type;
+    tL2C_LCB* p_lcb;
+    tL2C_CCB* p_ccb = NULL;
+    UINT16 l2cap_len;
+    UINT16 rcv_cid;
+    UINT16 bcst_psm;
+
+    STREAM_TO_UINT16(p, &handle);
+    pkt_type = HCID_GET_EVENT(handle);
+    handle = HCID_GET_HANDLE(handle);
+
+    if (pkt_type != L2CAP_PKT_START) {
+        L2CAP_TRACE(WARNING, "L2CAP - expected pkt start, got: %d", pkt_type);
+        GKI_freebuf(p_msg);
+        return;
+    }
+
+    if ((p_lcb = l2cu_find_lcb_by_handle(handle)) == NULL) {
+        UINT8 cmd_code;
+
+        STREAM_TO_UINT16(p, &hci_len);
+        STREAM_TO_UINT16(p, &l2cap_len);
+        STREAM_TO_UINT16(p, &rcv_cid);
+        STREAM_TO_UINT8(p, &cmd_code);
+
+        if (p_msg->layer_specific == 0 && rcv_cid == L2CAP_SIGNALLING_CID && (cmd_code == L2CAP_CMD_INFO_REQ || cmd_code == L2CAP_CMD_CONN_REQ) &&
+            !btm_sec_is_bonding(handle)) {
+            L2CAP_TRACE(WARNING,
+                        "L2CAP - holding ACL for unknown handle:%d ls:%d cid:%d "
+                        "opcode:%d cur count:%d",
+                        handle, p_msg->layer_specific, rcv_cid, cmd_code, l2cb.rcv_hold_q.count);
+            p_msg->layer_specific = 2;
+            GKI_enqueue(&l2cb.rcv_hold_q, p_msg);
+
+            if (l2cb.rcv_hold_q.count == 1) {
+                btu_start_timer(&l2cb.rcv_hold_tle, BTU_TTYPE_L2CAP_HOLD, BT_1SEC_TIMEOUT);
+            }
+
+            return;
+        }
+
+        GKI_freebuf(p_msg);
+        return;
+    }
+
+    STREAM_TO_UINT16(p, &hci_len);
+    p_msg->offset += 4;
+
+    STREAM_TO_UINT16(p, &l2cap_len);
+    STREAM_TO_UINT16(p, &rcv_cid);
+
+    if (rcv_cid > 2)  // TODO: L2CAP_CONNECTIONLESS_CID?
+    {
+        if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, rcv_cid)) == NULL) {
+            L2CAP_TRACE(WARNING, "L2CAP - unknown CID: %d", rcv_cid);
+            GKI_freebuf(p_msg);
+            return;
+        }
+    }
+
+    if (hci_len >= L2CAP_PKT_OVERHEAD) {
+        p_msg->len = hci_len - L2CAP_PKT_OVERHEAD;
+        p_msg->offset += L2CAP_PKT_OVERHEAD;
+    } else {
+        L2CAP_TRACE(WARNING, "L2CAP - got incorrect hci header");
+        GKI_freebuf(p_msg);
+        return;
+    }
+
+    if (l2cap_len != p_msg->len) {
+        L2CAP_TRACE(WARNING, "L2CAP - bad length in pkt. Exp: %d  Act: %d", l2cap_len, p_msg->len);
+
+        GKI_freebuf(p_msg);
+        return;
+    }
+
+    if (rcv_cid == L2CAP_SIGNALLING_CID) {
+        process_l2cap_cmd(p_lcb, p, l2cap_len);
+        GKI_freebuf(p_msg);
+    } else if (rcv_cid == L2CAP_CONNECTIONLESS_CID) {
+        STREAM_TO_UINT16(p, &bcst_psm);
+
+        p_msg->offset += 2;
+        p_msg->len -= 2;
+
+        L2CAP_TRACE(DEBUG, "GOT CONNECTIONLESS DATA PSM:%d", bcst_psm);
+
+        GKI_freebuf(p_msg);
+    } else {
+        if (!p_ccb)
+            GKI_freebuf(p_msg);
+        else
+            l2c_csm_execute(p_ccb, 19, p_msg);
+    }
 }
 
-// Symbol: process_l2cap_cmd
-// PAL: 0x8014d6d8..0x8014e148
-MARK_BINARY_BLOB(process_l2cap_cmd, 0x8014d6d8, 0x8014e148);
-asm UNKNOWN_FUNCTION(process_l2cap_cmd) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0xa0(r1);
-  mflr r0;
-  stw r0, 0xa4(r1);
-  addi r11, r1, 0xa0;
-  bl _savegpr_14;
-  add r22, r4, r5;
-  lis r23, 0x8028;
-  lis r30, 0x8033;
-  mr r21, r4;
-  li r31, 0;
-  mr r15, r3;
-  mr r14, r5;
-  addi r23, r23, 0x66d8;
-  addi r30, r30, 0x5d50;
-  addi r24, r22, -4;
-  li r28, 1;
-  lis r29, 8;
-  lis r27, 0x8034;
-  lis r26, 0x8028;
-lbl_8014d724:
-  cmplw r21, r24;
-  mr r16, r21;
-  bgt lbl_8014e130;
-  lbz r0, 3(r21);
-  lbz r3, 2(r21);
-  slwi r0, r0, 8;
-  lbz r7, 0(r21);
-  add r0, r3, r0;
-  lbz r25, 1(r21);
-  clrlwi r17, r0, 0x10;
-  add r3, r21, r17;
-  addi r21, r3, 4;
-  cmplw r21, r22;
-  ble lbl_8014d788;
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 2;
-  blt lbl_8014e130;
-  lis r3, 8;
-  mr r5, r14;
-  mr r6, r17;
-  addi r4, r23, 0x100;
-  addi r3, r3, 1;
-  bl LogMsg_3;
-  b lbl_8014e130;
-lbl_8014d788:
-  cmplwi r7, 0xb;
-  bgt lbl_8014e0f4;
-  addi r3, r26, 0x697c;
-  slwi r0, r7, 2;
-  lwzx r3, r3, r0;
-  mtctr r3;
-  bctr;
-  lbz r0, 5(r16);
-  lbz r3, 4(r16);
-  addi r16, r16, 6;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  clrlwi r17, r0, 0x10;
-  cmplwi r17, 1;
-  bne lbl_8014d7f8;
-  lbz r3, 1(r16);
-  lbz r0, -0x6cc0(r27);
-  lbz r4, 0(r16);
-  slwi r3, r3, 8;
-  cmplwi r0, 2;
-  addi r16, r16, 2;
-  add r0, r4, r3;
-  clrlwi r6, r0, 0x10;
-  blt lbl_8014d7f8;
-  lhz r5, 0x28(r15);
-  addi r3, r29, 1;
-  addi r4, r23, 0x134;
-  bl LogMsg_2;
-lbl_8014d7f8:
-  cmplwi r17, 2;
-  bne lbl_8014d724;
-  lbz r4, 1(r16);
-  lbz r3, 3(r16);
-  lbz r0, -0x6cc0(r27);
-  slwi r5, r4, 8;
-  lbz r6, 0(r16);
-  slwi r3, r3, 8;
-  lbz r4, 2(r16);
-  cmplwi r0, 2;
-  add r5, r6, r5;
-  add r0, r4, r3;
-  clrlwi r17, r5, 0x10;
-  clrlwi r16, r0, 0x10;
-  blt lbl_8014d848;
-  mr r5, r16;
-  mr r6, r17;
-  addi r3, r29, 1;
-  addi r4, r23, 0x158;
-  bl LogMsg_2;
-lbl_8014d848:
-  mr r3, r15;
-  mr r4, r16;
-  bl l2cu_find_ccb_by_cid;
-  cmpwi r3, 0;
-  beq lbl_8014d724;
-  lhz r0, 0x16(r3);
-  cmplw r0, r17;
-  bne lbl_8014d724;
-  li r4, 3;
-  li r5, 0;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-  lbz r0, 5(r16);
-  lbz r3, 4(r16);
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x10(r1);
-  clrlwi r3, r0, 0x10;
-  lbz r0, 7(r16);
-  lbz r4, 6(r16);
-  slwi r0, r0, 8;
-  add r0, r4, r0;
-  clrlwi r17, r0, 0x10;
-  bl l2cu_find_rcb_by_psm;
-  cmpwi r3, 0;
-  mr r16, r3;
-  bne lbl_8014d8e8;
-  lbz r0, -0x6cc0(r27);
-  cmplwi r0, 2;
-  blt lbl_8014d8d0;
-  lhz r5, 0x10(r1);
-  addi r3, r29, 1;
-  addi r4, r23, 0x188;
-  bl LogMsg_1;
-lbl_8014d8d0:
-  mr r3, r15;
-  mr r4, r17;
-  mr r5, r25;
-  li r6, 2;
-  bl l2cu_reject_connection;
-  b lbl_8014d724;
-lbl_8014d8e8:
-  mr r3, r15;
-  bl l2cu_allocate_ccb;
-  cmpwi r3, 0;
-  bne lbl_8014d928;
-  lbz r0, -0x6cc0(r27);
-  cmplwi r0, 1;
-  blt lbl_8014d910;
-  addi r4, r23, 0x1b4;
-  lis r3, 8;
-  bl LogMsg_0;
-lbl_8014d910:
-  mr r3, r15;
-  mr r4, r17;
-  mr r5, r25;
-  li r6, 4;
-  bl l2cu_reject_connection;
-  b lbl_8014d724;
-lbl_8014d928:
-  stb r25, 0x36(r3);
-  addi r5, r1, 8;
-  li r4, 0xa;
-  stw r16, 0x30(r3);
-  sth r17, 0x16(r3);
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-  lbz r0, 5(r16);
-  mr r3, r15;
-  lbz r4, 4(r16);
-  slwi r0, r0, 8;
-  add r0, r4, r0;
-  sth r0, 0x16(r1);
-  lbz r0, 9(r16);
-  lbz r4, 8(r16);
-  slwi r0, r0, 8;
-  lbz r5, 7(r16);
-  add r0, r4, r0;
-  lbz r6, 6(r16);
-  slwi r4, r5, 8;
-  sth r0, 0x12(r1);
-  add r0, r6, r4;
-  clrlwi r17, r0, 0x10;
-  lbz r0, 0xb(r16);
-  mr r4, r17;
-  lbz r5, 0xa(r16);
-  slwi r0, r0, 8;
-  add r0, r5, r0;
-  sth r0, 0x14(r1);
-  bl l2cu_find_ccb_by_cid;
-  cmpwi r3, 0;
-  bne lbl_8014d9cc;
-  lbz r0, -0x6cc0(r27);
-  cmplwi r0, 2;
-  blt lbl_8014d724;
-  lhz r6, 0x16(r1);
-  mr r5, r17;
-  addi r3, r29, 1;
-  addi r4, r23, 0x1d4;
-  bl LogMsg_2;
-  b lbl_8014d724;
-lbl_8014d9cc:
-  lbz r5, 0x35(r3);
-  cmplw r5, r25;
-  beq lbl_8014d9f8;
-  lbz r0, -0x6cc0(r27);
-  cmplwi r0, 2;
-  blt lbl_8014d724;
-  mr r6, r25;
-  addi r3, r29, 1;
-  addi r4, r23, 0x204;
-  bl LogMsg_2;
-  b lbl_8014d724;
-lbl_8014d9f8:
-  lhz r0, 0x12(r1);
-  cmpwi r0, 0;
-  bne lbl_8014da14;
-  addi r5, r1, 8;
-  li r4, 0xb;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-lbl_8014da14:
-  cmplwi r0, 1;
-  bne lbl_8014da2c;
-  addi r5, r1, 8;
-  li r4, 0xc;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-lbl_8014da2c:
-  addi r5, r1, 8;
-  li r4, 0xd;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-  lbz r0, 7(r16);
-  li r19, 0;
-  lbz r4, 5(r16);
-  li r18, 0;
-  lbz r3, 6(r16);
-  slwi r0, r0, 8;
-  lbz r5, 4(r16);
-  slwi r4, r4, 8;
-  add r0, r3, r0;
-  addi r16, r16, 8;
-  add r3, r5, r4;
-  sth r0, 0x50(r1);
-  mr r20, r16;
-  stb r19, 0x3c(r1);
-  clrlwi r4, r3, 0x10;
-  stb r19, 0x1e(r1);
-  stb r19, 0x1a(r1);
-  stb r19, 0x38(r1);
-  b lbl_8014dc84;
-lbl_8014da88:
-  lbz r5, 0(r16);
-  lbz r3, 1(r16);
-  addi r16, r16, 2;
-  clrlwi r0, r5, 0x19;
-  cmpwi r0, 3;
-  beq lbl_8014db00;
-  bge lbl_8014dab4;
-  cmpwi r0, 1;
-  beq lbl_8014dac0;
-  bge lbl_8014dae0;
-  b lbl_8014dc58;
-lbl_8014dab4:
-  cmpwi r0, 5;
-  bge lbl_8014dc58;
-  b lbl_8014dbf8;
-lbl_8014dac0:
-  stb r28, 0x1a(r1);
-  lbz r0, 1(r16);
-  lbz r3, 0(r16);
-  addi r16, r16, 2;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x1c(r1);
-  b lbl_8014dc84;
-lbl_8014dae0:
-  stb r28, 0x38(r1);
-  lbz r0, 1(r16);
-  lbz r3, 0(r16);
-  addi r16, r16, 2;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x3a(r1);
-  b lbl_8014dc84;
-lbl_8014db00:
-  stb r28, 0x1e(r1);
-  lbz r0, 0(r16);
-  stb r0, 0x20(r1);
-  lbz r0, 1(r16);
-  stb r0, 0x21(r1);
-  lbz r3, 5(r16);
-  lbz r5, 4(r16);
-  lbz r0, 3(r16);
-  slwi r6, r3, 0x18;
-  lbz r3, 2(r16);
-  slwi r5, r5, 0x10;
-  slwi r0, r0, 8;
-  add r3, r5, r3;
-  add r0, r6, r0;
-  add r0, r3, r0;
-  stw r0, 0x24(r1);
-  lbz r3, 9(r16);
-  lbz r5, 8(r16);
-  lbz r0, 7(r16);
-  slwi r6, r3, 0x18;
-  lbz r3, 6(r16);
-  slwi r5, r5, 0x10;
-  slwi r0, r0, 8;
-  add r3, r5, r3;
-  add r0, r6, r0;
-  add r0, r3, r0;
-  stw r0, 0x28(r1);
-  lbz r3, 0xd(r16);
-  lbz r5, 0xc(r16);
-  lbz r0, 0xb(r16);
-  slwi r6, r3, 0x18;
-  lbz r3, 0xa(r16);
-  slwi r5, r5, 0x10;
-  slwi r0, r0, 8;
-  add r3, r5, r3;
-  add r0, r6, r0;
-  add r0, r3, r0;
-  stw r0, 0x2c(r1);
-  lbz r3, 0x11(r16);
-  lbz r5, 0x10(r16);
-  lbz r0, 0xf(r16);
-  slwi r6, r3, 0x18;
-  lbz r3, 0xe(r16);
-  slwi r5, r5, 0x10;
-  slwi r0, r0, 8;
-  add r3, r5, r3;
-  add r0, r6, r0;
-  add r0, r3, r0;
-  stw r0, 0x30(r1);
-  lbz r3, 0x15(r16);
-  lbz r5, 0x14(r16);
-  lbz r0, 0x13(r16);
-  slwi r6, r3, 0x18;
-  lbz r3, 0x12(r16);
-  slwi r5, r5, 0x10;
-  slwi r0, r0, 8;
-  addi r16, r16, 0x16;
-  add r3, r5, r3;
-  add r0, r6, r0;
-  add r0, r3, r0;
-  stw r0, 0x34(r1);
-  b lbl_8014dc84;
-lbl_8014dbf8:
-  stb r28, 0x3c(r1);
-  lbz r0, 0(r16);
-  stb r0, 0x3e(r1);
-  lbz r0, 1(r16);
-  stb r0, 0x3f(r1);
-  lbz r0, 2(r16);
-  stb r0, 0x40(r1);
-  lbz r0, 4(r16);
-  lbz r3, 3(r16);
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x42(r1);
-  lbz r0, 6(r16);
-  lbz r3, 5(r16);
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x44(r1);
-  lbz r0, 8(r16);
-  lbz r3, 7(r16);
-  addi r16, r16, 9;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x46(r1);
-  b lbl_8014dc84;
-lbl_8014dc58:
-  addi r6, r3, 2;
-  cmpw r6, r17;
-  bgt lbl_8014dc80;
-  rlwinm. r0, r5, 0, 0x18, 0x18;
-  add r16, r16, r3;
-  bne lbl_8014dc84;
-  add r0, r18, r6;
-  li r19, 1;
-  clrlwi r18, r0, 0x10;
-  b lbl_8014dc84;
-lbl_8014dc80:
-  mr r16, r21;
-lbl_8014dc84:
-  cmplw r16, r21;
-  blt lbl_8014da88;
-  mr r3, r15;
-  bl l2cu_find_ccb_by_cid;
-  cmpwi r3, 0;
-  beq lbl_8014dcd0;
-  cmpwi r19, 0;
-  stb r25, 0x36(r3);
-  beq lbl_8014dcc0;
-  addi r0, r17, -4;
-  mr r4, r20;
-  mr r6, r18;
-  clrlwi r5, r0, 0x10;
-  bl l2cu_send_peer_config_rej;
-  b lbl_8014d724;
-lbl_8014dcc0:
-  addi r5, r1, 0x18;
-  li r4, 0xe;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-lbl_8014dcd0:
-  mr r3, r15;
-  mr r5, r25;
-  li r4, 2;
-  li r6, 0;
-  li r7, 0;
-  bl l2cu_send_peer_cmd_reject;
-  b lbl_8014d724;
-  lbz r0, 7(r16);
-  lbz r3, 6(r16);
-  slwi r0, r0, 8;
-  lbz r4, 5(r16);
-  add r0, r3, r0;
-  lbz r5, 4(r16);
-  slwi r3, r4, 8;
-  sth r0, 0x50(r1);
-  add r0, r5, r3;
-  clrlwi r17, r0, 0x10;
-  lbz r0, 9(r16);
-  lbz r3, 8(r16);
-  addi r16, r16, 0xa;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  stb r31, 0x1e(r1);
-  sth r0, 0x18(r1);
-  stb r31, 0x1a(r1);
-  stb r31, 0x38(r1);
-  stb r31, 0x3c(r1);
-  b lbl_8014df08;
-lbl_8014dd40:
-  lbz r0, 0(r16);
-  addi r16, r16, 2;
-  clrlwi r0, r0, 0x19;
-  cmpwi r0, 3;
-  beq lbl_8014ddb4;
-  bge lbl_8014dd68;
-  cmpwi r0, 1;
-  beq lbl_8014dd74;
-  bge lbl_8014dd94;
-  b lbl_8014df08;
-lbl_8014dd68:
-  cmpwi r0, 5;
-  bge lbl_8014df08;
-  b lbl_8014deac;
-lbl_8014dd74:
-  stb r28, 0x1a(r1);
-  lbz r0, 1(r16);
-  lbz r3, 0(r16);
-  addi r16, r16, 2;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x1c(r1);
-  b lbl_8014df08;
-lbl_8014dd94:
-  stb r28, 0x38(r1);
-  lbz r0, 1(r16);
-  lbz r3, 0(r16);
-  addi r16, r16, 2;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x3a(r1);
-  b lbl_8014df08;
-lbl_8014ddb4:
-  stb r28, 0x1e(r1);
-  lbz r0, 0(r16);
-  stb r0, 0x20(r1);
-  lbz r0, 1(r16);
-  stb r0, 0x21(r1);
-  lbz r3, 5(r16);
-  lbz r4, 4(r16);
-  lbz r0, 3(r16);
-  slwi r5, r3, 0x18;
-  lbz r3, 2(r16);
-  slwi r4, r4, 0x10;
-  slwi r0, r0, 8;
-  add r3, r4, r3;
-  add r0, r5, r0;
-  add r0, r3, r0;
-  stw r0, 0x24(r1);
-  lbz r3, 9(r16);
-  lbz r4, 8(r16);
-  lbz r0, 7(r16);
-  slwi r5, r3, 0x18;
-  lbz r3, 6(r16);
-  slwi r4, r4, 0x10;
-  slwi r0, r0, 8;
-  add r3, r4, r3;
-  add r0, r5, r0;
-  add r0, r3, r0;
-  stw r0, 0x28(r1);
-  lbz r3, 0xd(r16);
-  lbz r4, 0xc(r16);
-  lbz r0, 0xb(r16);
-  slwi r5, r3, 0x18;
-  lbz r3, 0xa(r16);
-  slwi r4, r4, 0x10;
-  slwi r0, r0, 8;
-  add r3, r4, r3;
-  add r0, r5, r0;
-  add r0, r3, r0;
-  stw r0, 0x2c(r1);
-  lbz r3, 0x11(r16);
-  lbz r4, 0x10(r16);
-  lbz r0, 0xf(r16);
-  slwi r5, r3, 0x18;
-  lbz r3, 0xe(r16);
-  slwi r4, r4, 0x10;
-  slwi r0, r0, 8;
-  add r3, r4, r3;
-  add r0, r5, r0;
-  add r0, r3, r0;
-  stw r0, 0x30(r1);
-  lbz r3, 0x15(r16);
-  lbz r4, 0x14(r16);
-  lbz r0, 0x13(r16);
-  slwi r5, r3, 0x18;
-  lbz r3, 0x12(r16);
-  slwi r4, r4, 0x10;
-  slwi r0, r0, 8;
-  addi r16, r16, 0x16;
-  add r3, r4, r3;
-  add r0, r5, r0;
-  add r0, r3, r0;
-  stw r0, 0x34(r1);
-  b lbl_8014df08;
-lbl_8014deac:
-  stb r28, 0x3c(r1);
-  lbz r0, 0(r16);
-  stb r0, 0x3e(r1);
-  lbz r0, 1(r16);
-  stb r0, 0x3f(r1);
-  lbz r0, 2(r16);
-  stb r0, 0x40(r1);
-  lbz r0, 4(r16);
-  lbz r3, 3(r16);
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x42(r1);
-  lbz r0, 6(r16);
-  lbz r3, 5(r16);
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x44(r1);
-  lbz r0, 8(r16);
-  lbz r3, 7(r16);
-  addi r16, r16, 9;
-  slwi r0, r0, 8;
-  add r0, r3, r0;
-  sth r0, 0x46(r1);
-lbl_8014df08:
-  cmplw r16, r21;
-  blt lbl_8014dd40;
-  mr r3, r15;
-  mr r4, r17;
-  bl l2cu_find_ccb_by_cid;
-  cmpwi r3, 0;
-  beq lbl_8014df7c;
-  lbz r5, 0x35(r3);
-  cmplw r5, r25;
-  beq lbl_8014df50;
-  lbz r0, -0x6cc0(r27);
-  cmplwi r0, 2;
-  blt lbl_8014d724;
-  mr r6, r25;
-  addi r3, r29, 1;
-  addi r4, r23, 0x230;
-  bl LogMsg_2;
-  b lbl_8014d724;
-lbl_8014df50:
-  lhz r0, 0x18(r1);
-  cmpwi r0, 0;
-  bne lbl_8014df6c;
-  addi r5, r1, 0x18;
-  li r4, 0xf;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-lbl_8014df6c:
-  addi r5, r1, 0x18;
-  li r4, 0x10;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-lbl_8014df7c:
-  lbz r0, -0x6cc0(r27);
-  cmplwi r0, 2;
-  blt lbl_8014d724;
-  mr r5, r17;
-  addi r3, r29, 1;
-  addi r4, r23, 0x25c;
-  bl LogMsg_1;
-  b lbl_8014d724;
-  lbz r4, 5(r16);
-  mr r3, r15;
-  lbz r0, 7(r16);
-  slwi r5, r4, 8;
-  lbz r6, 4(r16);
-  lbz r4, 6(r16);
-  slwi r0, r0, 8;
-  add r5, r6, r5;
-  add r0, r4, r0;
-  clrlwi r16, r5, 0x10;
-  mr r4, r16;
-  clrlwi r17, r0, 0x10;
-  bl l2cu_find_ccb_by_cid;
-  cmpwi r3, 0;
-  beq lbl_8014dff8;
-  lhz r0, 0x16(r3);
-  cmplw r0, r17;
-  bne lbl_8014d724;
-  stb r25, 0x36(r3);
-  addi r5, r1, 8;
-  li r4, 0x11;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-lbl_8014dff8:
-  mr r3, r15;
-  mr r4, r25;
-  mr r5, r16;
-  mr r6, r17;
-  bl l2cu_send_peer_disc_rsp;
-  b lbl_8014d724;
-  lbz r4, 5(r16);
-  mr r3, r15;
-  lbz r0, 7(r16);
-  slwi r5, r4, 8;
-  lbz r6, 4(r16);
-  lbz r4, 6(r16);
-  slwi r0, r0, 8;
-  add r5, r6, r5;
-  add r0, r4, r0;
-  clrlwi r16, r5, 0x10;
-  clrlwi r4, r0, 0x10;
-  bl l2cu_find_ccb_by_cid;
-  cmpwi r3, 0;
-  beq lbl_8014d724;
-  lhz r0, 0x16(r3);
-  cmplw r0, r16;
-  bne lbl_8014d724;
-  lbz r0, 0x35(r3);
-  cmplw r0, r25;
-  bne lbl_8014d724;
-  addi r5, r1, 8;
-  li r4, 0x12;
-  bl l2c_csm_execute;
-  b lbl_8014d724;
-  lhz r3, 0x7e(r30);
-  addi r0, r3, -12;
-  cmpw r17, r0;
-  bge lbl_8014e098;
-  mr r3, r15;
-  mr r4, r25;
-  mr r6, r17;
-  addi r5, r16, 4;
-  bl l2cu_send_peer_echo_rsp;
-  b lbl_8014d724;
-lbl_8014e098:
-  mr r3, r15;
-  mr r4, r25;
-  li r5, 0;
-  li r6, 0;
-  bl l2cu_send_peer_echo_rsp;
-  b lbl_8014d724;
-  lwz r12, 0x54(r15);
-  cmpwi r12, 0;
-  beq lbl_8014d724;
-  stw r31, 0x54(r15);
-  li r3, 0;
-  mtctr r12;
-  bctrl;
-  b lbl_8014d724;
-  lbz r0, 5(r16);
-  mr r3, r15;
-  lbz r5, 4(r16);
-  mr r4, r25;
-  slwi r0, r0, 8;
-  add r0, r5, r0;
-  clrlwi r5, r0, 0x10;
-  bl l2cu_send_peer_info_rsp;
-  b lbl_8014d724;
-lbl_8014e0f4:
-  lis r3, 0x8034;
-  lbz r0, -0x6cc0(r3);
-  cmplwi r0, 2;
-  blt lbl_8014e118;
-  lis r3, 8;
-  mr r5, r7;
-  addi r3, r3, 1;
-  addi r4, r23, 0x288;
-  bl LogMsg_1;
-lbl_8014e118:
-  mr r3, r15;
-  mr r5, r25;
-  li r4, 0;
-  li r6, 0;
-  li r7, 0;
-  bl l2cu_send_peer_cmd_reject;
-lbl_8014e130:
-  addi r11, r1, 0xa0;
-  bl _restgpr_14;
-  lwz r0, 0xa4(r1);
-  mtlr r0;
-  addi r1, r1, 0xa0;
-  blr;
-  // clang-format on
+static void process_l2cap_cmd(tL2C_LCB* p_lcb, UINT8* p, UINT16 pkt_len) {
+    UINT8* p_pkt_end;
+    UINT8* p_next_cmd;
+    UINT8* p_cfg_end;
+    UINT8* p_cfg_start;
+    UINT8 cmd_code;
+    UINT8 cfg_code;
+    UINT8 cfg_len;
+    UINT8 id;
+    tL2C_CONN_INFO con_info;
+    tL2CAP_CFG_INFO cfg_info;
+    UINT16 rej_reason;
+    UINT16 rej_mtu;
+    UINT16 lcid;
+    UINT16 rcid;
+    UINT16 info_type;
+    tL2C_CCB* p_ccb;
+    tL2C_RCB* p_rcb;
+    BOOLEAN cfg_rej;
+    UINT16 cfg_rej_len;
+    UINT16 cmd_len;
+
+    p_next_cmd = p;
+    p_pkt_end = p + pkt_len;
+
+    while (TRUE) {
+        if ((p = p_next_cmd) > p_pkt_end - 4)
+            break;
+
+        STREAM_TO_UINT8(p, &cmd_code);
+        STREAM_TO_UINT8(p, &id);
+        STREAM_TO_UINT16(p, &cmd_len);
+
+        if ((p_next_cmd = p + cmd_len) > p_pkt_end) {
+            L2CAP_TRACE(WARNING, "Command len bad  pkt_len: %d  cmd_len: %d  code: %d", pkt_len, cmd_len, cmd_code);
+            break;
+        }
+
+        switch (cmd_code) {
+        case L2CAP_CMD_REJECT:
+            STREAM_TO_UINT16(p, &rej_reason);
+
+            if (rej_reason == L2CAP_CMD_REJ_MTU_EXCEEDED) {
+                STREAM_TO_UINT16(p, &rej_mtu);
+
+                L2CAP_TRACE(WARNING, "L2CAP - MTU rej Handle: %d MTU: %d", p_lcb->handle, rej_mtu);
+            }
+
+            if (rej_reason == L2CAP_CMD_REJ_INVALID_CID) {
+                STREAM_TO_UINT16(p, &rcid);
+                STREAM_TO_UINT16(p, &lcid);
+
+                L2CAP_TRACE(WARNING, "L2CAP - rej with CID invalid, LCID: %d RCID: %d", lcid, rcid);
+
+                if (((p_ccb = l2cu_find_ccb_by_cid(p_lcb, lcid)) != NULL) && p_ccb->remote_cid == rcid) {
+                    l2c_csm_execute(p_ccb, L2CEVT_LP_DISCONNECT_IND, NULL);
+                }
+            }
+
+            break;
+
+        case L2CAP_CMD_CONN_REQ:
+            STREAM_TO_UINT16(p, &con_info.psm);
+            STREAM_TO_UINT16(p, &rcid);
+
+            if ((p_rcb = l2cu_find_rcb_by_psm(con_info.psm)) == NULL) {
+                L2CAP_TRACE(WARNING, "L2CAP - rcvd conn req for unknown PSM: %d", con_info.psm);
+                l2cu_reject_connection(p_lcb, rcid, id, L2CAP_CONN_NO_PSM);
+                break;
+            }
+
+            if ((p_ccb = l2cu_allocate_ccb(p_lcb)) == NULL) {
+                L2CAP_TRACE(ERROR, "L2CAP - unable to allocate CCB");
+                l2cu_reject_connection(p_lcb, rcid, id, L2CAP_CONN_NO_RESOURCES);
+                break;
+            }
+
+            p_ccb->remote_id = id;
+            p_ccb->p_rcb = p_rcb;
+            p_ccb->remote_cid = rcid;
+
+            l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONNECT_REQ, &con_info);
+            break;
+
+        case L2CAP_CMD_CONN_RSP:
+            STREAM_TO_UINT16(p, &con_info.remote_cid);
+            STREAM_TO_UINT16(p, &lcid);
+            STREAM_TO_UINT16(p, &con_info.l2cap_result);
+            STREAM_TO_UINT16(p, &con_info.l2cap_status);
+
+            if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, lcid)) == NULL) {
+                L2CAP_TRACE(WARNING, "L2CAP - no CCB for conn rsp, LCID: %d RCID: %d", lcid, con_info.remote_cid);
+                break;
+            }
+            if (p_ccb->local_id != id) {
+                L2CAP_TRACE(WARNING, "L2CAP - con rsp - bad ID. Exp: %d Got: %d", p_ccb->local_id, id);
+                break;
+            }
+
+            if (con_info.l2cap_result == L2CAP_CONN_OK)
+                l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONNECT_RSP, &con_info);
+            else if (con_info.l2cap_result == L2CAP_CONN_PENDING)
+                l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONNECT_RSP_PND, &con_info);
+            else
+                l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONNECT_RSP_NEG, &con_info);
+
+            break;
+
+        case L2CAP_CMD_CONFIG_REQ:
+            p_cfg_end = p + cmd_len;
+            cfg_rej = FALSE;
+            cfg_rej_len = 0;
+
+            STREAM_TO_UINT16(p, &lcid);
+            STREAM_TO_UINT16(p, &cfg_info.flags);
+
+            p_cfg_start = p;
+
+            cfg_info.flush_to_present = cfg_info.mtu_present = cfg_info.qos_present = cfg_info.fcr_present = FALSE;
+
+            while (p < p_cfg_end) {
+                STREAM_TO_UINT8(p, &cfg_code);
+                STREAM_TO_UINT8(p, &cfg_len);
+
+                switch (cfg_code & 0x7f) {
+                case L2CAP_CFG_TYPE_MTU:
+                    cfg_info.mtu_present = TRUE;
+                    STREAM_TO_UINT16(p, &cfg_info.mtu);
+                    break;
+
+                case L2CAP_CFG_TYPE_FLUSH_TOUT:
+                    cfg_info.flush_to_present = TRUE;
+                    STREAM_TO_UINT16(p, &cfg_info.flush_to);
+                    break;
+
+                case L2CAP_CFG_TYPE_QOS:
+                    cfg_info.qos_present = TRUE;
+                    STREAM_TO_UINT8(p, &cfg_info.qos.qos_flags);
+                    STREAM_TO_UINT8(p, &cfg_info.qos.service_type);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.token_rate);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.token_bucket_size);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.peak_bandwidth);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.latency);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.delay_variation);
+                    break;
+
+                case L2CAP_CFG_TYPE_FCR:
+                    cfg_info.fcr_present = TRUE;
+                    STREAM_TO_UINT8(p, &cfg_info.fcr.mode);
+                    STREAM_TO_UINT8(p, &cfg_info.fcr.tx_win_sz);
+                    STREAM_TO_UINT8(p, &cfg_info.fcr.max_transmit);
+                    STREAM_TO_UINT16(p, &cfg_info.fcr.rtrans_tout);
+                    STREAM_TO_UINT16(p, &cfg_info.fcr.mon_tout);
+                    STREAM_TO_UINT16(p, &cfg_info.fcr.mps);
+                    break;
+
+                default:
+                    if (cfg_len + L2CAP_CFG_OPTION_OVERHEAD <= cmd_len) {
+                        p += cfg_len;
+
+                        if (!(cfg_code & 0x80)) {
+                            cfg_rej_len += cfg_len + L2CAP_CFG_OPTION_OVERHEAD;
+                            cfg_rej = TRUE;
+                        }
+                    } else {
+                        p = p_cfg_end;
+                    }
+
+                    break;
+                }
+            }
+
+            if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, lcid)) != NULL) {
+                p_ccb->remote_id = id;
+
+                if (cfg_rej) {
+                    l2cu_send_peer_config_rej(p_ccb, p_cfg_start, (UINT16)(cmd_len - L2CAP_CONFIG_REQ_LEN), cfg_rej_len);
+                } else {
+                    l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONFIG_REQ, &cfg_info);
+                }
+            } else {
+                l2cu_send_peer_cmd_reject(p_lcb, L2CAP_CMD_REJ_INVALID_CID, id, 0, 0);
+            }
+            break;
+
+        case L2CAP_CMD_CONFIG_RSP:
+            p_cfg_end = p + cmd_len;
+            STREAM_TO_UINT16(p, &lcid);
+            STREAM_TO_UINT16(p, &cfg_info.flags);
+            STREAM_TO_UINT16(p, &cfg_info.result);
+
+            cfg_info.flush_to_present = cfg_info.mtu_present = cfg_info.qos_present = FALSE;
+            cfg_info.fcr_present = FALSE;
+
+            while (p < p_cfg_end) {
+                STREAM_TO_UINT8(p, &cfg_code);
+                STREAM_TO_UINT8(p, &cfg_len);
+
+                switch (cfg_code & 0x7f) {
+                case L2CAP_CFG_TYPE_MTU:
+                    cfg_info.mtu_present = TRUE;
+                    STREAM_TO_UINT16(p, &cfg_info.mtu);
+                    break;
+
+                case L2CAP_CFG_TYPE_FLUSH_TOUT:
+                    cfg_info.flush_to_present = TRUE;
+                    STREAM_TO_UINT16(p, &cfg_info.flush_to);
+                    break;
+
+                case L2CAP_CFG_TYPE_QOS:
+                    cfg_info.qos_present = TRUE;
+                    STREAM_TO_UINT8(p, &cfg_info.qos.qos_flags);
+                    STREAM_TO_UINT8(p, &cfg_info.qos.service_type);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.token_rate);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.token_bucket_size);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.peak_bandwidth);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.latency);
+                    STREAM_TO_UINT32(p, &cfg_info.qos.delay_variation);
+                    break;
+
+                case L2CAP_CFG_TYPE_FCR:
+                    cfg_info.fcr_present = TRUE;
+                    STREAM_TO_UINT8(p, &cfg_info.fcr.mode);
+                    STREAM_TO_UINT8(p, &cfg_info.fcr.tx_win_sz);
+                    STREAM_TO_UINT8(p, &cfg_info.fcr.max_transmit);
+                    STREAM_TO_UINT16(p, &cfg_info.fcr.rtrans_tout);
+                    STREAM_TO_UINT16(p, &cfg_info.fcr.mon_tout);
+                    STREAM_TO_UINT16(p, &cfg_info.fcr.mps);
+                    break;
+                }
+            }
+
+            if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, lcid)) != NULL) {
+                if (p_ccb->local_id != id) {
+                    L2CAP_TRACE(WARNING, "L2CAP - cfg rsp - bad ID. Exp: %d Got: %d", p_ccb->local_id, id);
+                    break;
+                }
+
+                if (cfg_info.result == L2CAP_CFG_OK) {
+                    l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONFIG_RSP, &cfg_info);
+                } else {
+                    l2c_csm_execute(p_ccb, L2CEVT_L2CAP_CONFIG_RSP_NEG, &cfg_info);
+                }
+            } else {
+                L2CAP_TRACE(WARNING, "L2CAP - rcvd cfg rsp for unknown CID: %d", lcid);
+            }
+            break;
+
+        case L2CAP_CMD_DISC_REQ:
+            STREAM_TO_UINT16(p, &lcid);
+            STREAM_TO_UINT16(p, &rcid);
+
+            if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, lcid)) != NULL) {
+                if (p_ccb->remote_cid == rcid) {
+                    p_ccb->remote_id = id;
+                    l2c_csm_execute(p_ccb, L2CEVT_L2CAP_DISCONNECT_REQ, &con_info);
+                }
+            } else {
+                l2cu_send_peer_disc_rsp(p_lcb, id, lcid, rcid);
+            }
+
+            break;
+
+        case L2CAP_CMD_DISC_RSP:
+            STREAM_TO_UINT16(p, &rcid);
+            STREAM_TO_UINT16(p, &lcid);
+
+            if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, lcid)) != NULL) {
+                if ((p_ccb->remote_cid == rcid) && (p_ccb->local_id == id)) {
+                    l2c_csm_execute(p_ccb, L2CEVT_L2CAP_DISCONNECT_RSP, &con_info);
+                }
+            }
+
+            break;
+
+        case L2CAP_CMD_ECHO_REQ:
+            if (cmd_len < btu_cb.hcit_acl_pkt_size - 12)
+                l2cu_send_peer_echo_rsp(p_lcb, id, p, cmd_len);
+            else
+                l2cu_send_peer_echo_rsp(p_lcb, id, NULL, 0);
+
+            break;
+
+        case L2CAP_CMD_ECHO_RSP:
+            if (p_lcb->p_echo_rsp_cb) {
+                tL2CA_ECHO_RSP_CB* p_cb = p_lcb->p_echo_rsp_cb;
+
+                p_lcb->p_echo_rsp_cb = NULL;
+
+                (*p_cb)(L2CAP_PING_RESULT_OK);
+            }
+            break;
+
+        case L2CAP_CMD_INFO_REQ:
+            STREAM_TO_UINT16(p, &info_type);
+            l2cu_send_peer_info_rsp(p_lcb, id, info_type);
+            break;
+
+        case 11:
+            break;
+
+        default:
+            L2CAP_TRACE(WARNING, "L2CAP - bad cmd code: %d", cmd_code);
+            l2cu_send_peer_cmd_reject(p_lcb, L2CAP_CMD_REJ_NOT_UNDERSTOOD, id, 0, 0);
+            return;
+        }
+    }
 }
 
-// Symbol: l2c_process_timeout
-// PAL: 0x8014e148..0x8014e198
-MARK_BINARY_BLOB(l2c_process_timeout, 0x8014e148, 0x8014e198);
-asm UNKNOWN_FUNCTION(l2c_process_timeout) {
-  // clang-format off
-  nofralloc;
-  lhz r0, 0x14(r3);
-  cmpwi r0, 4;
-  beq lbl_8014e18c;
-  bge lbl_8014e168;
-  cmpwi r0, 2;
-  beq lbl_8014e174;
-  bge lbl_8014e17c;
-  blr;
-lbl_8014e168:
-  cmpwi r0, 0x49;
-  beqlr;
-  blr;
-lbl_8014e174:
-  lwz r3, 0x10(r3);
-  b l2c_link_timeout;
-lbl_8014e17c:
-  lwz r3, 0x10(r3);
-  li r4, 0x1e;
-  li r5, 0;
-  b l2c_csm_execute;
-lbl_8014e18c:
-  li r3, 1;
-  b l2c_process_held_packets;
-  blr;
-  // clang-format on
+#ifdef __MWERKS__
+static
+#endif
+void l2c_process_compress_setup_timeout(TIMER_LIST_ENT* p_tle) {
+#if 0
+	/* ... */
+#endif
 }
 
-// Symbol: l2c_process_held_packets
-// PAL: 0x8014e198..0x8014e2c4
-MARK_BINARY_BLOB(l2c_process_held_packets, 0x8014e198, 0x8014e2c4);
-asm UNKNOWN_FUNCTION(l2c_process_held_packets) {
-  // clang-format off
-  nofralloc;
-  stwu r1, -0x20(r1);
-  mflr r0;
-  stw r0, 0x24(r1);
-  addi r11, r1, 0x20;
-  bl _savegpr_27;
-  lis r31, 0x8034;
-  mr r27, r3;
-  addi r4, r31, -27840;
-  lhz r0, 0x7c8(r4);
-  addi r28, r4, 0x7c0;
-  cmpwi r0, 0;
-  beq lbl_8014e2ac;
-  cmpwi r3, 0;
-  bne lbl_8014e1fc;
-  addi r3, r4, 0x7cc;
-  bl btu_stop_timer;
-  lbz r0, -0x6cc0(r31);
-  cmplwi r0, 2;
-  blt lbl_8014e21c;
-  lis r3, 8;
-  lis r4, 0x8028;
-  addi r3, r3, 1;
-  addi r4, r4, 0x69ac;
-  bl LogMsg_0;
-  b lbl_8014e21c;
-lbl_8014e1fc:
-  lbz r0, -0x6cc0(r31);
-  cmplwi r0, 2;
-  blt lbl_8014e21c;
-  lis r3, 8;
-  lis r4, 0x8028;
-  addi r3, r3, 1;
-  addi r4, r4, 0x69c0;
-  bl LogMsg_0;
-lbl_8014e21c:
-  mr r3, r28;
-  bl GKI_getfirst;
-  lis r4, 1;
-  mr r30, r3;
-  addi r31, r4, -1;
-  b lbl_8014e280;
-lbl_8014e234:
-  mr r3, r30;
-  bl GKI_getnext;
-  cmpwi r27, 0;
-  mr r29, r3;
-  beq lbl_8014e264;
-  lhz r3, 6(r30);
-  cmpwi r3, 0;
-  beq lbl_8014e264;
-  addi r3, r3, -1;
-  clrlwi. r0, r3, 0x10;
-  sth r3, 6(r30);
-  bne lbl_8014e27c;
-lbl_8014e264:
-  mr r3, r28;
-  mr r4, r30;
-  bl GKI_remove_from_queue;
-  sth r31, 6(r30);
-  mr r3, r30;
-  bl l2c_rcv_acl_data;
-lbl_8014e27c:
-  mr r30, r29;
-lbl_8014e280:
-  cmpwi r30, 0;
-  bne lbl_8014e234;
-  lhz r0, 8(r28);
-  cmpwi r0, 0;
-  beq lbl_8014e2ac;
-  lis r3, 0x8034;
-  li r4, 4;
-  addi r3, r3, -27840;
-  li r5, 1;
-  addi r3, r3, 0x7cc;
-  bl btu_start_timer;
-lbl_8014e2ac:
-  addi r11, r1, 0x20;
-  bl _restgpr_27;
-  lwz r0, 0x24(r1);
-  mtlr r0;
-  addi r1, r1, 0x20;
-  blr;
-  // clang-format on
+void l2c_process_timeout(TIMER_LIST_ENT* p_tle) {
+    switch (p_tle->event) {
+    case BTU_TTYPE_L2CAP_LINK:
+        l2c_link_timeout((tL2C_LCB*)p_tle->param);
+        break;
+
+    case BTU_TTYPE_L2CAP_CHNL:
+        l2c_csm_execute(((tL2C_CCB*)p_tle->param), L2CEVT_TIMEOUT, NULL);
+        break;
+
+    case BTU_TTYPE_L2CAP_HOLD:
+        l2c_process_held_packets(TRUE);
+        break;
+
+    case BTU_TTYPE_73:
+        l2c_process_compress_setup_timeout(p_tle);
+        break;
+    }
+}
+
+void l2c_process_held_packets(BOOLEAN timed_out) {
+    BT_HDR* p_buf;
+    BT_HDR* p_buf1;
+    BUFFER_Q* p_rcv_hold_q = &l2cb.rcv_hold_q;
+
+    if (!p_rcv_hold_q->count)
+        return;
+
+    if (!timed_out) {
+        btu_stop_timer(&l2cb.rcv_hold_tle);
+        L2CAP_TRACE(WARNING, "L2CAP HOLD CONTINUE");
+    } else {
+        L2CAP_TRACE(WARNING, "L2CAP HOLD TIMEOUT");
+    }
+
+    for (p_buf = GKI_getfirst(p_rcv_hold_q); p_buf; p_buf = p_buf1) {
+        p_buf1 = GKI_getnext(p_buf);
+
+        if (!timed_out || !p_buf->layer_specific || !--p_buf->layer_specific) {
+            GKI_remove_from_queue(p_rcv_hold_q, p_buf);
+            p_buf->layer_specific = 0xffff;
+            l2c_rcv_acl_data(p_buf);
+        }
+    }
+
+    if (p_rcv_hold_q->count) {
+        btu_start_timer(&l2cb.rcv_hold_tle, BTU_TTYPE_L2CAP_HOLD, BT_1SEC_TIMEOUT);
+    }
 }

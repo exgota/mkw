@@ -10,7 +10,11 @@ extern "C" {
 #endif
 #ifndef RII_CLIENT
 
+#ifdef CONSOLE_PORT
+extern u32 __OSBusClock;
+#else
 u32 __OSBusClock AT_ADDRESS(0x800000F8);
+#endif
 
 #define OS_TIMER_CLOCK (__OSBusClock >> 2)
 
@@ -19,7 +23,15 @@ u32 __OSBusClock AT_ADDRESS(0x800000F8);
   OSSleepTicks(OSMillisecondsToTicks((OSTime)msec))
 
 typedef struct OSThread {
-  char _00[0x304];
+  u32 gpr[32];
+  u32 cr;
+  u32 lr;
+  u32 ctr;
+  u32 xer;
+  f64 fpr[32];
+  char _190[0x2d0 - 0x190];
+  s32 priority;     // 2D0
+  char _2d4[0x304 - 0x2d4];
   char* stack_high; // 304
   char* stack_low;  // 308
   u32 error;        // 30C

@@ -7,7 +7,6 @@ namespace Util {
     template<typename T>
     class StateSequencer;
     
-    template<typename T>
     class StateBase {
         public:
             virtual ~StateBase() {}
@@ -17,7 +16,7 @@ namespace Util {
     };
     
     template<typename T>
-    class State: public StateBase<T> {
+    class State: public StateBase {
         public:
             typedef void (T::*StateFunction)(void);
             
@@ -51,8 +50,11 @@ namespace Util {
         private:
             T* mpStateSequencer;
             StateFunction mInit;
+            PTMF_PADDING(mInit)
             StateFunction mUpdate;
+            PTMF_PADDING(mUpdate)
             StateFunction mExit;
+            PTMF_PADDING(mExit)
     };
     
     template<typename T>

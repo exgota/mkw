@@ -6,7 +6,7 @@
 
 namespace Field {
 bool findClosestCollisionEntry(u32* typeMask, u32 type);
-bool findClosestCollisionEntry(u32* typeMask, u32 type, u16 attribute);
+bool findClosestCollisionEntry(u32* typeMask, u32 type, u32 attribute);
 void resetCollisionEntries(u32* typeMask);
 void pushCollisionEntry(f32 dist, u32* typeMask, u32 kclAttributeBit, u16 attribute);
 void setCurrentColAttributeField(u32* typeMask, u32 value, u16 shift, u16 mask);

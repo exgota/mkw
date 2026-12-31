@@ -259,183 +259,63 @@ void* MEMAllocFromExpHeapEx(MEMHeapHandle heap, u32 size, int dir) {
   return memory;
 }
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+u32 MEMResizeForMBlockExpHeap(MEMHeapHandle heap, void* addr, u32 size) {
+  MEMiExpHeapHead* expHeap =
+      (MEMiExpHeapHead*)ptr_add(heap, sizeof(MEMiHeapHead));
+  MEMiExpHeapMBlockHead* block =
+      (MEMiExpHeapMBlockHead*)ptr_sub(addr, sizeof(MEMiExpHeapMBlockHead));
+  u32 oldSize;
 
-// Referenced by assembly.
-void _restgpr_26();
-void _savegpr_26();
-#ifdef __cplusplus
-}
-#endif
+  size = (size + 3) & ~3;
+  if (size == block->blockSize)
+    return size;
 
-asm u32 MEMResizeForMBlockExpHeap(MEMHeapHandle heap, void* addr, u32 size) {
-  nofralloc;
-  stwu r1, -48(r1);
-  mflr r0;
-  stw r0, 52(r1);
-  addi r11, r1, 0x30;
-  bl _savegpr_26;
-  addi r5, r5, 0x3;
-  lwz r0, -12(r4);
-  rlwinm r29, r5, 0x0, 0x0, 0x1d;
-  addi r30, r4, -0x10;
-  cmplw r29, r0;
-  mr r27, r3;
-  mr r28, r4;
-  addi r31, r3, 0x3c;
-  bne loc1;
-loc0:
-  mr r3, r29;
-  b loc35;
-loc1:
-  lwz r0, 56(r3);
-  rlwinm.r0, r0, 0x0, 0x1d, 0x1d;
-  beq loc3;
-loc2:
-  addi r3, r3, 0x20;
-  bl OSLockMutex;
-loc3:
-  lwz r26, 4(r30);
-  cmplw r29, r26;
-  ble loc30;
-loc4:
-  add r3, r30, r26;
-  lwz r7, 0(r31);
-  addi r0, r3, 0x10;
-  b loc7;
-loc5:
-  cmplw r7, r0;
-  beq loc8;
-loc6:
-  lwz r7, 12(r7);
-loc7:
-  cmpwi r7, 0x0;
-  bne loc5;
-loc8:
-  cmpwi r7, 0x0;
-  beq loc10;
-loc9:
-  lwz r4, 4(r7);
-  add r3, r26, r4;
-  addi r0, r3, 0x10;
-  cmplw r29, r0;
-  ble loc13;
-loc10:
-  lwz r0, 56(r27);
-  rlwinm.r0, r0, 0x0, 0x1d, 0x1d;
-  beq loc12;
-loc11:
-  addi r3, r27, 0x20;
-  bl OSUnlockMutex;
-loc12:
-  li r3, 0x0;
-  b loc35;
-loc13:
-  lwz r5, 8(r7);
-  add r3, r7, r4;
-  lhz r0, 2(r7);
-  addi r6, r3, 0x10;
-  cmpwi r5, 0x0;
-  lwz r4, 12(r7);
-  rlwinm r0, r0, 0x18, 0x19, 0x1f;
-  subf r3, r0, r7;
-  beq loc15;
-loc14:
-  stw r4, 12(r5);
-  b loc16;
-loc15:
-  stw r4, 0(r31);
-loc16:
-  cmpwi r4, 0x0;
-  beq loc18;
-loc17:
-  stw r5, 8(r4);
-  b loc19;
-loc18:
-  stw r5, 4(r31);
-loc19:
-  add r7, r29, r28;
-  subf r0, r7, r6;
-  cmplwi r0, 0x10;
-  bge loc21;
-loc20:
-  mr r7, r6;
-loc21:
-  subf r0, r7, r6;
-  subf r4, r28, r7;
-  cmplwi r0, 0x10;
-  stw r4, 4(r30);
-  blt loc28;
-loc22:
-  li r4, 0x4652;
-  addi r0, r7, 0x10;
-  sth r4, 0(r7);
-  li r4, 0x0;
-  subf r0, r0, r6;
-  cmpwi r5, 0x0;
-  sth r4, 2(r7);
-  stw r0, 4(r7);
-  stw r4, 12(r7);
-  stw r5, 8(r7);
-  beq loc24;
-loc23:
-  lwz r4, 12(r5);
-  stw r7, 12(r5);
-  b loc25;
-loc24:
-  lwz r4, 0(r31);
-  stw r7, 0(r31);
-loc25:
-  cmpwi r4, 0x0;
-  stw r4, 12(r7);
-  beq loc27;
-loc26:
-  stw r7, 8(r4);
-  b loc28;
-loc27:
-  stw r7, 4(r31);
-loc28:
-  lwz r0, 56(r27);
-  subf r5, r3, r7;
-  clrlwi.r0, r0, 0x1f;
-  beq loc32;
-loc29:
-  li r4, 0x0;
-  bl memset;
-  b loc32;
-loc30:
-  add r0, r29, r28;
-  mr r3, r31;
-  stw r0, 8(r1);
-  addi r4, r1, 0x8;
-  lwz r0, 4(r30);
-  add r5, r30, r0;
-  addi r0, r5, 0x10;
-  stw r0, 12(r1);
-  stw r29, 4(r30);
-  bl MEM_ExpRecycleRegion;
-  cmpwi r3, 0x0;
-  bne loc32;
-loc31:
-  stw r26, 4(r30);
-loc32:
-  lwz r0, 56(r27);
-  rlwinm.r0, r0, 0x0, 0x1d, 0x1d;
-  beq loc34;
-loc33:
-  addi r3, r27, 0x20;
-  bl OSUnlockMutex;
-loc34:
-  lwz r3, 4(r30);
-loc35:
-  addi r11, r1, 0x30;
-  bl _restgpr_26;
-  lwz r0, 52(r1);
-  mtlr r0;
-  addi r1, r1, 0x30;
-  blr;
+  if (((u16)heap->_unk38.parts.flags) & 0x04)
+    OSLockMutex(&heap->mutex);
+
+  oldSize = block->blockSize;
+  if (size > oldSize) {
+    // Grow into the free block right behind this one.
+    void* end = ptr_add(block + 1, oldSize);
+    MEMiExpHeapMBlockHead* next;
+    MEMiExpHeapMBlockHead* prev;
+    MEM_Extent region;
+    void* oldStart;
+    for (next = expHeap->freeList.head; next; next = next->next)
+      if ((void*)next == end)
+        break;
+    if (!next ||
+        size > oldSize + sizeof(MEMiExpHeapMBlockHead) + next->blockSize) {
+      if (((u16)heap->_unk38.parts.flags) & 0x04)
+        OSUnlockMutex(&heap->mutex);
+      return 0;
+    }
+
+    region.start = ptr_sub(next, next->attribute.fields.alignment);
+    region.end = ptr_add(next + 1, next->blockSize);
+    prev = MEM_ExpBlockRemove(&expHeap->freeList, next);
+    oldStart = region.start;
+    region.start = ptr_add(addr, size);
+    if ((u32)region.end - (u32)region.start < sizeof(MEMiExpHeapMBlockHead))
+      region.start = region.end;
+    block->blockSize = ptr_dist(addr, region.start);
+    if ((u32)region.end - (u32)region.start >= sizeof(MEMiExpHeapMBlockHead))
+      MEM_ExpBlockInsert(&expHeap->freeList, MEM_BlockInit(&region, 'FR'),
+                         prev);
+    MEM_BlockZero(heap, oldStart, ptr_dist(oldStart, region.start));
+  } else {
+    MEM_Extent region;
+    region.start = ptr_add(addr, size);
+    region.end = ptr_add(block + 1, block->blockSize);
+    block->blockSize = size;
+    if (!MEM_ExpRecycleRegion(expHeap, &region))
+      block->blockSize = oldSize;
+  }
+
+  if (((u16)heap->_unk38.parts.flags) & 0x04)
+    OSUnlockMutex(&heap->mutex);
+
+  return block->blockSize;
 }
 
 void MEMFreeToExpHeap(MEMHeapHandle heap, void* addr) {

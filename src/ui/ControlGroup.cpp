@@ -51,7 +51,7 @@ void ControlGroup::create(Page* page, int capacity) {
 void ControlGroup::insert(int index, UIControl* control, int pass) {
   mData[index] = control;
   mDataSorted[index] = control;
-  control->onGroupAttached(this, pass);
+  control->setParentControlGroup(this, pass);
 }
 
 void ControlGroup::debug() {
@@ -67,7 +67,7 @@ void ControlGroup::init() {
 }
 void ControlGroup::calc() {
   for (int i = 0; i < mSize; ++i) {
-    mData[i]->calc();
+    mData[i]->update();
   }
 }
 
